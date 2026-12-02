@@ -15,7 +15,7 @@ datas += collect_data_files("matplotlib")
 
 a = Analysis(["main.py"], pathex=["."], binaries=binaries, datas=datas, hiddenimports=hiddenimports,
              excludes=["pytest", "IPython", "notebook", "scipy", "PyQt5", "PyQt6", "PySide6", "onnxruntime", "pymupdf4llm", "pymupdf_layout", "pymupdf.layout",
-                       "matplotlib.tests", "pandas.tests", "numpy.tests", "tkinter.test", "unittest", "pydoc"], noarchive=False)
+                       "matplotlib.tests", "pandas.tests", "numpy.tests", "tkinter.test"], noarchive=False)
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="JBReportesSIGEP", console=False, icon="assets/jb_icon.ico")
 coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name="JBReportesSIGEP")

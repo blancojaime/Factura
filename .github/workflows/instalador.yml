@@ -36,8 +36,13 @@ jobs:
           python -m pip install -r requirements-dev.txt
           python -m pytest -q
           pyinstaller --noconfirm --clean JBReportesSIGEP.spec
-          & dist\JBReportesSIGEP\JBReportesSIGEP.exe --selftest
-          if ($LASTEXITCODE) { throw "selftest del ejecutable falló" }
+          function Ejecutar($exe, $argumentos) {
+            $o = Join-Path $env:RUNNER_TEMP "out.txt"; $e = Join-Path $env:RUNNER_TEMP "err.txt"
+            $pr = Start-Process -FilePath $exe -ArgumentList $argumentos -Wait -PassThru -RedirectStandardOutput $o -RedirectStandardError $e
+            Get-Content $o, $e -ErrorAction SilentlyContinue | Write-Host
+            if ($pr.ExitCode -ne 0) { throw "falló ($($pr.ExitCode)): $exe $argumentos" }
+          }
+          Ejecutar (Resolve-Path dist\JBReportesSIGEP\JBReportesSIGEP.exe) "--selftest"
           Copy-Item -Recurse ejemplos dist\JBReportesSIGEP\ejemplos
           New-Item -ItemType Directory dist\JBReportesSIGEP\manual | Out-Null
           Copy-Item docs\Manual_JB_Reportes_SIGEP.pdf, docs\Manual_JB_Reportes_SIGEP.docx dist\JBReportesSIGEP\manual\
@@ -126,11 +131,15 @@ jobs:
         if: env.MODO == 'real'
         shell: pwsh
         run: |
-          & C:\JBTest\JBReportesSIGEP.exe --selftest
-          if ($LASTEXITCODE) { throw "selftest instalado falló" }
+          function Ejecutar($exe, $argumentos) {
+            $o = Join-Path $env:RUNNER_TEMP "out.txt"; $e = Join-Path $env:RUNNER_TEMP "err.txt"
+            $pr = Start-Process -FilePath $exe -ArgumentList $argumentos -Wait -PassThru -RedirectStandardOutput $o -RedirectStandardError $e
+            Get-Content $o, $e -ErrorAction SilentlyContinue | Write-Host
+            if ($pr.ExitCode -ne 0) { throw "falló ($($pr.ExitCode)): $exe $argumentos" }
+          }
+          Ejecutar C:\JBTest\JBReportesSIGEP.exe "--selftest"
           $e = "C:\JBTest\ejemplos"
-          & C:\JBTest\JBReportesSIGEP.exe --cli --r1 "$e\1_Ejecucion_Presupuestaria.xlsx" --r7 "$e\7_Estructura_Programatica.xlsx" --r9 "$e\9_Ejecucion_Prev_Com_Dev_Pag.xlsx" --r10 "$e\10_Pago_Beneficiarios.pdf" --ctrl "$e\Devengado_por_CatProg.pdf" --corte 2026-06-30 --salida "$env:RUNNER_TEMP\salida"
-          if ($LASTEXITCODE) { throw "procesar ejemplos falló" }
+          Ejecutar C:\JBTest\JBReportesSIGEP.exe ('--cli --r1 "{0}\1_Ejecucion_Presupuestaria.xlsx" --r7 "{0}\7_Estructura_Programatica.xlsx" --r9 "{0}\9_Ejecucion_Prev_Com_Dev_Pag.xlsx" --r10 "{0}\10_Pago_Beneficiarios.pdf" --ctrl "{0}\Devengado_por_CatProg.pdf" --corte 2026-06-30 --salida "{1}\salida"' -f $e, $env:RUNNER_TEMP)
           if ((Get-ChildItem "$env:RUNNER_TEMP\salida" -File).Count -lt 8) { throw "faltan archivos de salida" }
           "Ejemplos procesados OK"
 
