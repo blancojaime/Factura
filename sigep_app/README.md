@@ -57,7 +57,7 @@ El diseño se validó con reportes reales de un GAM (gestión 2026, corte 24/11/
 ```
 sigep_app/
 ├── main.py                    # GUI · --cli (sin interfaz) · --selftest
-├── installer/JBReportesSIGEP.iss   # instalador Inno Setup
+├── installer/JBReportesSIGEP.iss   # instalador Inno Setup (ligero, descarga el paquete)
 ├── docs/                      # manual (docx/pdf) y emisión de licencias
 ├── ejemplos/                  # reportes SIGEP ficticios para probar (tools/generar_ejemplos.py)
 ├── tools/                     # emisor_licencias.py · generar_ejemplos.py · generar_manual.py
@@ -118,27 +118,17 @@ python main.py --cli --r1 1.xlsx --r7 7.xlsx --r9 9.xlsx --r10 10.pdf --ctrl Dev
 
 > En Linux, `tkinter` puede requerir `sudo apt install python3-tk`.
 
-## 4. Compilar el `.exe` e instalador (Windows)
+## 4. Instalador y compilación (Windows)
 
-**Automático (recomendado):** el flujo `.github/workflows/build-windows.yml` compila en Windows, corre las pruebas, genera el `.exe`, el instalador
-(Inno Setup) y la versión portable, y los publica en *Releases* al subir una etiqueta `jb-vX.Y.Z` (o manualmente desde la pestaña *Actions*).
+**Para usuarios:** descargue **`descargas/JB_Reportes_SIGEP_Instalador.exe`** y ejecútelo (asistente estándar, se registra en *Aplicaciones* y trae desinstalador;
+descarga el programa compilado desde este repositorio y verifica su SHA-256). Ver el manual (cap. 3).
 
-**Manual:** instale [Inno Setup 6](https://jrsoftware.org/isinfo.php), ejecute `build_exe.bat` y luego `iscc installer\JBReportesSIGEP.iss`
-→ `installer\Output\JBReportesSIGEP_Setup_1.1.0.exe`.
+**Cómo se genera (automático):** el flujo `.github/workflows/instalador.yml` (ejecución manual, modo *real*) en un Windows limpio:
+corre las pruebas → compila con PyInstaller (`JBReportesSIGEP.spec`) → autodiagnóstico del `.exe` → empaqueta y divide el programa en partes de 45 MB con SHA-256
+(`descargas/payload/`) → genera `installer/parts.inc` y compila `installer/JBReportesSIGEP.iss` con Inno Setup → **verifica el instalador**
+(instalación silenciosa, registro en Windows, acceso directo, autodiagnóstico, procesamiento de los ejemplos, desinstalación limpia) → publica el instalador.
 
-
-Opción rápida: doble clic a **`build_exe.bat`** (crea el entorno, instala, corre las pruebas y compila). Comando exacto equivalente:
-
-```bat
-pyinstaller --noconfirm --clean --windowed --name JBReportesSIGEP ^
-  --add-data "app\database\schema.sql;app\database" ^
-  --collect-all customtkinter --collect-all tkinterdnd2 --collect-all pdfminer --collect-all pypdfium2 ^
-  --collect-all pymupdf --collect-all docx --collect-all reportlab --collect-all xlsxwriter ^
-  --collect-data matplotlib --hidden-import xlrd main.py
-```
-o, usando el spec incluido: `pyinstaller --noconfirm --clean JBReportesSIGEP.spec`.
-Resultado: `dist\JBReportesSIGEP\JBReportesSIGEP.exe` (copie la carpeta completa). Verifique con `JBReportesSIGEP.exe --selftest`.
-Los datos del usuario (base, respaldos, logo, salidas) quedan en `%APPDATA%\JBReportesSIGEP` (variable `SIGEP_DATA_DIR` para cambiarlo).
+**Compilación manual:** `build_exe.bat` genera `dist\JBReportesSIGEP\JBReportesSIGEP.exe`; el instalador se arma con Inno Setup 6.1+ (`iscc installer\JBReportesSIGEP.iss`, requiere `parts.inc`).
 
 ## 5. Uso
 

@@ -12,7 +12,7 @@ from docx.shared import Cm, Pt, RGBColor
 ROOT = Path(__file__).resolve().parent.parent
 DOCS, IMG = ROOT / "docs", ROOT / "docs" / "img"
 AZUL = RGBColor(0x1F, 0x38, 0x64)
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 
 doc = Document()
 st = doc.styles["Normal"]; st.font.name = "Calibri"; st.font.size = Pt(10.5)
@@ -61,7 +61,13 @@ def B(items, style="List Bullet"):
         p.paragraph_format.space_after = Pt(2)
 
 
-def N(items): B(items, "List Number")
+def N(items):
+    """Lista numerada que reinicia en 1 en cada llamada."""
+    for i, t in enumerate(items, start=1):
+        p = doc.add_paragraph()
+        p.paragraph_format.left_indent = Cm(0.9); p.paragraph_format.first_line_indent = Cm(-0.6); p.paragraph_format.space_after = Pt(2)
+        r = p.add_run(f"{i}.  "); r.bold = True
+        p.add_run(t)
 
 
 def IMGF(name, cap, w=16.0):
@@ -115,6 +121,12 @@ p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
 p.add_run(f"Versión {VERSION}\nJB · Consultor Administrativo Financiero").font.size = Pt(11)
 doc.add_page_break()
 
+H("Novedades de la versión 1.2.0")
+B(["Instalador único (JB_Reportes_SIGEP_Instalador.exe): asistente estándar, registrado en Windows y con desinstalador; ya no requiere Python.",
+   "Nuevo icono verde JB y diseño profesional: franja institucional, pestañas, identificación por colores de cada reporte (R1, R7, R9, R10) y tarjetas de estado.",
+   "Procesamiento más rápido del Reporte 10 en PDF (≈30 % menos de tiempo) y limpieza de código.",
+   "Manual actualizado con el nuevo proceso de instalación y capturas del nuevo diseño."])
+doc.add_page_break()
 H("Contenido")
 for t in ["1. Introducción", "2. Requisitos del equipo", "3. Instalación", "4. Activación de la licencia", "5. Configuración inicial",
           "6. Prueba guiada con los archivos de ejemplo", "7. Uso con sus reportes reales del SIGEP", "8. Tablas planas (Excel)", "9. Informes ejecutivos (Word, PDF y Excel)",
@@ -145,26 +157,43 @@ T(["Elemento", "Requisito"], [["Sistema operativo", "Windows 10 u 11, 64 bits"],
 
 # ------------------------------------------------------------------ 3
 H("3. Instalación")
-H("3.1 Descarga", 2)
-N(["Ingrese a la página de versiones del proyecto: github.com/blancojaime/Factura → pestaña «Releases».",
-   "Descargue «JBReportesSIGEP_Setup_1.1.0.exe» (instalador). También hay una versión portable (JBReportesSIGEP_Portable.zip) que no necesita instalación.",
-   "Descargue este manual (PDF/Word) si desea tenerlo aparte; el instalador ya lo incluye."])
+P("La aplicación se entrega con un único instalador de Windows: JB_Reportes_SIGEP_Instalador.exe (unos pocos MB). Es un asistente estándar: se registra en «Aplicaciones» de Windows, "
+  "crea los accesos directos y puede desinstalarse desde allí. Durante la instalación descarga el programa ya compilado (unos 150 MB) desde GitHub y verifica su integridad; "
+  "por eso requiere internet solo en ese momento. No necesita instalar Python ni ningún otro programa.", align="j")
+H("3.1 Descarga del instalador", 2)
+N(["Abra en el navegador: github.com/blancojaime/Factura, rama «claude/laughing-hawking-alkk7l», carpeta «descargas».",
+   "Pulse «JB_Reportes_SIGEP_Instalador.exe» y luego el botón de descarga (Download raw file). Enlace directo: "
+   "https://github.com/blancojaime/Factura/raw/claude/laughing-hawking-alkk7l/descargas/JB_Reportes_SIGEP_Instalador.exe",
+   "También puede recibirlo directamente del proveedor por correo o mensajería."])
 H("3.2 Instalar", 2)
-N(["Haga doble clic en el instalador. Si Windows muestra «Windows protegió su PC», pulse «Más información» → «Ejecutar de todas formas» "
+N(["Haga doble clic en JB_Reportes_SIGEP_Instalador.exe. Windows pedirá permiso de administrador: pulse «Sí». Si aparece «Windows protegió su PC», pulse «Más información» → «Ejecutar de todas formas» "
    "(el instalador no cuenta con un certificado de firma de código comercial).",
-   "Elija el idioma (Español) y pulse «Siguiente». Acepte la carpeta sugerida (C:\\Program Files\\JB Reportes SIGEP) o cambie la ruta.",
-   "Marque «Crear un acceso directo en el Escritorio» si lo desea y pulse «Instalar».", "Al finalizar, deje marcada «Abrir JB Reportes SIGEP» y pulse «Finalizar»."])
+   "Pulse «Siguiente» en la bienvenida y acepte la carpeta sugerida (C:\\Program Files\\JB Reportes SIGEP) o elija otra.",
+   "Marque «Crear un acceso directo en el Escritorio» si lo desea y pulse «Instalar».",
+   "Espere mientras se descargan e instalan los componentes (barra de progreso con los MB descargados; de 1 a 5 minutos según su conexión).",
+   "Al finalizar, deje marcada «Abrir JB Reportes SIGEP» y pulse «Finalizar». Verá el icono verde JB en el Escritorio y en el menú Inicio."])
 BOX("Dónde quedan sus datos:", "la base de datos, los respaldos, el logo y la licencia se guardan en %APPDATA%\\JBReportesSIGEP. "
     "Desinstalar el programa NO borra esa carpeta, de modo que una reinstalación conserva su información.", "E8F1FF")
 H("3.3 Qué se instala", 2)
-B(["Programa: JBReportesSIGEP.exe con sus componentes (carpeta de instalación).", "Menú Inicio: acceso al programa, al manual, a la carpeta de ejemplos y al desinstalador.",
-   "Carpeta «ejemplos»: reportes ficticios para la prueba guiada (capítulo 6).", "Carpeta «manual»: este documento en PDF y Word."])
+B(["Programa: JBReportesSIGEP.exe con sus componentes (carpeta de instalación).", "Menú Inicio: programa, manual de usuario, carpeta de ejemplos y desinstalador.",
+   "Carpeta «ejemplos»: reportes ficticios para la prueba guiada (capítulo 6).", "Carpeta «manual»: este documento en PDF."])
 H("3.4 Verificar la instalación", 2)
-P("Abra una ventana de comandos (cmd) y ejecute:")
-P('"C:\\Program Files\\JB Reportes SIGEP\\JBReportesSIGEP.exe" --selftest', bold=True)
-P("No mostrará ventana si todo está bien (la aplicación es gráfica); si prefiere una confirmación visual, simplemente abra el programa desde el Escritorio: debe aparecer el diálogo de licencia o la ventana principal.")
-H("3.5 Desinstalar", 2)
-P("Configuración de Windows → Aplicaciones → JB Reportes SIGEP → Desinstalar. Para eliminar también sus datos, borre manualmente %APPDATA%\\JBReportesSIGEP.")
+P("Abra «JB Reportes SIGEP» desde el Escritorio: debe aparecer el diálogo de activación (capítulo 4) o la ventana principal con la franja verde y las pestañas numeradas. "
+  "Para una comprobación técnica, en una ventana de comandos: ")
+P('\"C:\\Program Files\\JB Reportes SIGEP\\JBReportesSIGEP.exe\" --selftest', bold=True)
+P("(no muestra ventana; si termina sin mensajes de error, el motor, los generadores de Excel/Word/PDF y la base de datos funcionan).")
+H("3.5 Actualizar a una nueva versión", 2)
+P("Ejecute el nuevo instalador: reemplaza el programa y conserva sus datos y su licencia. No hace falta desinstalar antes.")
+H("3.6 Desinstalar", 2)
+P("Configuración de Windows → Aplicaciones → Aplicaciones instaladas → «JB Reportes SIGEP» → Desinstalar; o Menú Inicio → JB Reportes SIGEP → Desinstalar. "
+  "Para eliminar también sus datos, borre manualmente la carpeta %APPDATA%\\JBReportesSIGEP.")
+H("3.7 Problemas durante la instalación", 2)
+T(["Síntoma", "Causa probable", "Solución"], [
+    ["Error de descarga o «no se pudo descargar»", "Sin internet, firewall o proxy institucional", "Permita el acceso a github.com y raw.githubusercontent.com y repita; verifique la hora/fecha del equipo"],
+    ["Error de verificación (SHA-256)", "Descarga corrupta o interceptada", "Repita la instalación; si persiste, use otra red"],
+    ["El antivirus bloquea el instalador", "Falso positivo (instalador sin firma comercial)", "Agregue una excepción para el archivo o instale desde una cuenta con permisos"],
+    ["«No se pudieron extraer los archivos»", "Windows muy antiguo (sin tar.exe) o disco lleno", "Use Windows 10 versión 1803 o superior y libere al menos 1 GB"],
+    ["Quiere ver qué pasó", "—", "Ejecute en cmd: JB_Reportes_SIGEP_Instalador.exe /LOG=C:\\instalacion.log y envíe el archivo al proveedor"]], [4.6, 5, 6.6], 8.5)
 
 # ------------------------------------------------------------------ 4
 H("4. Activación de la licencia")
@@ -310,8 +339,8 @@ B(["Cada proceso queda guardado. En «6 · Catálogos e Historial» puede cargar
 # ------------------------------------------------------------------ 11
 H("11. Solución de problemas")
 T(["Síntoma", "Causa probable", "Solución"], [
-    ["Windows bloquea el instalador", "Instalador sin firma de código comercial", "«Más información» → «Ejecutar de todas formas»"],
-    ["El antivirus bloquea o borra el .exe", "Falso positivo frecuente en programas empaquetados", "Agregue la carpeta de instalación a las excepciones o use la versión portable"],
+    ["Windows bloquea el instalador", "Instalador sin firma de código comercial", "«Más información» → «Ejecutar de todas formas» (ver 3.2 y 3.7)"],
+    ["El antivirus bloquea o borra el .exe", "Falso positivo frecuente en programas empaquetados", "Agregue la carpeta de instalación a las excepciones del antivirus"],
     ["«Faltan columnas obligatorias»", "El SIGEP cambió el nombre de una cabecera", "En la validación, elija la columna correcta; se recordará"],
     ["El PDF del Reporte 10 da 0 registros", "PDF escaneado, protegido, o de otro reporte", "Use el PDF original exportado del SIGEP (con texto seleccionable)"],
     ["Aviso: «Σ de registros difiere del Total General del PDF»", "Filas cortadas o diseño distinto", "Revise la tabla 3; envíe el PDF al proveedor"],
@@ -340,12 +369,12 @@ N(["R1 + R7: se unen por la categoría programática normalizada (se ignoran cer
    "Controles automáticos: suma del detalle del R9 = Total del reporte; suma del R10 = Total General del PDF; R1 = R7 por categoría; R9 = PDF de control; diferencia R9−R1 explicada por documentos no aprobados."])
 H("Anexo C. Lista de verificación de la prueba (aceptación)")
 T(["#", "Prueba", "Resultado esperado", "OK"], [
-    ["1", "Instalar con el asistente", "Acceso en Menú Inicio y Escritorio", "☐"], ["2", "Abrir la aplicación sin licencia", "Aparece el diálogo con el ID de equipo y la opción de prueba", "☐"],
+    ["1", "Instalar con JB_Reportes_SIGEP_Instalador.exe", "Acceso en Menú Inicio y Escritorio; figura en Aplicaciones instaladas", "☐"], ["2", "Abrir la aplicación sin licencia", "Aparece el diálogo con el ID de equipo y la opción de prueba", "☐"],
     ["3", "Activar con una llave válida", "Mensaje verde con la entidad y el vencimiento", "☐"], ["4", "Pegar una llave alterada", "«La llave no es auténtica»", "☐"],
     ["5", "Guardar datos de la entidad y el logo", "Mensaje en la barra de estado", "☐"], ["6", "Soltar los 5 archivos de ejemplo", "Se clasifican solos y muestran ✔", "☐"],
     ["7", "Procesar con corte 30/06/2026", "Valores de la tabla del capítulo 6.2", "☐"], ["8", "Exportar las 3 tablas planas", "3 archivos .xlsx sin celdas combinadas, con filtros", "☐"],
     ["9", "Generar informes", "Word, PDF y anexos Excel; carátula con logo", "☐"], ["10", "Cargar el proceso desde el historial", "Se pueden reexportar los informes", "☐"],
-    ["11", "Respaldar y restaurar la BD", "Archivo .db en respaldos; la restauración funciona", "☐"], ["12", "Desinstalar y reinstalar", "Los datos y la licencia se conservan", "☐"]], [0.8, 6, 8, 1.2])
+    ["11", "Respaldar y restaurar la BD", "Archivo .db en respaldos; la restauración funciona", "☐"], ["12", "Desinstalar desde Aplicaciones y reinstalar", "No quedan archivos del programa; los datos y la licencia se conservan", "☐"]], [0.8, 6, 8, 1.2])
 
 DOCS.mkdir(exist_ok=True)
 out = DOCS / "Manual_JB_Reportes_SIGEP.docx"
