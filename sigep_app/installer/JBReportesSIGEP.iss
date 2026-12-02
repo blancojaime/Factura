@@ -7,7 +7,7 @@
 #define AppName "JB Reportes SIGEP"
 #define AppExe  "JBReportesSIGEP.exe"
 #ifndef AppVersion
-  #define AppVersion "1.2.0"
+  #define AppVersion "1.3.0"
 #endif
 
 [Setup]
@@ -54,6 +54,9 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopico
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "Abrir {#AppName}"; Flags: nowait postinstall skipifsilent
 
+[UninstallRun]
+Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM {#AppExe}"; Flags: runhidden; RunOnceId: "CerrarApp"
+
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}"
 ; Los datos del usuario (base de datos, respaldos, licencia) están en %APPDATA%\JBReportesSIGEP y se CONSERVAN al desinstalar.
@@ -68,10 +71,38 @@ begin
   Result := True;
 end;
 
+procedure CerrarApp;
+var Rc: Integer;
+begin
+  { cierra cualquier copia abierta (aunque esté oculta): bloquea sus archivos y haría fallar la extracción }
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM {#AppExe}', '', SW_HIDE, ewWaitUntilTerminated, Rc);
+  Sleep(1500);
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  CerrarApp;
+  Result := '';
+end;
+
+function Extraer(Tmp, App: String; var Detalle: String): Boolean;
+var Rc: Integer; Log1: String;
+begin
+  Log1 := Tmp + '\tar.log';
+  Result := Exec(ExpandConstant('{cmd}'), '/C ""' + ExpandConstant('{sys}') + '\tar.exe" -xf "' + Tmp + '\payload.zip" -C "' + App + '" > "' + Log1 + '" 2>&1"',
+                 Tmp, SW_HIDE, ewWaitUntilTerminated, Rc) and (Rc = 0);
+  if not Result then
+  begin
+    Detalle := '';
+    LoadStringFromFile(Log1, Detalle);
+    Detalle := 'codigo ' + IntToStr(Rc) + ' ' + Copy(Detalle, 1, 300);
+  end;
+end;
+
 procedure InstalarComponentes;
 var
   I, Rc: Integer;
-  Lista, Tmp, App: String;
+  Lista, Tmp, App, Detalle: String;
 begin
   Tmp := ExpandConstant('{tmp}');
   App := ExpandConstant('{app}');
@@ -92,8 +123,14 @@ begin
   ForceDirectories(App);
   Log('JB: extrayendo en ' + App);
   WizardForm.StatusLabel.Caption := 'Instalando archivos...';
-  if (not Exec(ExpandConstant('{sys}\tar.exe'), '-xf "' + Tmp + '\payload.zip" -C "' + App + '"', Tmp, SW_HIDE, ewWaitUntilTerminated, Rc)) or (Rc <> 0) then
-    RaiseException('No se pudieron extraer los archivos (tar.exe, codigo ' + IntToStr(Rc) + ').');
+  if not Extraer(Tmp, App, Detalle) then
+  begin
+    Log('JB: primer intento de extraccion fallo: ' + Detalle);
+    CerrarApp;                                   { segundo intento tras cerrar la app y esperar }
+    Sleep(2000);
+    if not Extraer(Tmp, App, Detalle) then
+      RaiseException('No se pudieron extraer los archivos en ' + App + ' (' + Detalle + '). Cierre JB Reportes SIGEP y reintente.');
+  end;
   DeleteFile(Tmp + '\payload.zip');
   Log('JB: componentes instalados');
 end;

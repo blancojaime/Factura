@@ -50,8 +50,13 @@ def construir(ind: Indicadores, entidad: dict, imgs: dict[str, Path], auditoria:
         mae=entidad.get("mae", ""), cargo_mae=entidad.get("cargo_mae", ""),
         resp_pres=entidad.get("resp_presupuesto", ""), resp_tes=entidad.get("resp_tesoreria", ""))
     B: list = []
+    _n = [0]
+
+    def nxt(titulo: str) -> str:
+        _n[0] += 1
+        return f"{_n[0]}. {titulo}"
     # 1 -----------------------------------------------------------------------------------------------------------------------
-    B.append(("h1", "1. Resumen ejecutivo"))
+    B.append(("h1", nxt("Resumen ejecutivo")))
     for par in narrativa.resumen_ejecutivo(ind, entidad):
         B.append(("p", par))
     kp = [["Presupuesto Vigente", fmt_bo(t["pres_vigente"]), "100,00%"],
@@ -61,7 +66,7 @@ def construir(ind: Indicadores, entidad: dict, imgs: dict[str, Path], auditoria:
     B.append(_tab(["Indicador clave", "Importe (Bs)", "% del Vigente"], kp, [3, 1.6, 1.2], [L, R, R], font=8.5))
     B.append(("note", f"Indicadores de eficiencia: Devengado/Vigente {fmt_pct(t['pct_dev'])} · Pagado/Devengado {fmt_pct(t['pct_pag_dev'])}."))
     # 2 -----------------------------------------------------------------------------------------------------------------------
-    B.append(("h1", "2. Ejecución presupuestaria de gastos"))
+    B.append(("h1", nxt("Ejecución presupuestaria de gastos")))
     glob_rows = [
         ["Presupuesto Inicial", fmt_bo(t["pres_inicial"]), fmt_pct(100 * t["pres_inicial"] / t["pres_vigente"] if t["pres_vigente"] else 0)],
         ["(+/−) Modificaciones aprobadas", fmt_bo(t["mod_aprobadas"]), fmt_pct(100 * t["mod_aprobadas"] / t["pres_vigente"] if t["pres_vigente"] else 0)],
@@ -73,25 +78,37 @@ def construir(ind: Indicadores, entidad: dict, imgs: dict[str, Path], auditoria:
     B.append(_tab(["Concepto", "Importe (Bs)", "% s/ Vigente"], glob_rows, [3, 1.6, 1.2], [L, R, R], font=8.5))
     if "cat" in imgs:
         B.append(("img", imgs["cat"], 17.0, "Gráfico 1. Presupuesto Vigente, Devengado y Pagado por categoría programática."))
+    # 3a programa -------------------------------------------------------------------------------------------------------------
+    if len(ind.por_programa):
+        B.append(("h1", nxt("Ejecución por Programa Presupuestario")))
+        B.append(_tabla_exec(ind.por_programa, [("programa", "Programa"), ("desc_programa", "Denominación")], [0.8, 2.9]))
     # 3 -----------------------------------------------------------------------------------------------------------------------
-    B.append(("h1", "3. Ejecución por Categoría Programática"))
+    B.append(("h1", nxt("Ejecución por Categoría Programática")))
     B.append(("p", f"Se detallan las {min(20, len(ind.por_cat))} categorías de mayor presupuesto vigente, de un total de {len(ind.por_cat)}. "
                    "El detalle completo por estructura programática y partida se encuentra en el anexo Excel."))
     B.append(_tabla_exec(ind.por_cat, [("cat_prg", "Cat. Prog."), ("desc_cat_prg", "Descripción")], [1.55, 2.4], limit=20))
     # 4 -----------------------------------------------------------------------------------------------------------------------
-    B.append(("h1", "4. Ejecución por Fuente de Financiamiento"))
+    B.append(("h1", nxt("Ejecución por Fuente de Financiamiento")))
     B.append(_tabla_exec(ind.por_fuente_org, [("fte", "Fte."), ("org", "Org."), ("nombre", "Descripción")], [0.55, 0.55, 2.0]))
     if "fuente" in imgs:
         B.append(("img", imgs["fuente"], 15.0, "Gráfico 2. Distribución del gasto devengado por fuente de financiamiento."))
+    # 4b libretas -------------------------------------------------------------------------------------------------------------
+    if len(ind.por_libreta):
+        B.append(("h1", nxt("Pagos por libreta bancaria")))
+        B.append(("p", "Pagos registrados en el Reporte 9, agrupados por la libreta de la que se pagó. La denominación proviene de las libretas importadas en Configuración."))
+        pl = ind.por_libreta.head(25)
+        rows = [[str(r.libreta), str(r.denominacion), str(r.documentos), fmt_bo(r.pagado)] for r in pl.itertuples()]
+        rows.append(["", "TOTAL" + (f" ({len(ind.por_libreta)} libretas)" if len(ind.por_libreta) > 25 else ""), str(int(ind.por_libreta["documentos"].sum())), fmt_bo(ind.por_libreta["pagado"].sum())])
+        B.append(_tab(["Nº Libreta", "Denominación", "N° pagos", "Total pagado (Bs)"], rows, [1.6, 3.6, 0.8, 1.7], [L, L, R, R], total=True, font=8))
     # 5 -----------------------------------------------------------------------------------------------------------------------
-    B.append(("h1", "5. Ejecución por Grupo de Gasto"))
+    B.append(("h1", nxt("Ejecución por Grupo de Gasto")))
     g = ind.por_grupo.copy()
     g["grupo_txt"] = g["grupo_gasto"].map(lambda x: f"{x}0000")
     B.append(_tabla_exec(g, [("grupo_txt", "Grupo"), ("nombre", "Descripción")], [0.7, 2.7]))
     if "grupo" in imgs:
         B.append(("img", imgs["grupo"], 16.5, "Gráfico 3. Ejecución por grupo de gasto."))
     # 6 SIP ------------------------------------------------------------------------------------------------------------------
-    B.append(("h1", "6. Análisis de gastos Sin Imputación Presupuestaria (SIP)"))
+    B.append(("h1", nxt("Análisis de gastos Sin Imputación Presupuestaria (SIP)")))
     sip = ind.sip
     if sip["registros"] or sip["anulados"]:
         B.append(("p", f"El Reporte 10 de Tesorería registra {sip['registros']} pagos SIP vigentes por Bs {fmt_bo(sip['monto'])} (líquido pagable), además de "
@@ -107,7 +124,7 @@ def construir(ind: Indicadores, entidad: dict, imgs: dict[str, Path], auditoria:
     else:
         B.append(("p", "No se identificaron pagos SIP en el Reporte 10."))
     # 7 saldos ----------------------------------------------------------------------------------------------------------------
-    B.append(("h1", "7. Saldos por ejecutar y devengados pendientes de pago"))
+    B.append(("h1", nxt("Saldos por ejecutar y devengados pendientes de pago")))
     top = ind.por_cat.sort_values("saldo_devengar", ascending=False).head(10)
     B.append(("h2", "Categorías programáticas con mayor saldo por devengar"))
     B.append(_tab(["Cat. Prog.", "Descripción", "P. Vigente", "Devengado", "Saldo x Devengar", "% Dev."],
@@ -129,7 +146,7 @@ def construir(ind: Indicadores, entidad: dict, imgs: dict[str, Path], auditoria:
                       [1.0, 0.9, 1.0, 0.7, 1.2, 1.2, 1.3], [L, L, L, L, R, R, R], font=7.5))
     # 8 conciliación ----------------------------------------------------------------------------------------------------------
     if c:
-        B.append(("h1", "8. Conciliación Presupuesto – Tesorería (Reporte 9 vs. Reporte 10)"))
+        B.append(("h1", nxt("Conciliación Presupuesto – Tesorería (Reporte 9 vs. Reporte 10)")))
         B.append(("p", "El cruce se realiza por la clave única C-31 (Nº Prev.·Nº Com.·Nº Dev.·Nº Pag.·Nº Sec.·Nº SIP) del Reporte 9 contra el «Nro. Cbte.» del Reporte 10; "
                        "los comprobantes de planilla, que no traen la clave completa, se vinculan por el Nro. de Pago."))
         rows = [["Documentos de pago en Reporte 9", str(c["r9_docs_pago"]), ""],
@@ -144,7 +161,7 @@ def construir(ind: Indicadores, entidad: dict, imgs: dict[str, Path], auditoria:
                 ["Cruces con diferencia de importe", str(c["dif_monto_cruces"]), ""]]
         B.append(_tab(["Concepto", "Cantidad", "%"], rows, [4.2, 1.0, 1.0], [L, R, R], font=8.5))
     # 9 integridad ------------------------------------------------------------------------------------------------------------
-    B.append(("h1", "9. Verificación de integridad de la información"))
+    B.append(("h1", nxt("Verificación de integridad de la información")))
     chk = []
     if ej_stats:
         chk.append(["Reporte 1 vs. Reporte 7 (categorías con diferencia)", str(ej_stats.get("categorias_con_diferencia_r1_r7", "—")),
@@ -162,7 +179,7 @@ def construir(ind: Indicadores, entidad: dict, imgs: dict[str, Path], auditoria:
     else:
         B.append(("p", "No se cargó el PDF de control; se omiten las comparaciones externas."))
     # 10 conclusiones ----------------------------------------------------------------------------------------------------------
-    B.append(("h1", "10. Conclusiones y observaciones"))
+    B.append(("h1", nxt("Conclusiones y observaciones")))
     B.append(("bullets", narrativa.conclusiones(ind)))
     B.append(("firmas", [(entidad.get("resp_presupuesto", ""), "Responsable de Presupuestos"), (entidad.get("resp_tesoreria", ""), "Responsable de Tesorería"),
                          (entidad.get("mae", ""), entidad.get("cargo_mae") or "Máxima Autoridad Ejecutiva")]))

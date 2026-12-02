@@ -132,8 +132,13 @@ class Servicio:
                 log(f"   ⚠ R7: columna «{h}» tratada como «{lab}»")
         else:
             log("R7 no cargado: no se inyectará la descripción programática.")
-        ej = consolidar_ejecucion(r1, r7)
+        programas = self.db.get_programas()
+        ej = consolidar_ejecucion(r1, r7, programas)
         stats["R1_R7"] = ej.stats
+        if programas:
+            log(f"Programas presupuestarios: {len(programas)} denominaciones importadas" + (f" · sin denominación: {', '.join(ej.stats.get('programas_sin_denominacion', []))}" if ej.stats.get('programas_sin_denominacion') else ""))
+        else:
+            log("Programas: no hay denominaciones importadas (Configuración → Programas); se mostrarán solo los códigos.")
         log(f"Cruce R1–R7: {ej.stats.get('filas_sin_descripcion', 'n/d')} filas sin descripción · "
             f"{ej.stats.get('categorias_con_diferencia_r1_r7', 'n/d')} categorías con diferencia de totales")
 
@@ -203,7 +208,9 @@ class Servicio:
         if nl:
             log(f"Libretas: se dieron de alta {nl} libretas detectadas en el Reporte 9 (complete su descripción en Administración).")
         libretas = self.db.list_libretas(True)
-        cruce = construir_cruce(docs, det, r10, libretas, r7, r1)
+        cruce = construir_cruce(docs, det, r10, libretas, r7, r1, programas=programas)
+        con_den = int((libretas['descripcion'].fillna('').str.startswith('(detectada') == False).sum()) if len(libretas) else 0   # noqa: E712
+        log(f"Libretas: {len(libretas)} registradas · {con_den} con denominación")
         c = cruce.stats
         stats["cruce"] = c
         log(f"Conciliación R9–R10: {c['r9_docs_pago_con_r10']}/{c['r9_docs_pago']} documentos de pago conciliados = {fmt_pct(c['pct_conciliacion_cantidad'])} "
@@ -240,8 +247,9 @@ class Servicio:
         d = self.db.load_proceso(pid)
         meta = d["meta"]
         corte = pd.Timestamp(meta["fecha_corte"])
-        ej = consolidar_ejecucion(d["r1"], d["r7"] if len(d["r7"]) else None)
-        cruce = construir_cruce(d["docs"].drop(columns=["_db_id"]), d["det"], d["r10"], self.db.list_libretas(True), d["r7"] if len(d["r7"]) else None, d["r1"])
+        programas = self.db.get_programas()
+        ej = consolidar_ejecucion(d["r1"], d["r7"] if len(d["r7"]) else None, programas)
+        cruce = construir_cruce(d["docs"].drop(columns=["_db_id"]), d["det"], d["r10"], self.db.list_libretas(True), d["r7"] if len(d["r7"]) else None, d["r1"], programas=programas)
         tot = {k: float(ej.df[k].sum()) for k in ("preventivo", "compromiso", "devengado", "pagado")}
         explic = explicar_dif_r1_r9(tot, d["det"], d["docs"])
         ind = calcular(ej.df, cruce, corte, meta["gestion"] or corte.year, self.db.get_catalogo("catalogo_fuente"), self.db.get_catalogo("catalogo_organismo"), d["det"], explic)

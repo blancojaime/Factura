@@ -43,6 +43,8 @@ class Indicadores:
     por_grupo: pd.DataFrame
     por_partida: pd.DataFrame
     cat_partida: pd.DataFrame
+    por_programa: pd.DataFrame
+    por_libreta: pd.DataFrame
     sip: dict
     pendientes: pd.DataFrame
     conciliacion: dict
@@ -85,6 +87,23 @@ def calcular(ej: pd.DataFrame, cruce, fecha_corte, gestion: int, cat_fte: dict |
     pp.insert(1, "desc_objeto", pp["objeto"].map(dobj).fillna(""))
     pp = pp.sort_values("pres_vigente", ascending=False).reset_index(drop=True)
 
+    if "programa" in ej.columns:
+        pgm = _agg(ej, ["programa"])
+        dp = ej.dropna(subset=["desc_programa"]).drop_duplicates("programa").set_index("programa")["desc_programa"].to_dict() if "desc_programa" in ej else {}
+        pgm.insert(1, "desc_programa", pgm["programa"].map(dp).fillna("(sin denominación: impórtela en Configuración)"))
+        pgm = pgm.sort_values("programa").reset_index(drop=True)
+    else:
+        pgm = pd.DataFrame()
+    plb = pd.DataFrame()
+    if cruce is not None and "libreta" in cruce.integral.columns:
+        ig = cruce.integral
+        ig = ig[(ig["imp_pago"].fillna(0) != 0) & ig["libreta"].notna()]
+        if len(ig):
+            plb = ig.groupby(["libreta"], dropna=False).agg(
+                denominacion=("libreta_descripcion", lambda x: next((v for v in x if isinstance(v, str) and v), "(sin denominación: impórtela en Configuración)")),
+                cuenta=("cuenta", "first"), banco=("banco", "first"), documentos=("clave_c31", "nunique"), pagado=("imp_pago", "sum")).reset_index()
+            plb = plb.sort_values("pagado", ascending=False).reset_index(drop=True)
+
     cp = _agg(ej, ["cat_prg", "objeto"])
     cp.insert(1, "desc_cat_prg", cp["cat_prg"].map(desc).fillna(""))
     cp.insert(3, "desc_objeto", cp["objeto"].map(dobj).fillna(""))
@@ -122,4 +141,4 @@ def calcular(ej: pd.DataFrame, cruce, fecha_corte, gestion: int, cat_fte: dict |
                                + (f", de los cuales Bs {fmt_bo(e['sin_explicar'])} no se explican por documentos no aprobados." if e else "."))
         if abs(r9t["imp_pago"] - t["pagado"]) > 0.01:
             alertas.append(f"El pagado del Reporte 9 difiere del Reporte 1 en Bs {fmt_bo(r9t['imp_pago'] - t['pagado'])}.")
-    return Indicadores(pd.Timestamp(fecha_corte), int(gestion), t, por_cat, pf, pfo, pg, pp, cp, sip, pend, conc, r9t, alertas, explic)
+    return Indicadores(pd.Timestamp(fecha_corte), int(gestion), t, por_cat, pf, pfo, pg, pp, cp, pgm, plb, sip, pend, conc, r9t, alertas, explic)

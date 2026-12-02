@@ -188,7 +188,9 @@ def test_exportaciones_y_informes(tmp_path):
     p = excel_out.write_flat(tmp_path / "plana.xlsx", ej.df, excel_out.SPEC_EJECUCION)
     ws = openpyxl.load_workbook(p).active
     assert len(ws.merged_cells.ranges) == 0 and ws.auto_filter.ref and ws["A1"].value == "Entidad"
-    assert isinstance(ws["D2"].value, str) and isinstance(ws["K2"].value, (int, float))
+    hdr = {c.value: c.column_letter for c in ws[1]}
+    assert isinstance(ws[hdr["Cat. Prog."] + "2"].value, str) and isinstance(ws[hdr["Presupuesto Vigente"] + "2"].value, (int, float))
+    assert "Denominación del Programa" in hdr
     a = excel_out.write_anexos(tmp_path / "anexos.xlsx", ind, {"nombre": "GAM"})
     wsr = openpyxl.load_workbook(a)["Por Cat. Programática"]
     assert any(isinstance(c.value, str) and c.value.startswith("=SUM(") for row in wsr.iter_rows() for c in row)

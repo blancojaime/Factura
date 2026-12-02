@@ -27,7 +27,7 @@ class Ejecucion:
     control: pd.DataFrame | None = None
 
 
-def consolidar_ejecucion(r1: pd.DataFrame, r7: pd.DataFrame | None) -> Ejecucion:
+def consolidar_ejecucion(r1: pd.DataFrame, r7: pd.DataFrame | None, programas: dict | None = None) -> Ejecucion:
     df = r1.copy()
     stats = {"registros_r1": len(df)}
     if r7 is not None and len(r7):
@@ -55,6 +55,12 @@ def consolidar_ejecucion(r1: pd.DataFrame, r7: pd.DataFrame | None) -> Ejecucion
         df["desc_cat_prg"] = None
         ctl = None
     df["grupo_gasto"] = df["objeto"].map(grupo_gasto)
+    # programa presupuestario = primeros 3 dígitos de la categoría programática (000.0.001 -> 000), con su denominación del catálogo
+    df["programa"] = df["cat_prg"].str.split(".").str[0]
+    df["desc_programa"] = df["programa"].map(programas or {})
+    if programas:
+        sin = sorted(df.loc[df["desc_programa"].isna(), "programa"].unique().tolist())
+        stats["programas_sin_denominacion"] = sin
     return Ejecucion(df, stats, ctl)
 
 
@@ -72,7 +78,8 @@ def _digits(x) -> str:
 
 
 def construir_cruce(docs: pd.DataFrame, det: pd.DataFrame, r10: pd.DataFrame, libretas: pd.DataFrame | None = None,
-                    r7: pd.DataFrame | None = None, r1: pd.DataFrame | None = None, tol: float = 0.01) -> Cruce:
+                    r7: pd.DataFrame | None = None, r1: pd.DataFrame | None = None, tol: float = 0.01,
+                    programas: dict | None = None) -> Cruce:
     docs = docs.copy()
     r10 = r10.reset_index(drop=True).copy()
     docs["nro_pago_n"] = docs["nro_pago"].map(norm_id)
@@ -159,14 +166,18 @@ def construir_cruce(docs: pd.DataFrame, det: pd.DataFrame, r10: pd.DataFrame, li
             "cuenta": solo["cuenta_origen"], "banco": solo["cod_banco"]})
         base = pd.concat([base, add], ignore_index=True)
 
-    # ---- 4) libretas ----
+    # ---- 4) libretas: se unen por el Nº de libreta (sin ceros a la izquierda); la denominación importada tiene prioridad ----
+    def _nl(x):
+        return re.sub(r"\D", "", "" if x is None or (isinstance(x, float) and np.isnan(x)) else str(x)).lstrip("0")
     if libretas is not None and len(libretas):
         lb = libretas.copy()
-        lb["_c"], lb["_l"] = lb["nro_cuenta"].map(_digits), lb["libreta"].map(_digits)
-        base["_c"], base["_l"] = base["cuenta"].map(_digits), base["libreta"].map(_digits)
-        m = lb[["_c", "_l", "descripcion", "banco"]].rename(columns={"descripcion": "libreta_descripcion", "banco": "libreta_banco"})
-        base = base.merge(m.drop_duplicates(["_c", "_l"]), on=["_c", "_l"], how="left")
-        base = base.drop(columns=["_c", "_l"])
+        lb["_l"] = lb["libreta"].map(_nl)
+        lb["_ph"] = lb["descripcion"].fillna("").str.startswith("(detectada")          # las 'detectadas' van al final
+        lb = lb.sort_values(["_ph"]).drop_duplicates("_l")
+        base["_l"] = base["libreta"].map(_nl)
+        m = lb[["_l", "descripcion", "banco"]].rename(columns={"descripcion": "libreta_descripcion", "banco": "libreta_banco"})
+        base = base.merge(m, on="_l", how="left").drop(columns=["_l"])
+        base.loc[base["libreta_descripcion"].fillna("").str.startswith("(detectada"), "libreta_descripcion"] = None
     else:
         base["libreta_descripcion"] = None
         base["libreta_banco"] = None
@@ -181,6 +192,8 @@ def construir_cruce(docs: pd.DataFrame, det: pd.DataFrame, r10: pd.DataFrame, li
     else:
         base["desc_objeto"] = None
     base["grupo_gasto"] = base["objeto"].map(grupo_gasto)
+    base["programa"] = base["prog"].map(lambda x: str(int(x)).zfill(3) if isinstance(x, str) and x.strip().isdigit() else None)
+    base["desc_programa"] = base["programa"].map(programas or {})
 
     # ---- 6) estadísticas de conciliación ----
     pag = docs[(docs["sist"] == "PAG") & (docs["tipo_mov"] == "Original")]
@@ -207,7 +220,7 @@ def construir_cruce(docs: pd.DataFrame, det: pd.DataFrame, r10: pd.DataFrame, li
 
     cols = ["origen_registro", "estado_conciliacion", "tipo_mov", "regularizacion", "clave_c31", "n_prev", "n_com", "n_dev", "n_pag", "n_sec", "n_sip",
             "sist", "estado", "tipo_doc", "nro_doc", "nro_pago", "fecha_aprobacion", "fecha_firma", "resumen",
-            "fte", "org", "banco", "cuenta", "libreta", "libreta_descripcion", "ue", "prog", "proy", "act", "cat_prg", "desc_cat_prg",
+            "fte", "org", "banco", "cuenta", "libreta", "libreta_descripcion", "ue", "prog", "proy", "act", "cat_prg", "desc_cat_prg", "desc_programa",
             "objeto", "desc_objeto", "grupo_gasto", "ent_trans", "imp_preventivo", "imp_compromiso", "imp_devengado", "imp_pago", "total_autorizado",
             "cruce_metodo", "tes_nro_cbte", "tes_formulario", "tes_nro_pago", "tes_correlativo", "tes_beneficiario", "tes_tipo_doc_id", "tes_documento",
             "tes_cta_acreditar", "tes_cod_banco", "tes_cuenta_origen", "tes_fecha_pago", "tes_fecha_confirmacion", "tes_estado",

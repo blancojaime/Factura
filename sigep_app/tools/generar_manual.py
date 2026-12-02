@@ -12,7 +12,7 @@ from docx.shared import Cm, Pt, RGBColor
 ROOT = Path(__file__).resolve().parent.parent
 DOCS, IMG = ROOT / "docs", ROOT / "docs" / "img"
 AZUL = RGBColor(0x1F, 0x38, 0x64)
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 
 doc = Document()
 st = doc.styles["Normal"]; st.font.name = "Calibri"; st.font.size = Pt(10.5)
@@ -121,11 +121,13 @@ p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
 p.add_run(f"Versión {VERSION}\nJB · Consultor Administrativo Financiero").font.size = Pt(11)
 doc.add_page_break()
 
-H("Novedades de la versión 1.2.0")
-B(["Instalador único (JB_Reportes_SIGEP_Instalador.exe): asistente estándar, registrado en Windows y con desinstalador; ya no requiere Python.",
-   "Nuevo icono verde JB y diseño profesional: franja institucional, pestañas, identificación por colores de cada reporte (R1, R7, R9, R10) y tarjetas de estado.",
-   "Procesamiento más rápido del Reporte 10 en PDF (≈30 % menos de tiempo) y limpieza de código.",
-   "Manual actualizado con el nuevo proceso de instalación y capturas del nuevo diseño."])
+H("Novedades de la versión 1.3.0")
+B([("Arranque corregido: ", "tras «Continuar en modo de prueba» la ventana principal ahora se abre siempre (la verificación de licencia usa su propia ventana). Se agregó protección contra copias abiertas en segundo plano "
+    "y un registro de errores en %APPDATA%\\JBReportesSIGEP\\error.log."),
+   ("Instalador más robusto: ", "cierra automáticamente cualquier copia de la aplicación abierta antes de instalar o desinstalar (evita el error «No se pudieron extraer los archivos») y muestra el detalle si algo falla."),
+   ("Configuración → Libretas bancarias: ", "importación desde Excel de Nº de libreta y denominación (cuenta, banco, fuente y organismo son opcionales). La denominación se agrega a la Tabla Plana Integral, a los anexos y al informe (nueva sección «Pagos por libreta bancaria»)."),
+   ("Configuración → Programas presupuestarios: ", "importación desde Excel de código de programa (3 dígitos, ej. 000) y denominación. Se agrega a las tablas planas, a los anexos y al informe (nueva sección «Ejecución por Programa Presupuestario»)."),
+   ("Versión 1.2.0 (anterior): ", "instalador único, icono verde y diseño profesional.")])
 doc.add_page_break()
 H("Contenido")
 for t in ["1. Introducción", "2. Requisitos del equipo", "3. Instalación", "4. Activación de la licencia", "5. Configuración inicial",
@@ -183,7 +185,7 @@ P("Abra «JB Reportes SIGEP» desde el Escritorio: debe aparecer el diálogo de 
 P('\"C:\\Program Files\\JB Reportes SIGEP\\JBReportesSIGEP.exe\" --selftest', bold=True)
 P("(no muestra ventana; si termina sin mensajes de error, el motor, los generadores de Excel/Word/PDF y la base de datos funcionan).")
 H("3.5 Actualizar a una nueva versión", 2)
-P("Ejecute el nuevo instalador: reemplaza el programa y conserva sus datos y su licencia. No hace falta desinstalar antes.")
+P("Ejecute el nuevo instalador: reemplaza el programa y conserva sus datos y su licencia. No hace falta desinstalar antes ni cerrar la aplicación: el instalador cierra por sí solo cualquier copia abierta.")
 H("3.6 Desinstalar", 2)
 P("Configuración de Windows → Aplicaciones → Aplicaciones instaladas → «JB Reportes SIGEP» → Desinstalar; o Menú Inicio → JB Reportes SIGEP → Desinstalar. "
   "Para eliminar también sus datos, borre manualmente la carpeta %APPDATA%\\JBReportesSIGEP.")
@@ -222,27 +224,42 @@ H("5.1 Pestaña «1 · Institución»", 2)
 P("Registre los datos que aparecerán en carátulas y firmas de los informes: nombre de la entidad, código SIGEP, gestión fiscal, Máxima Autoridad Ejecutiva (y su cargo), "
   "responsables de Presupuestos y de Tesorería, ciudad y logo institucional (PNG o JPG). Pulse «Guardar datos de la entidad».")
 IMGF("s02_institucion.png", "Figura 2. Datos de la entidad y logo.", 14)
-H("5.2 Pestaña «2 · Libretas y Cuentas»", 2)
-P("Administre las cuentas corrientes fiscales y libretas: «Nueva», «Editar», «Dar de baja» (baja lógica: queda inactiva pero no se pierde el historial) e «Importar desde Excel…» "
-  "(el Excel debe tener, al menos, las columnas Cuenta y Libreta; opcionales: Banco, Fuente, Organismo, Descripción). "
-  "Además, al procesar el Reporte 9, las libretas que aparezcan se dan de alta automáticamente: solo debe completar su descripción.")
-IMGF("s06_libretas.png", "Figura 3. Libretas detectadas automáticamente desde el Reporte 9 (ejemplo).", 14)
+H("5.2 Pestaña «2 · Libretas y Programas»", 2)
+P("Esta pestaña reúne la configuración que complementa a los reportes del SIGEP. Tiene dos sub-pestañas.", align="j")
+P("Libretas bancarias", bold=True)
+P("Registre o importe las libretas de la entidad con su denominación. Botones: «Nueva», «Editar», «Dar de baja» (baja lógica) e «Importar desde Excel…». "
+  "El Excel debe tener una columna «Nº Libreta» y una columna «Denominación»; son opcionales «Cuenta», «Banco», «Fuente» y «Organismo». "
+  "La aplicación busca sola la fila de cabeceras (puede haber títulos arriba), reconoce sinónimos (por ejemplo «N° de libreta», «Nombre», «Descripción») y tolera que Excel haya quitado el cero inicial del número. "
+  "Si se importa de nuevo una libreta ya existente, se actualiza su denominación.", align="j")
+IMGF("s06_libretas.png", "Figura 3. Libretas bancarias con su denominación (importadas desde Excel).", 14)
+P("Cómo se complementan los reportes: la libreta se vincula con el Reporte 9 por su número. La denominación aparece en la «Tabla Plana Integral» (columna «Denominación de la Libreta»), "
+  "en el anexo Excel (hoja «Pagos por Libreta») y en el informe (sección «Pagos por libreta bancaria», con el total pagado por libreta). Las libretas que figuren en el Reporte 9 y no estén importadas se dan de alta solas "
+  "para que complete su denominación.", align="j")
+P("Programas presupuestarios", bold=True)
+P("Registre o importe los programas con su denominación. El Excel debe tener una columna «Programa» (código de 3 dígitos: 000, 001, 210…) y una columna «Denominación». "
+  "El programa es el primer grupo de la categoría programática (000.0.001 → programa 000). Un código como 0 o 1 se completa solo a 000 o 001.", align="j")
+IMGF("s10_programas.png", "Figura 4. Programas presupuestarios importados.", 14)
+P("Cómo se complementan los reportes: se agregan las columnas «Programa» y «Denominación del Programa» a las tablas planas; el anexo Excel incorpora la hoja «Por Programa»; "
+  "y el informe incluye la sección «Ejecución por Programa Presupuestario» (presupuesto vigente, devengado, pagado y porcentajes por programa).", align="j")
+BOX("Los catálogos son permanentes:", "se guardan en la base de datos local; no hace falta importarlos de nuevo en cada proceso. Para cambiar una denominación, edítela o importe un Excel actualizado.", "E8F6E8")
 H("5.3 Pestaña «6 · Catálogos e Historial»", 2)
 P("Escriba los nombres de las fuentes y organismos, uno por línea con el formato «código = nombre» (por ejemplo: 41 = Transferencias TGN). "
   "La aplicación no trae nombres oficiales de fábrica para no inventar denominaciones; mientras no los cargue, los informes mostrarán «Fte. 41 / Org. 113».")
-IMGF("s09_catalogos.png", "Figura 4. Catálogos de fuentes y organismos, e historial de procesos.", 14)
+IMGF("s09_catalogos.png", "Figura 5. Catálogos de fuentes y organismos, e historial de procesos.", 14)
 
 # ------------------------------------------------------------------ 6
 doc.add_page_break()
 H("6. Prueba guiada con los archivos de ejemplo")
-P("El instalador deja en la carpeta «ejemplos» cinco archivos ficticios (no son datos reales) preparados para recorrer todas las funciones y conocer de antemano los resultados. "
+P("El instalador deja en la carpeta «ejemplos» siete archivos ficticios (cinco reportes y dos de configuración; no son datos reales) preparados para recorrer todas las funciones y conocer de antemano los resultados. "
   "También puede generarlos con: python tools/generar_ejemplos.py.", align="j")
 T(["Archivo", "Reporte", "Contenido"], [
     ["1_Ejecucion_Presupuestaria.xlsx", "R1", "12 partidas de 6 categorías programáticas; incluye una cabecera repetida por salto de página y una celda combinada"],
     ["7_Estructura_Programatica.xlsx", "R7", "6 categorías con su descripción"],
     ["9_Ejecucion_Prev_Com_Dev_Pag.xlsx", "R9", "56 comprobantes C-31 en estructura jerárquica; la partida 2.2.2.10 aparece truncada como 2.2.2.1 (como lo hace el SIGEP)"],
     ["10_Pago_Beneficiarios.pdf", "R10", "17 pagos: transferencias (clave C-31), planilla, pagos SIP y un pago anulado"],
-    ["Devengado_por_CatProg.pdf", "Control", "El Reporte 9 impreso, para verificar la lectura"]], [5.5, 1.6, 9])
+    ["Devengado_por_CatProg.pdf", "Control", "El Reporte 9 impreso, para verificar la lectura"],
+    ["Config_Libretas_Ejemplo.xlsx", "Configuración", "3 libretas con su Nº y denominación (se importa en la pestaña 2, no se arrastra a la pestaña 3)"],
+    ["Config_Programas_Ejemplo.xlsx", "Configuración", "6 programas (000, 001, 099, 100, 200, 210) con su denominación"]], [5.5, 1.9, 8.7])
 H("6.1 Escenarios incluidos", 2)
 T(["Escenario", "Cantidad", "Cómo debe verse en los resultados"], [
     ["Pago por transferencia con clave C-31 completa (ej. 4.1.1.1.0.0)", "11", "Método de cruce «C31»"],
@@ -254,9 +271,12 @@ T(["Escenario", "Cantidad", "Cómo debe verse en los resultados"], [
     ["Pagos SIP (sin imputación presupuestaria)", "2", "Solo en el R10: «R10 SIN R9 · SIP» · Bs 22.700,00"],
     ["Pago anulado en Tesorería", "1", "Solo en el R10: «Pago anulado en Tesorería»"]], [6.5, 1.6, 8])
 H("6.2 Paso a paso", 2)
+P("Paso 0 · Importar la configuración (una sola vez)", bold=True)
+N(["Abra la pestaña «2 · Libretas y Programas» y la sub-pestaña «Libretas bancarias».", "Pulse «Importar desde Excel…» y elija ejemplos\\Config_Libretas_Ejemplo.xlsx. Debe indicar «3 libretas importadas o actualizadas» y verse la lista con sus denominaciones.",
+   "Cambie a «Programas presupuestarios», pulse «Importar desde Excel…» y elija ejemplos\\Config_Programas_Ejemplo.xlsx. Debe indicar «6 programas importados» (000, 001, 099, 100, 200, 210)."])
 P("Paso 1 · Cargar los archivos y la fecha de corte", bold=True)
 N(["Abra JB Reportes SIGEP (y active la licencia o continúe en modo de prueba).", "Vaya a la pestaña «3 · Carga y Procesamiento».",
-   "Abra la carpeta «ejemplos» (Menú Inicio → JB Reportes SIGEP → Archivos de ejemplo), seleccione los 5 archivos y arrástrelos juntos sobre la ventana: "
+   "Abra la carpeta «ejemplos» (Menú Inicio → JB Reportes SIGEP → Archivos de ejemplo), seleccione los 5 archivos de reportes (los que empiezan con 1_, 7_, 9_, 10_ y Devengado_) y arrástrelos juntos sobre la ventana: "
    "la aplicación los clasifica sola por su contenido (también puede usar «Examinar…» en cada recuadro).",
    "Escriba la fecha de corte 30/06/2026 y verifique que la gestión sea 2026."])
 IMGF("s03_carga.png", "Figura 5. Los cinco archivos cargados (marca verde ✔ en cada recuadro).", 14.5)
@@ -282,8 +302,20 @@ T(["Indicador", "Valor esperado"], [
     ["Cruces", "11 por clave C-31 · 3 por Nro. de Pago"],
     ["R10 sin cruce", "3 (2 SIP + 1 anulado)"],
     ["C-31 pendientes de pago", "3 · Bs 189.600,00 (150.000 + 33.000 + 6.600 de un documento no aprobado)"],
-    ["Diferencia Devengado R9 − R1", "Bs 6.600,00, explicada por 1 documento ELABORADO"]], [7, 9.5])
+    ["Diferencia Devengado R9 − R1", "Bs 6.600,00, explicada por 1 documento ELABORADO"],
+    ["Programas presupuestarios (consola)", "«6 denominaciones importadas»; sin programas sin denominación"],
+    ["Libretas (consola)", "«3 registradas · 3 con denominación»"]], [7, 9.5])
+P("Resultados esperados de la configuración (en los informes y tablas):", bold=True)
+T(["Programa", "Denominación", "P. Vigente", "Devengado", "Pagado"], [
+    ["000", "Funcionamiento del Ejecutivo Municipal", "515.000,00", "268.050,50", "268.050,50"], ["001", "Funcionamiento del Concejo Municipal", "170.000,00", "75.100,75", "75.100,75"],
+    ["099", "Servicio de la Deuda de Funcionamiento", "80.000,00", "15.000,00", "15.000,00"], ["100", "Desarrollo Productivo Agropecuario", "360.000,00", "168.250,00", "18.250,00"],
+    ["200", "Salud Municipal", "130.000,00", "70.400,00", "37.400,00"], ["210", "Educación y Alimentación Complementaria", "280.000,00", "173.500,25", "173.500,25"]], [1.2, 6, 2.2, 2.2, 2.2], 8.5)
+T(["Nº Libreta", "Denominación", "N° pagos", "Total pagado (Bs)"], [
+    ["09999014101", "Coparticipación Tributaria", "7", "280.500,75"], ["09999012001", "Recursos Específicos Municipales", "7", "279.050,50"],
+    ["09999014103", "Otros Recursos TGN", "2", "27.750,25"], ["", "TOTAL (igual al Pagado del Reporte 9)", "16", "587.301,50"]], [3, 6, 1.6, 3], 8.5)
 P("Paso 4 · Exportar y revisar", bold=True)
+IMGF("r03_programa.png", "Figura 12b. Informe: sección «Ejecución por Programa Presupuestario» con las denominaciones importadas.", 10)
+IMGF("r04_libretas.png", "Figura 12c. Informe: sección «Pagos por libreta bancaria».", 10)
 P("Siga los capítulos 8 y 9. En la «Tabla Plana Integral» filtre la columna «Estado de Conciliación» para ver cada escenario de la tabla 6.1; "
   "en el informe PDF revise las secciones 6 (SIP), 7 (saldos y pendientes), 8 (conciliación) y 9 (verificación).")
 
@@ -348,6 +380,9 @@ T(["Síntoma", "Causa probable", "Solución"], [
     ["Categorías con descripción «(sin descripción…)»", "Falta el Reporte 7 o está incompleto", "Cargue el Reporte 7 del mismo período"],
     ["Proyectos «ambiguos»", "El SIGEP trunca el proyecto y hay varios candidatos", "Es una limitación del reporte; se conserva el código truncado"],
     ["«La llave no es auténtica»", "Llave incompleta", "Use el archivo .jbkey"],
+    ["«No se encontraron las columnas requeridas» al importar libretas o programas", "El Excel no tiene cabeceras reconocibles", "Use «Nº Libreta» y «Denominación» (libretas) o «Programa» y «Denominación» (programas); puede haber títulos arriba"],
+    ["Programa sin denominación en el informe", "Ese código no está en la lista de programas", "Agréguelo en «2 · Libretas y Programas» → Programas y vuelva a generar el informe"],
+    ["La aplicación no abre o se cierra sola", "Error al iniciar o ya hay otra copia abierta", "Revise el mensaje en pantalla y el archivo %APPDATA%\\JBReportesSIGEP\\error.log; si dice que ya está abierta, búsquela en la barra de tareas"],
     ["No abre / error al iniciar", "Archivo de base de datos dañado", "Restaure un respaldo o renombre %APPDATA%\\JBReportesSIGEP\\*.db (se creará una base nueva)"]], [4.6, 5.2, 6.4], 8.5)
 
 # ------------------------------------------------------------------ anexos
@@ -369,9 +404,9 @@ N(["R1 + R7: se unen por la categoría programática normalizada (se ignoran cer
    "Controles automáticos: suma del detalle del R9 = Total del reporte; suma del R10 = Total General del PDF; R1 = R7 por categoría; R9 = PDF de control; diferencia R9−R1 explicada por documentos no aprobados."])
 H("Anexo C. Lista de verificación de la prueba (aceptación)")
 T(["#", "Prueba", "Resultado esperado", "OK"], [
-    ["1", "Instalar con JB_Reportes_SIGEP_Instalador.exe", "Acceso en Menú Inicio y Escritorio; figura en Aplicaciones instaladas", "☐"], ["2", "Abrir la aplicación sin licencia", "Aparece el diálogo con el ID de equipo y la opción de prueba", "☐"],
-    ["3", "Activar con una llave válida", "Mensaje verde con la entidad y el vencimiento", "☐"], ["4", "Pegar una llave alterada", "«La llave no es auténtica»", "☐"],
-    ["5", "Guardar datos de la entidad y el logo", "Mensaje en la barra de estado", "☐"], ["6", "Soltar los 5 archivos de ejemplo", "Se clasifican solos y muestran ✔", "☐"],
+    ["1", "Instalar con JB_Reportes_SIGEP_Instalador.exe", "Acceso en Menú Inicio y Escritorio; figura en Aplicaciones instaladas", "☐"], ["2", "Abrir la aplicación sin licencia", "Aparece la ventana de activación con el ID de equipo y la opción de prueba", "☐"],
+    ["3", "Activar con una llave válida o continuar en modo de prueba", "Se abre la ventana principal (con llave: mensaje verde con entidad y vencimiento)", "☐"], ["4", "Pegar una llave alterada", "«La llave no es auténtica»", "☐"],
+    ["5", "Guardar datos de la entidad y el logo", "Mensaje en la barra de estado", "☐"], ["6", "Importar libretas y programas de ejemplo; soltar los 5 reportes", "3 libretas y 6 programas; los reportes se clasifican solos y muestran ✔", "☐"],
     ["7", "Procesar con corte 30/06/2026", "Valores de la tabla del capítulo 6.2", "☐"], ["8", "Exportar las 3 tablas planas", "3 archivos .xlsx sin celdas combinadas, con filtros", "☐"],
     ["9", "Generar informes", "Word, PDF y anexos Excel; carátula con logo", "☐"], ["10", "Cargar el proceso desde el historial", "Se pueden reexportar los informes", "☐"],
     ["11", "Respaldar y restaurar la BD", "Archivo .db en respaldos; la restauración funciona", "☐"], ["12", "Desinstalar desde Aplicaciones y reinstalar", "No quedan archivos del programa; los datos y la licencia se conservan", "☐"]], [0.8, 6, 8, 1.2])

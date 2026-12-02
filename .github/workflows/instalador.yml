@@ -43,6 +43,10 @@ jobs:
             if ($pr.ExitCode -ne 0) { throw "falló ($($pr.ExitCode)): $exe $argumentos" }
           }
           Ejecutar (Resolve-Path dist\JBReportesSIGEP\JBReportesSIGEP.exe) "--selftest"
+          $env:JB_UI_MARKER = Join-Path $env:RUNNER_TEMP "ui_build.txt"
+          Ejecutar (Resolve-Path dist\JBReportesSIGEP\JBReportesSIGEP.exe) "--selftest-ui"
+          if ((Get-Content $env:JB_UI_MARKER) -ne "UI_OK") { throw "la ventana principal no quedó visible tras la ventana de licencia" }
+          "UI OK: licencia -> continuar en prueba -> ventana principal visible"
           Copy-Item -Recurse ejemplos dist\JBReportesSIGEP\ejemplos
           New-Item -ItemType Directory dist\JBReportesSIGEP\manual | Out-Null
           Copy-Item docs\Manual_JB_Reportes_SIGEP.pdf, docs\Manual_JB_Reportes_SIGEP.docx dist\JBReportesSIGEP\manual\
@@ -138,10 +142,28 @@ jobs:
             if ($pr.ExitCode -ne 0) { throw "falló ($($pr.ExitCode)): $exe $argumentos" }
           }
           Ejecutar C:\JBTest\JBReportesSIGEP.exe "--selftest"
+          $env:JB_UI_MARKER = Join-Path $env:RUNNER_TEMP "ui_inst.txt"
+          Ejecutar C:\JBTest\JBReportesSIGEP.exe "--selftest-ui"
+          if ((Get-Content $env:JB_UI_MARKER) -ne "UI_OK") { throw "ventana principal invisible en el programa instalado" }
           $e = "C:\JBTest\ejemplos"
-          Ejecutar C:\JBTest\JBReportesSIGEP.exe ('--cli --r1 "{0}\1_Ejecucion_Presupuestaria.xlsx" --r7 "{0}\7_Estructura_Programatica.xlsx" --r9 "{0}\9_Ejecucion_Prev_Com_Dev_Pag.xlsx" --r10 "{0}\10_Pago_Beneficiarios.pdf" --ctrl "{0}\Devengado_por_CatProg.pdf" --corte 2026-06-30 --salida "{1}\salida"' -f $e, $env:RUNNER_TEMP)
+          Ejecutar C:\JBTest\JBReportesSIGEP.exe ('--cli --r1 "{0}\1_Ejecucion_Presupuestaria.xlsx" --r7 "{0}\7_Estructura_Programatica.xlsx" --r9 "{0}\9_Ejecucion_Prev_Com_Dev_Pag.xlsx" --r10 "{0}\10_Pago_Beneficiarios.pdf" --ctrl "{0}\Devengado_por_CatProg.pdf" --libretas "{0}\Config_Libretas_Ejemplo.xlsx" --programas "{0}\Config_Programas_Ejemplo.xlsx" --corte 2026-06-30 --salida "{1}\salida"' -f $e, $env:RUNNER_TEMP)
           if ((Get-ChildItem "$env:RUNNER_TEMP\salida" -File).Count -lt 8) { throw "faltan archivos de salida" }
           "Ejemplos procesados OK"
+
+      - name: "VERIFICACIÓN: reinstalar con la aplicación abierta"
+        if: env.MODO == 'real'
+        shell: pwsh
+        run: |
+          $app = Start-Process C:\JBTest\JBReportesSIGEP.exe -PassThru
+          Start-Sleep 8
+          if ($app.HasExited) { throw "la aplicación no se mantuvo abierta" }
+          "Aplicación abierta (PID $($app.Id)); reinstalando encima..."
+          $exe = "sigep_app\installer\Output\JB_Reportes_SIGEP_Instalador.exe"
+          $i = Start-Process -FilePath $exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/DIR=C:\JBTest','/LOG=C:\reinst.log' -Wait -PassThru
+          if ($i.ExitCode -ne 0) { Get-Content C:\reinst.log -Tail 30; throw "la reinstalación falló ($($i.ExitCode))" }
+          if (Get-Process JBReportesSIGEP -ErrorAction SilentlyContinue) { throw "quedó un proceso de la app abierto" }
+          if (!(Test-Path C:\JBTest\JBReportesSIGEP.exe)) { throw "falta el programa tras reinstalar" }
+          "Reinstalación con la app abierta OK"
 
       - name: "VERIFICACIÓN: desinstalar"
         shell: pwsh

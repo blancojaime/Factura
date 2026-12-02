@@ -22,6 +22,8 @@ def cli(argv):
     ap.add_argument("--corte", required=True, help="Fecha de corte AAAA-MM-DD")
     ap.add_argument("--salida", required=True); ap.add_argument("--db")
     ap.add_argument("--entidad"); ap.add_argument("--sin-informes", action="store_true")
+    ap.add_argument("--libretas", help="Excel de libretas (Nº libreta + denominación) a importar antes de procesar")
+    ap.add_argument("--programas", help="Excel de programas presupuestarios (código + denominación) a importar antes de procesar")
     a = ap.parse_args(argv)
     from app import licencia
     est = licencia.estado()
@@ -34,6 +36,10 @@ def cli(argv):
     if a.entidad:
         db.save_entidad(nombre=a.entidad)
     sv = Servicio(db)
+    if a.libretas:
+        n, errs = db.import_libretas_excel(a.libretas); print(f"Libretas importadas: {n}", errs or "")
+    if a.programas:
+        n, errs = db.import_programas_excel(a.programas); print(f"Programas importados: {n}", errs or "")
     res = sv.procesar({"R1": a.r1, "R7": a.r7, "R9": a.r9, "R10": a.r10, "CTRL": a.ctrl}, a.corte,
                       progress=lambda f, m: print(f"[{f * 100:5.1f}%] {m}"), log=print)
     files = sv.exportar_tablas_planas(res, a.salida)
@@ -77,7 +83,10 @@ def selftest(gui: bool = False):
 
 
 if __name__ == "__main__":
-    if "--selftest" in sys.argv:
+    if "--selftest-ui" in sys.argv:
+        from app.ui.main_window import run
+        sys.exit(0 if run(selftest_ui=True) else 1)
+    elif "--selftest" in sys.argv:
         selftest("--gui" in sys.argv)
     elif "--cli" in sys.argv:
         cli(sys.argv[1:])

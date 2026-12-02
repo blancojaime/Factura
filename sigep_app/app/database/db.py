@@ -35,6 +35,52 @@ R10_COLS = ["pagina", "entidad", "da", "tipo_formulario", "formulario", "nro_cbt
 DATE_COLS = {"fecha_aprobacion", "fecha_firma", "fecha_gen_pago", "fecha_anulacion", "fecha_confirmacion", "fecha_estado"}
 
 
+def norm_programa(x) -> str | None:
+    """'0' -> '000' · '210' -> '210' · ' 000 0  001' -> '000' (toma el primer grupo de dígitos, hasta 3)."""
+    import re as _re
+    m = _re.search(r"\d+", "" if x is None else str(x))
+    if not m or len(m.group(0).lstrip("0") or "0") > 3:
+        return None
+    return (m.group(0).lstrip("0") or "0").zfill(3)
+
+
+def _norm_libreta(x) -> str:
+    """Compara libretas por sus dígitos sin ceros a la izquierda (Excel suele perder el cero inicial)."""
+    import re as _re
+    return _re.sub(r"\D", "", "" if x is None else str(x)).lstrip("0")
+
+
+def _leer_con_cabecera(path, syn: dict, minimo: list[str]):
+    """Lee un Excel buscando la fila de cabecera y renombra columnas a campos canónicos.
+    syn = {campo: (sinónimos_exactos, palabras_clave)}. Primero coincidencia exacta; si no, por palabra clave (en el orden de syn)."""
+    raw = pd.read_excel(path, header=None, dtype=object)
+    best, best_i, best_map = 0, 0, {}
+    for i in range(min(len(raw), 25)):
+        m: dict[int, str] = {}
+        cols = [(j, norm_key(v)) for j, v in enumerate(raw.iloc[i].tolist()) if isinstance(v, str) and norm_key(v)]
+        for j, n in cols:                                                     # 1.ª pasada: exactos
+            for campo, (ex, _tk) in syn.items():
+                if n in ex and campo not in m.values():
+                    m[j] = campo
+                    break
+        for j, n in cols:                                                     # 2.ª pasada: palabras clave
+            if j in m:
+                continue
+            for campo, (_ex, tk) in syn.items():
+                if campo not in m.values() and any(t in n for t in tk):
+                    m[j] = campo
+                    break
+        if len(m) > best:
+            best, best_i, best_map = len(m), i, m
+    falta = [c for c in minimo if c not in best_map.values()]
+    if falta:
+        raise ValueError("No se encontraron las columnas requeridas en el Excel: " + ", ".join(falta) +
+                         ". Use cabeceras como: " + " / ".join(f"{c} ({', '.join(syn[c][0][:3])})" for c in minimo))
+    df = raw.iloc[best_i + 1:].reset_index(drop=True)
+    df = df.rename(columns=best_map)[list(best_map.values())]
+    return df, best_map
+
+
 def _prep(df: pd.DataFrame, cols: list[str]) -> pd.DataFrame:
     """Selecciona columnas y convierte tipos pandas -> tipos nativos de SQLite (fechas ISO, NaN -> NULL)."""
     out = pd.DataFrame(index=df.index)
@@ -112,10 +158,10 @@ class Database:
         q = "SELECT * FROM libreta" + (" WHERE activa=1" if solo_activas else "") + " ORDER BY nro_cuenta, libreta"
         return pd.read_sql_query(q, self.conn)
 
-    def upsert_libreta(self, nro_cuenta: str, libreta: str, banco="", fuente="", organismo="", descripcion="", activa=1, id: int | None = None):
-        nro_cuenta, libreta = str(nro_cuenta).strip(), str(libreta).strip()
-        if not nro_cuenta or not libreta:
-            raise ValueError("N° de cuenta y libreta son obligatorios.")
+    def upsert_libreta(self, nro_cuenta: str = "", libreta: str = "", banco="", fuente="", organismo="", descripcion="", activa=1, id: int | None = None):
+        nro_cuenta, libreta = str(nro_cuenta or "").strip(), str(libreta or "").strip()
+        if not libreta:
+            raise ValueError("El Nº de libreta es obligatorio.")
         with self.conn:
             if id:
                 self.conn.execute("UPDATE libreta SET nro_cuenta=?, libreta=?, banco=?, fuente=?, organismo=?, descripcion=?, activa=? WHERE id=?",
@@ -135,27 +181,20 @@ class Database:
                 self.conn.execute("UPDATE libreta SET activa=0 WHERE id=?", (id,))     # baja lógica
 
     def import_libretas_excel(self, path: str | Path) -> tuple[int, list[str]]:
-        """Importación masiva desde Excel. Reconoce cabeceras por sinónimos (cuenta, libreta, banco, fuente, organismo, descripción)."""
-        df = pd.read_excel(path, dtype=str)
-        syn = {"nro_cuenta": ["nrocuenta", "ncuenta", "cuenta", "cuentacorriente", "nrodecuenta", "cta"],
-               "libreta": ["libreta", "nlibreta", "nrolibreta"],
-               "banco": ["banco", "entidadfinanciera"],
-               "fuente": ["fuente", "fte", "fuentefinanciamiento"],
-               "organismo": ["organismo", "org", "organismofinanciador"],
-               "descripcion": ["descripcion", "detalle", "nombre", "glosa"]}
-        ren = {}
-        for col in df.columns:
-            n = norm_key(col)
-            for f, al in syn.items():
-                if n in al and f not in ren.values():
-                    ren[col] = f
-        df = df.rename(columns=ren)
+        """Importación masiva de libretas desde Excel. Obligatorio: Nº de libreta. Recomendado: Denominación.
+        Opcionales: cuenta, banco, fuente, organismo. Detecta la fila de cabecera y reconoce sinónimos."""
+        syn = {"descripcion": (["denominacion", "descripcion", "nombre", "detalle", "glosa"], ["denomin", "descrip", "nombre", "detalle"]),
+               "libreta": (["libreta", "nlibreta", "nrolibreta", "numerolibreta", "nodelibreta", "nrodelibreta"], ["libreta"]),
+               "nro_cuenta": (["nrocuenta", "ncuenta", "cuenta", "cuentacorriente", "nrodecuenta", "cta", "numerocuenta"], ["cuenta"]),
+               "banco": (["banco", "entidadfinanciera"], ["banco"]), "fuente": (["fuente", "fte", "fuentefinanciamiento"], ["fuente"]),
+               "organismo": (["organismo", "org", "organismofinanciador"], ["organism"])}
+        df, ren = _leer_con_cabecera(path, syn, minimo=["libreta"])
         errs, n = [], 0
-        if "nro_cuenta" not in df or "libreta" not in df:
-            raise ValueError("El Excel debe tener al menos las columnas 'Cuenta' y 'Libreta'.")
         for i, r in df.iterrows():
             try:
                 g = lambda k, r=r: ("" if pd.isna(r.get(k)) else str(r.get(k)).strip())    # noqa: E731
+                if not g("libreta"):
+                    continue
                 self.upsert_libreta(g("nro_cuenta"), g("libreta"), g("banco"), g("fuente"), g("organismo"), g("descripcion"))
                 n += 1
             except Exception as e:  # noqa: BLE001
@@ -166,14 +205,52 @@ class Database:
         """Alta automática de las libretas que aparecen en el Reporte 9 (cuenta/libreta/banco/fte/org) y aún no existen."""
         if det.empty or "libreta" not in det:
             return 0
-        u = det.dropna(subset=["cuenta", "libreta"])[["cuenta", "libreta", "banco", "fte", "org"]].drop_duplicates(["cuenta", "libreta"])
+        u = det.dropna(subset=["libreta"])[["cuenta", "libreta", "banco", "fte", "org"]].drop_duplicates(["libreta"])
+        existentes = {_norm_libreta(x) for x in self.list_libretas()["libreta"]}
         n = 0
         for _, r in u.iterrows():
-            ex = self.conn.execute("SELECT 1 FROM libreta WHERE nro_cuenta=? AND libreta=?", (str(r.cuenta), str(r.libreta))).fetchone()
-            if not ex:
-                self.upsert_libreta(r.cuenta, r.libreta, r.banco or "", r.fte or "", r.org or "", "(detectada en Reporte 9 - completar descripción)")
+            if _norm_libreta(r.libreta) not in existentes:
+                self.upsert_libreta(r.cuenta or "", r.libreta, r.banco or "", r.fte or "", r.org or "", "(detectada en Reporte 9 - complete la denominación)")
                 n += 1
         return n
+
+    # ---------------- programas presupuestarios ----------------
+    def list_programas(self) -> pd.DataFrame:
+        return pd.read_sql_query("SELECT codigo, denominacion FROM programa_presupuestario ORDER BY codigo", self.conn)
+
+    def get_programas(self) -> dict[str, str]:
+        return {r["codigo"]: r["denominacion"] for r in self.conn.execute("SELECT codigo, denominacion FROM programa_presupuestario")}
+
+    def upsert_programa(self, codigo: str, denominacion: str):
+        cod = norm_programa(codigo)
+        if not cod:
+            raise ValueError("Código de programa inválido (use hasta 3 dígitos, ej. 000, 001, 210).")
+        if not str(denominacion or "").strip():
+            raise ValueError("La denominación es obligatoria.")
+        with self.conn:
+            self.conn.execute("INSERT INTO programa_presupuestario (codigo, denominacion) VALUES (?,?) ON CONFLICT(codigo) DO UPDATE SET denominacion=excluded.denominacion",
+                              (cod, str(denominacion).strip()))
+
+    def delete_programa(self, codigo: str):
+        with self.conn:
+            self.conn.execute("DELETE FROM programa_presupuestario WHERE codigo=?", (codigo,))
+
+    def import_programas_excel(self, path: str | Path) -> tuple[int, list[str]]:
+        """Importa programas presupuestarios: Código (3 dígitos, ej. 000) + Denominación. Detecta cabeceras por sinónimos."""
+        syn = {"denominacion": (["denominacion", "descripcion", "nombre", "detalle"], ["denomin", "descrip", "nombre", "detalle"]),
+               "codigo": (["codigo", "cod", "programa", "prog", "nprograma", "nroprograma"], ["codigo", "cod", "programa", "prog"])}
+        df, ren = _leer_con_cabecera(path, syn, minimo=["codigo", "denominacion"])
+        errs, n = [], 0
+        for i, r in df.iterrows():
+            cod, den = r.get("codigo"), r.get("denominacion")
+            if pd.isna(cod) and pd.isna(den):
+                continue
+            try:
+                self.upsert_programa("" if pd.isna(cod) else str(cod), "" if pd.isna(den) else str(den))
+                n += 1
+            except Exception as e:  # noqa: BLE001
+                errs.append(f"Fila {i + 2}: {e}")
+        return n, errs
 
     # ---------------- catálogos Fte/Org ----------------
     def get_catalogo(self, tabla: str) -> dict[str, str]:

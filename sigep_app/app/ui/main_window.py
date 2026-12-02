@@ -1,6 +1,7 @@
 """Ventana principal de JB Reportes SIGEP (CustomTkinter)."""
 from __future__ import annotations
 
+import os
 import queue
 import threading
 import traceback
@@ -15,7 +16,7 @@ from app import config
 from app.database.db import Database
 from app.service import Resultado, Servicio, detectar_tipo
 from app import licencia
-from app.ui.dialogs import ColumnValidationDialog, LibretaDialog, LicenseDialog
+from app.ui.dialogs import ColumnValidationDialog, LibretaDialog, LicenseDialog, LicenseWindow, ProgramaDialog
 from app.ui.widgets import (AZUL, AZUL_CLARO, BORDE, DORADO, FONDO, GRIS, GRIS_BTN, HAS_DND, PANEL, VERDE, VERDE_HOVER, Console, DropZone, StatCard, TkinterDnD,
                             abrir_carpeta, aplicar_tema, parse_dnd_paths)
 from app.utils.numfmt import fmt_bo, fmt_pct
@@ -55,6 +56,7 @@ class App(_Base):
         self._build()
         self.after(120, self._poll)
         self._load_entidad(); self._load_libretas(); self._load_catalogos(); self._load_historial()
+        self._set_lic(licencia.estado())
 
     def _icono(self):
         ico, png = config.resource_path("assets/jb_icon.ico"), config.resource_path("assets/jb_icon.png")
@@ -67,18 +69,6 @@ class App(_Base):
                 self.iconphoto(True, self._ico_img)
         except Exception:  # noqa: BLE001
             pass
-
-    def check_license(self) -> bool:
-        """Verifica la licencia al iniciar; abre el diálogo de activación si hace falta. False = cerrar la app."""
-        e = licencia.estado()
-        if not e.ok or e.modo == "prueba":
-            dlg = LicenseDialog(self, e)
-            self.wait_window(dlg)
-            if not dlg.result:
-                return False
-            e = licencia.estado()
-        self._set_lic(e)
-        return e.ok
 
     def _set_lic(self, e):
         self.lic_lbl.configure(text=e.mensaje, text_color="#BBF7D0" if e.modo == "licenciada" else "#FDE68A")
@@ -104,14 +94,14 @@ class App(_Base):
         ctk.CTkButton(head, text="Licencia…", width=96, height=28, fg_color=AZUL_CLARO, hover_color="#3B6BA8", command=self._abrir_licencia).pack(side="right", padx=14)
         self.lic_lbl = ctk.CTkLabel(head, text="", text_color="#FDE68A", font=ctk.CTkFont(size=12)); self.lic_lbl.pack(side="right")
         ctk.CTkFrame(self, fg_color=VERDE, corner_radius=0, height=4).pack(fill="x")          # franja verde institucional
-        self.tabs = ctk.CTkTabview(self, fg_color=PANEL, border_width=1, border_color=BORDE, segmented_button_fg_color="#D3DDE9",
+        self.tabs = ctk.CTkTabview(self, fg_color=PANEL, border_width=1, border_color=BORDE, segmented_button_fg_color="#3B5B85",
                                    segmented_button_selected_color=VERDE, segmented_button_selected_hover_color=VERDE_HOVER,
-                                   segmented_button_unselected_color="#D3DDE9", segmented_button_unselected_hover_color="#BFCEDF", text_color="#1F2937")
+                                   segmented_button_unselected_color="#3B5B85", segmented_button_unselected_hover_color="#2C5282", text_color="white")
         self.tabs.pack(fill="both", expand=True, padx=10, pady=8)
-        for t in ("1 · Institución", "2 · Libretas y Cuentas", "3 · Carga y Procesamiento", "4 · Tablas Planas", "5 · Informes", "6 · Catálogos e Historial"):
+        for t in ("1 · Institución", "2 · Libretas y Programas", "3 · Carga y Procesamiento", "4 · Tablas Planas", "5 · Informes", "6 · Catálogos e Historial"):
             self.tabs.add(t)
         self._tab_entidad(self.tabs.tab("1 · Institución"))
-        self._tab_libretas(self.tabs.tab("2 · Libretas y Cuentas"))
+        self._tab_libretas(self.tabs.tab("2 · Libretas y Programas"))
         self._tab_carga(self.tabs.tab("3 · Carga y Procesamiento"))
         self._tab_planas(self.tabs.tab("4 · Tablas Planas"))
         self._tab_informes(self.tabs.tab("5 · Informes"))
@@ -176,33 +166,61 @@ class App(_Base):
         self._set_logo(logo)
         self._status("Datos de la entidad guardados.")
 
-    # ---- 2. Libretas ----
+    # ---- 2. Libretas y Programas (configuración complementaria) ----
     def _tab_libretas(self, tab):
+        sub = ctk.CTkTabview(tab, fg_color=PANEL, segmented_button_selected_color=AZUL_CLARO, segmented_button_selected_hover_color=AZUL,
+                             segmented_button_unselected_color="#6F89A8", segmented_button_unselected_hover_color="#5C7899", segmented_button_fg_color="#6F89A8", text_color="white")
+        sub.pack(fill="both", expand=True)
+        self.sub_cfg = sub
+        sub.add("Libretas bancarias"); sub.add("Programas presupuestarios")
+        self._sub_libretas(sub.tab("Libretas bancarias"))
+        self._sub_programas(sub.tab("Programas presupuestarios"))
+
+    def _sub_libretas(self, tab):
         bar = ctk.CTkFrame(tab, fg_color="transparent"); bar.pack(fill="x", pady=4)
         for txt, cmd in (("Nueva", self._lib_new), ("Editar", self._lib_edit), ("Dar de baja", self._lib_del), ("Importar desde Excel…", self._lib_import)):
-            ctk.CTkButton(bar, text=txt, width=130, command=cmd).pack(side="left", padx=4)
+            ctk.CTkButton(bar, text=txt, width=150, command=cmd).pack(side="left", padx=4)
         self.lib_all = ctk.CTkCheckBox(bar, text="Ver también las dadas de baja", command=self._load_libretas)
         self.lib_all.pack(side="left", padx=14)
-        cols = ("id", "nro_cuenta", "libreta", "banco", "fuente", "organismo", "descripcion", "activa")
-        self.tv_lib = ttk.Treeview(tab, columns=cols, show="headings", height=16)
-        for c, w in zip(cols, (40, 150, 120, 70, 60, 80, 420, 60)):
-            self.tv_lib.heading(c, text=c.replace("_", " ").title()); self.tv_lib.column(c, width=w, anchor="w")
+        cols = ("id", "libreta", "descripcion", "nro_cuenta", "banco", "fuente", "organismo", "activa")
+        self.tv_lib = ttk.Treeview(tab, columns=cols, show="headings", height=14)
+        for c, t, w in zip(cols, ("ID", "Nº Libreta", "Denominación", "Cuenta", "Banco", "Fte.", "Org.", "Activa"), (40, 140, 420, 150, 60, 50, 60, 60)):
+            self.tv_lib.heading(c, text=t); self.tv_lib.column(c, width=w, anchor="w")
         self.tv_lib.pack(fill="both", expand=True, pady=6)
-        ctk.CTkLabel(tab, text="Las libretas que aparecen en el Reporte 9 se dan de alta automáticamente al procesar; complete aquí su descripción.",
-                     text_color=GRIS).pack(anchor="w")
+        ctk.CTkLabel(tab, text="Excel de libretas: una columna «Nº Libreta» y otra «Denominación» (opcionales: Cuenta, Banco, Fuente, Organismo). La denominación se agrega a la Tabla Plana Integral, "
+                               "a los anexos y al informe («Pagos por libreta»). Las libretas del Reporte 9 se dan de alta solas; complete su denominación aquí.",
+                     text_color=GRIS, wraplength=1050, justify="left").pack(anchor="w")
+
+    def _sub_programas(self, tab):
+        bar = ctk.CTkFrame(tab, fg_color="transparent"); bar.pack(fill="x", pady=4)
+        for txt, cmd in (("Nuevo", self._prg_new), ("Editar", self._prg_edit), ("Eliminar", self._prg_del), ("Importar desde Excel…", self._prg_import)):
+            ctk.CTkButton(bar, text=txt, width=150, command=cmd).pack(side="left", padx=4)
+        self.tv_prg = ttk.Treeview(tab, columns=("codigo", "denominacion"), show="headings", height=14)
+        self.tv_prg.heading("codigo", text="Programa"); self.tv_prg.column("codigo", width=100, anchor="w")
+        self.tv_prg.heading("denominacion", text="Denominación"); self.tv_prg.column("denominacion", width=800, anchor="w")
+        self.tv_prg.pack(fill="both", expand=True, pady=6)
+        ctk.CTkLabel(tab, text="Excel de programas: una columna «Programa» (código de 3 dígitos, ej. 000, 001, 210) y otra «Denominación». Es el primer grupo de la categoría programática "
+                               "(000.0.001 → programa 000). Se agrega a las tablas planas, a los anexos y al informe («Ejecución por Programa Presupuestario»).",
+                     text_color=GRIS, wraplength=1050, justify="left").pack(anchor="w")
 
     def _load_libretas(self):
         self.tv_lib.delete(*self.tv_lib.get_children())
         df = self.db.list_libretas(solo_activas=not bool(self.lib_all.get()))
         for r in df.itertuples():
-            self.tv_lib.insert("", "end", values=(r.id, r.nro_cuenta, r.libreta, r.banco, r.fuente, r.organismo, r.descripcion, "Sí" if r.activa else "No"))
+            self.tv_lib.insert("", "end", values=(r.id, r.libreta, r.descripcion, r.nro_cuenta, r.banco, r.fuente, r.organismo, "Sí" if r.activa else "No"))
+        self._load_programas()
+
+    def _load_programas(self):
+        self.tv_prg.delete(*self.tv_prg.get_children())
+        for r in self.db.list_programas().itertuples():
+            self.tv_prg.insert("", "end", values=(r.codigo, r.denominacion))
 
     def _lib_sel(self):
         s = self.tv_lib.selection()
         if not s:
             messagebox.showinfo("Libretas", "Seleccione una libreta de la lista."); return None
         v = self.tv_lib.item(s[0], "values")
-        return dict(id=int(v[0]), nro_cuenta=v[1], libreta=v[2], banco=v[3], fuente=v[4], organismo=v[5], descripcion=v[6], activa=1 if v[7] == "Sí" else 0)
+        return dict(id=int(v[0]), libreta=v[1], descripcion=v[2], nro_cuenta=v[3], banco=v[4], fuente=v[5], organismo=v[6], activa=1 if v[7] == "Sí" else 0)
 
     def _lib_new(self):
         dlg = LibretaDialog(self); self.wait_window(dlg)
@@ -229,15 +247,56 @@ class App(_Base):
             self.db.delete_libreta(d["id"]); self._load_libretas()
 
     def _lib_import(self):
-        f = filedialog.askopenfilename(title="Excel de libretas", filetypes=[("Excel", "*.xlsx *.xls")])
+        f = filedialog.askopenfilename(title="Excel de libretas (Nº libreta y denominación)", filetypes=[("Excel", "*.xlsx *.xls")])
         if not f:
             return
         try:
             n, errs = self.db.import_libretas_excel(f)
             self._load_libretas()
-            messagebox.showinfo("Importación", f"{n} libretas importadas." + ("\n\nAvisos:\n" + "\n".join(errs[:8]) if errs else ""))
+            messagebox.showinfo("Importación de libretas", f"{n} libretas importadas o actualizadas." + ("\n\nAvisos:\n" + "\n".join(errs[:8]) if errs else ""))
         except Exception as e:  # noqa: BLE001
-            messagebox.showerror("Importación", str(e))
+            messagebox.showerror("Importación de libretas", str(e))
+
+    def _prg_sel(self):
+        s = self.tv_prg.selection()
+        if not s:
+            messagebox.showinfo("Programas", "Seleccione un programa de la lista."); return None
+        return self.tv_prg.item(s[0], "values")
+
+    def _prg_new(self):
+        dlg = ProgramaDialog(self); self.wait_window(dlg)
+        if dlg.result:
+            try:
+                self.db.upsert_programa(*dlg.result); self._load_programas()
+            except Exception as e:  # noqa: BLE001
+                messagebox.showerror("Programa", str(e))
+
+    def _prg_edit(self):
+        v = self._prg_sel()
+        if not v:
+            return
+        dlg = ProgramaDialog(self, v[0], v[1]); self.wait_window(dlg)
+        if dlg.result:
+            try:
+                self.db.upsert_programa(*dlg.result); self._load_programas()
+            except Exception as e:  # noqa: BLE001
+                messagebox.showerror("Programa", str(e))
+
+    def _prg_del(self):
+        v = self._prg_sel()
+        if v and messagebox.askyesno("Eliminar", f"¿Eliminar el programa {v[0]}?"):
+            self.db.delete_programa(v[0]); self._load_programas()
+
+    def _prg_import(self):
+        f = filedialog.askopenfilename(title="Excel de programas (código y denominación)", filetypes=[("Excel", "*.xlsx *.xls")])
+        if not f:
+            return
+        try:
+            n, errs = self.db.import_programas_excel(f)
+            self._load_programas()
+            messagebox.showinfo("Importación de programas", f"{n} programas importados o actualizados." + ("\n\nAvisos:\n" + "\n".join(errs[:8]) if errs else ""))
+        except Exception as e:  # noqa: BLE001
+            messagebox.showerror("Importación de programas", str(e))
 
     # ---- 3. Carga y procesamiento ----
     def _tab_carga(self, tab):
@@ -527,11 +586,104 @@ class App(_Base):
         self.status.configure(text=t)
 
 
-def run():
-    app = App()
-    app.withdraw()
-    if not app.check_license():
-        app.destroy()
-        return
-    app.deiconify()
-    app.mainloop()
+def _registrar_error(titulo: str):
+    """Guarda el error en %APPDATA%\\JBReportesSIGEP\\error.log y avisa al usuario (la app es de ventana: sin consola no se vería)."""
+    import traceback as tb
+    texto = tb.format_exc()
+    try:
+        (config.data_dir() / "error.log").write_text(f"{datetime.now():%Y-%m-%d %H:%M:%S}  {titulo}\n{texto}", encoding="utf-8")
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        import tkinter as tk
+        r = tk.Tk(); r.withdraw()
+        messagebox.showerror("JB Reportes SIGEP", f"{titulo}\n\n{texto[-900:]}\n\nDetalle guardado en: {config.data_dir() / 'error.log'}")
+        r.destroy()
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _instancia_unica():
+    """Evita copias fantasma: si ya hay una ventana abierta, no se abre otra. Devuelve el socket (mantenerlo vivo) o None."""
+    import socket
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        s.bind(("127.0.0.1", 47653))
+        s.listen(1)
+        return s
+    except OSError:
+        return None
+
+
+def _limpiar_after(w):
+    """Cancela los temporizadores pendientes de una ventana que se va a destruir (evita avisos 'invalid command name')."""
+    try:
+        for ident in w.tk.call("after", "info"):
+            w.after_cancel(ident)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def licencia_gate(auto: bool = False) -> bool:
+    """Resuelve la licencia ANTES de crear la ventana principal. True = continuar."""
+    e = licencia.estado()
+    if e.ok and e.modo == "licenciada":
+        return True
+    w = LicenseWindow(e)
+    try:
+        ico = config.resource_path("assets/jb_icon.ico")
+        if ico.exists() and __import__("sys").platform.startswith("win"):
+            w.iconbitmap(str(ico))
+    except Exception:  # noqa: BLE001
+        pass
+    if auto:                                           # autoprueba: pulsa «Continuar en modo de prueba» sola
+        w.after(800, w._continuar)
+    w.mainloop()
+    ok = w.result
+    try:
+        _limpiar_after(w)
+        w.destroy()
+    except Exception:  # noqa: BLE001
+        pass
+    return bool(ok and licencia.estado().ok)
+
+
+def run(selftest_ui: bool = False) -> bool:
+    """Arranque: instancia única → licencia → ventana principal. Con selftest_ui verifica que la ventana quede VISIBLE y sale."""
+    lock = _instancia_unica()
+    if lock is None:
+        try:
+            import tkinter as tk
+            r = tk.Tk(); r.withdraw()
+            messagebox.showinfo("JB Reportes SIGEP", "La aplicación ya está abierta. Búsquela en la barra de tareas.")
+            r.destroy()
+        except Exception:  # noqa: BLE001
+            pass
+        return selftest_ui is False
+    try:
+        if not licencia_gate(auto=selftest_ui):
+            return False
+        app = App()
+        estado = {"ok": False}
+
+        def verificar():
+            visible = bool(app.winfo_viewable()) and app.state() == "normal"
+            estado["ok"] = visible
+            marcador = os.environ.get("JB_UI_MARKER")
+            if marcador:
+                Path(marcador).write_text("UI_OK" if visible else "UI_INVISIBLE", encoding="utf-8")
+            app.quit()                                  # sale del mainloop; la destrucción se hace abajo, en orden
+
+        if selftest_ui:
+            app.after(2500, verificar)
+        app.mainloop()
+        try:
+            app.destroy()
+        except Exception:  # noqa: BLE001
+            pass
+        return estado["ok"] if selftest_ui else True
+    except Exception:  # noqa: BLE001
+        _registrar_error("Error al iniciar JB Reportes SIGEP")
+        return False
+    finally:
+        lock.close()

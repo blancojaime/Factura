@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS entidad (
 
 CREATE TABLE IF NOT EXISTS libreta (                              -- cuentas corrientes fiscales y libretas
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    nro_cuenta  TEXT NOT NULL,
+    nro_cuenta  TEXT NOT NULL DEFAULT '',                          -- opcional: basta con el Nº de libreta y su denominación
     libreta     TEXT NOT NULL,
     banco       TEXT,
     fuente      TEXT,
@@ -28,6 +28,11 @@ CREATE TABLE IF NOT EXISTS libreta (                              -- cuentas cor
     descripcion TEXT,
     activa      INTEGER NOT NULL DEFAULT 1 CHECK (activa IN (0, 1)),   -- baja lógica
     UNIQUE (nro_cuenta, libreta)
+);
+
+CREATE TABLE IF NOT EXISTS programa_presupuestario (               -- programas (3 dígitos) con su denominación
+    codigo       TEXT PRIMARY KEY,                                 -- '000', '001', '210'...
+    denominacion TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS catalogo_fuente (fuente TEXT PRIMARY KEY, nombre TEXT NOT NULL);

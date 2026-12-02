@@ -102,8 +102,8 @@ class LibretaDialog(ctk.CTkToplevel):
         self.transient(master); self.grab_set()
         d = datos or {}
         self.e: dict[str, ctk.CTkEntry] = {}
-        for i, (k, lab) in enumerate([("nro_cuenta", "N° de cuenta *"), ("libreta", "Libreta *"), ("banco", "Banco"), ("fuente", "Fuente (Fte.)"),
-                                      ("organismo", "Organismo (Org.)"), ("descripcion", "Descripción")]):
+        for i, (k, lab) in enumerate([("libreta", "Nº de libreta *"), ("descripcion", "Denominación"), ("nro_cuenta", "N° de cuenta (opcional)"), ("banco", "Banco"),
+                                      ("fuente", "Fuente (Fte.)"), ("organismo", "Organismo (Org.)")]):
             ctk.CTkLabel(self, text=lab, anchor="w").grid(row=i, column=0, padx=14, pady=8, sticky="w")
             en = ctk.CTkEntry(self, width=270); en.grid(row=i, column=1, padx=6, pady=8)
             en.insert(0, str(d.get(k) or ""))
@@ -118,26 +118,22 @@ class LibretaDialog(ctk.CTkToplevel):
 
     def _ok(self):
         r = {k: e.get().strip() for k, e in self.e.items()}
-        if not r["nro_cuenta"] or not r["libreta"]:
-            self.err.configure(text="N° de cuenta y libreta son obligatorios.")
+        if not r["libreta"]:
+            self.err.configure(text="El Nº de libreta es obligatorio.")
             return
         r["activa"] = int(self.activa.get())
         self.result = r
         self.grab_release(); self.destroy()
 
 
-class LicenseDialog(ctk.CTkToplevel):
-    """Activación con llave externa. result=True si la app puede continuar (licencia válida o prueba)."""
+class _LicenseUI:
+    """Contenido de la activación (se usa en el diálogo del botón «Licencia…» y en la ventana de arranque)."""
 
-    def __init__(self, master, estado, permitir_prueba: bool = True):
-        super().__init__(master)
+    def _build(self, estado, permitir_prueba: bool):
         from app import licencia
         self.lic = licencia
-        self.title("Activación de licencia")
-        self.geometry("640x560")
         self.result = False
-        self.transient(master); self.grab_set()
-        self.protocol("WM_DELETE_WINDOW", self._salir)
+        self.estado = estado
         ctk.CTkLabel(self, text="Activación de JB Reportes SIGEP", font=ctk.CTkFont(size=18, weight="bold"), text_color=AZUL).pack(anchor="w", padx=18, pady=(16, 2))
         self.lbl = ctk.CTkLabel(self, text=estado.mensaje, wraplength=590, justify="left", text_color=VERDE if estado.ok else ROJO)
         self.lbl.pack(anchor="w", padx=18)
@@ -154,11 +150,13 @@ class LicenseDialog(ctk.CTkToplevel):
         self.msg = ctk.CTkLabel(self, text="", wraplength=590, justify="left"); self.msg.pack(anchor="w", padx=18)
         bt = ctk.CTkFrame(self, fg_color="transparent"); bt.pack(side="bottom", fill="x", padx=18, pady=14)
         if permitir_prueba and estado.modo == "prueba" and estado.ok:
-            ctk.CTkButton(bt, text=f"Continuar en modo de prueba ({estado.dias_restantes} días)", command=self._continuar).pack(side="left")
+            self.btn_continuar = ctk.CTkButton(bt, text=f"Continuar en modo de prueba ({estado.dias_restantes} días)", command=self._continuar)
+            self.btn_continuar.pack(side="left")
         elif estado.ok:
-            ctk.CTkButton(bt, text="Cerrar", command=self._continuar).pack(side="left")
+            self.btn_continuar = ctk.CTkButton(bt, text="Cerrar", command=self._continuar)
+            self.btn_continuar.pack(side="left")
         ctk.CTkButton(bt, text="Salir", fg_color=GRIS_BTN, hover_color=GRIS, width=90, command=self._salir).pack(side="right")
-        self.estado = estado
+        self.protocol("WM_DELETE_WINDOW", self._salir)
 
     def _copiar(self):
         self.clipboard_clear(); self.clipboard_append(self.mid.get()); self.msg.configure(text="ID copiado al portapapeles.", text_color=GRIS)
@@ -179,8 +177,63 @@ class LicenseDialog(ctk.CTkToplevel):
     def _continuar(self):
         self.result = True; self._cerrar()
 
-    def _cerrar(self):
-        self.grab_release(); self.destroy()
-
     def _salir(self):
         self.result = False; self._cerrar()
+
+    def _cerrar(self):
+        raise NotImplementedError
+
+
+class LicenseDialog(_LicenseUI, ctk.CTkToplevel):
+    """Diálogo modal (botón «Licencia…» de la ventana principal)."""
+
+    def __init__(self, master, estado, permitir_prueba: bool = True):
+        super().__init__(master)
+        self.title("Activación de licencia")
+        self.geometry("640x560")
+        self.transient(master); self.grab_set()
+        self._build(estado, permitir_prueba)
+
+    def _cerrar(self):
+        try:
+            self.grab_release()
+        except Exception:  # noqa: BLE001
+            pass
+        self.destroy()
+
+
+class LicenseWindow(_LicenseUI, ctk.CTk):
+    """Ventana propia de arranque: la aplicación principal se crea DESPUÉS, ya con la licencia resuelta."""
+
+    def __init__(self, estado):
+        super().__init__()
+        self.title("Activación de licencia · JB Reportes SIGEP")
+        self.geometry("640x560")
+        self.resizable(False, False)
+        self._build(estado, True)
+
+    def _cerrar(self):
+        self.quit()                      # termina el mainloop; el llamador destruye la ventana
+
+
+class ProgramaDialog(ctk.CTkToplevel):
+    def __init__(self, master, codigo: str = "", denominacion: str = ""):
+        super().__init__(master)
+        self.title("Programa presupuestario")
+        self.geometry("520x230")
+        self.result: tuple[str, str] | None = None
+        self.transient(master); self.grab_set()
+        ctk.CTkLabel(self, text="Programa (3 dígitos) *", anchor="w").grid(row=0, column=0, padx=14, pady=12, sticky="w")
+        self.e1 = ctk.CTkEntry(self, width=120); self.e1.grid(row=0, column=1, sticky="w"); self.e1.insert(0, codigo)
+        ctk.CTkLabel(self, text="Denominación *", anchor="w").grid(row=1, column=0, padx=14, pady=12, sticky="w")
+        self.e2 = ctk.CTkEntry(self, width=330); self.e2.grid(row=1, column=1, sticky="w"); self.e2.insert(0, denominacion)
+        self.err = ctk.CTkLabel(self, text="", text_color=ROJO); self.err.grid(row=2, column=0, columnspan=2)
+        bt = ctk.CTkFrame(self, fg_color="transparent"); bt.grid(row=3, column=0, columnspan=2, pady=10)
+        ctk.CTkButton(bt, text="Guardar", command=self._ok).pack(side="left", padx=6)
+        ctk.CTkButton(bt, text="Cancelar", fg_color=GRIS_BTN, hover_color=GRIS, command=self.destroy).pack(side="left")
+
+    def _ok(self):
+        if not self.e1.get().strip() or not self.e2.get().strip():
+            self.err.configure(text="Complete el código y la denominación."); return
+        self.result = (self.e1.get().strip(), self.e2.get().strip())
+        self.grab_release(); self.destroy()

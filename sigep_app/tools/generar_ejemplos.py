@@ -251,6 +251,25 @@ def control_pdf(docs, G, d):
     c.save()
 
 
+PROGRAMAS = {"000": "Funcionamiento del Ejecutivo Municipal", "001": "Funcionamiento del Concejo Municipal", "099": "Servicio de la Deuda de Funcionamiento",
+             "100": "Desarrollo Productivo Agropecuario", "200": "Salud Municipal", "210": "Educación y Alimentación Complementaria"}
+LIBRETAS = [("09999012001", "Recursos Específicos Municipales", "20", "210"), ("09999014101", "Coparticipación Tributaria", "41", "113"), ("09999014103", "Otros Recursos TGN", "41", "119")]
+
+
+def catalogos(d):
+    """Excel de configuración: libretas (Nº libreta + denominación) y programas presupuestarios (código + denominación)."""
+    wb = openpyxl.Workbook(); ws = wb.active; ws.title = "Libretas"
+    ws.append(["LIBRETAS BANCARIAS DE LA ENTIDAD (EJEMPLO)"]); ws.append(["Nº Libreta", "Denominación", "Cuenta", "Banco", "Fuente", "Organismo"])
+    for lib, den, f, o in LIBRETAS:
+        ws.append([lib, den, CUENTA, str(BANCO), f, o])
+    wb.save(d / "Config_Libretas_Ejemplo.xlsx")
+    wb = openpyxl.Workbook(); ws = wb.active; ws.title = "Programas"
+    ws.append(["Programa", "Denominación"])
+    for cod, den in PROGRAMAS.items():
+        ws.append([cod, den])
+    wb.save(d / "Config_Programas_Ejemplo.xlsx")
+
+
 def main(out="ejemplos"):
     d = Path(out); d.mkdir(parents=True, exist_ok=True)
     docs, r10 = construir()
@@ -258,6 +277,7 @@ def main(out="ejemplos"):
     G = r9(docs, d)
     tot = r10_pdf(r10, d)
     control_pdf(docs, G, d)
+    catalogos(d)
     print(f"Ejemplos generados en {d.resolve()}  ·  {len(docs)} documentos R9 · {len(r10)} pagos R10 · totales R9 {[round(x, 2) for x in G]} · R10 {tot}")
 
 

@@ -93,7 +93,7 @@ segundos), python-docx, reportlab (PDF directo, no depende de Word), matplotlib,
 valor en caché), CustomTkinter + tkinterdnd2, SQLite.
 
 ### Esquema SQLite (`app/database/schema.sql`)
-`entidad` · `libreta` · `catalogo_fuente` · `catalogo_organismo` · `alias_columna` · `proceso` ·
+`entidad` · `libreta` · `programa_presupuestario` · `catalogo_fuente` · `catalogo_organismo` · `alias_columna` · `proceso` ·
 `r1_ejecucion` · `r7_catalogo` · `r9_documento` (clave única `proceso_id + clave_c31`) → `r9_detalle` (FK `documento_id`) ·
 `r10_pago` · `cruce_c31` (FK a `r10_pago` y `r9_documento`) · `auditoria_control` · `contratacion_ref` *(estructura de llaves lista para la futura Tabla 11)*.
 Claves foráneas activas (`PRAGMA foreign_keys=ON`), borrado en cascada por proceso, respaldo automático (API de backup de SQLite, últimos 15).
@@ -133,8 +133,9 @@ corre las pruebas → compila con PyInstaller (`JBReportesSIGEP.spec`) → autod
 ## 5. Uso
 
 1. **Institución**: entidad, código SIGEP, gestión, MAE, responsables y logo (se usan en carátula y firmas).
-2. **Libretas y Cuentas**: alta/edición/baja manual (CRUD, baja lógica) o importación masiva desde Excel. Las libretas que aparezcan en el R9 se
-   dan de alta solas al procesar.
+2. **Libretas y Programas** (configuración que complementa los reportes): *libretas bancarias* (Nº de libreta + denominación; cuenta/banco/fuente/organismo opcionales) y
+   *programas presupuestarios* (código de 3 dígitos + denominación), con alta/edición/baja manual o **importación desde Excel**. Las denominaciones se agregan a las
+   tablas planas, a los anexos y al informe (secciones «Ejecución por Programa Presupuestario» y «Pagos por libreta bancaria»). Las libretas del R9 se dan de alta solas.
 3. **Carga y Procesamiento**: ingrese la fecha de corte y **suelte los archivos** (se clasifican por contenido) o use *Examinar*.
    *Validar columnas* muestra qué cabeceras cambiaron de nombre (✔ exacto · ≈ sugerido · ✖ faltante); lo que confirme se **recuerda**.
    *Procesar* muestra registros leídos, filas basura eliminadas, columnas renombradas, % de conciliación, C-31 pendientes de pago y R10 sin cruce.

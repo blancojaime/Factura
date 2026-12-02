@@ -17,6 +17,7 @@ from app.reports.indicadores import Indicadores, fecha_larga
 # (columna_df, encabezado, tipo, ancho)   tipo: text | int | money | date | datetime | pct
 SPEC_EJECUCION = [
     ("entidad", "Entidad", "text", 9), ("da", "DA", "text", 6), ("ue", "UE", "text", 6),
+    ("programa", "Programa", "text", 9), ("desc_programa", "Denominación del Programa", "text", 38),
     ("cat_prg", "Cat. Prog.", "text", 12), ("desc_cat_prg", "Descripción Programática", "text", 48),
     ("fte", "Fte.", "text", 6), ("org", "Org.", "text", 6),
     ("objeto", "Partida (Objeto)", "text", 11), ("desc_objeto", "Descripción de la Partida", "text", 44),
@@ -38,9 +39,9 @@ SPEC_INTEGRAL = [
     ("fecha_aprobacion", "Fecha Aprobación", "datetime", 18), ("fecha_firma", "Fecha Firma", "datetime", 18),
     ("resumen", "Resumen / Glosa del Documento", "text", 60),
     ("fte", "Fte.", "text", 6), ("org", "Org.", "text", 6), ("banco", "Banco", "text", 8), ("cuenta", "Cuenta", "text", 16),
-    ("libreta", "Libreta", "text", 14), ("libreta_descripcion", "Descripción Libreta", "text", 30),
+    ("libreta", "Nº Libreta", "text", 14), ("libreta_descripcion", "Denominación de la Libreta", "text", 34),
     ("ue", "UE", "text", 6), ("prog", "Prog.", "text", 7), ("proy", "Proy.", "text", 16), ("act", "Act.", "text", 7),
-    ("cat_prg", "Cat. Prog.", "text", 14), ("desc_cat_prg", "Descripción Programática", "text", 44),
+    ("cat_prg", "Cat. Prog.", "text", 14), ("desc_programa", "Denominación del Programa", "text", 36), ("desc_cat_prg", "Descripción Programática", "text", 44),
     ("objeto", "Partida", "text", 10), ("desc_objeto", "Descripción de la Partida", "text", 36), ("grupo_gasto", "Grupo", "text", 7),
     ("ent_trans", "Ent. Trans.", "text", 9),
     ("imp_preventivo", "Importe Preventivo", "money", 16), ("imp_compromiso", "Importe Compromiso", "money", 16),
@@ -239,6 +240,9 @@ def write_anexos(path: str | Path, ind: Indicadores, entidad: dict) -> Path:
     cat["cat_prg_d"] = cat["cat_prg"]
     hoja("Por Cat. Programática", "Ejecución por Categoría Programática", cat,
          [("cat_prg", "Cat. Prog.", "text", 12), ("desc_cat_prg", "Descripción Programática", "text", 55)] + MONEY5 + PCTS)
+    if len(ind.por_programa):
+        hoja("Por Programa", "Ejecución por Programa Presupuestario", ind.por_programa,
+             [("programa", "Programa", "text", 9), ("desc_programa", "Denominación del Programa", "text", 50)] + MONEY5 + PCTS)
     hoja("Por Fuente-Organismo", "Ejecución por Fuente y Organismo", ind.por_fuente_org,
          [("fte", "Fte.", "text", 7), ("org", "Org.", "text", 7), ("nombre", "Descripción", "text", 45)] + MONEY5 + PCTS)
     hoja("Por Grupo de Gasto", "Ejecución por Grupo de Gasto", ind.por_grupo,
@@ -248,6 +252,29 @@ def write_anexos(path: str | Path, ind: Indicadores, entidad: dict) -> Path:
           ("objeto", "Partida", "text", 10), ("desc_objeto", "Descripción Partida", "text", 40)] + MONEY5 + PCTS)
     hoja("Por Partida", "Ejecución por Partida (Objeto del Gasto)", ind.por_partida,
          [("objeto", "Partida", "text", 10), ("desc_objeto", "Descripción", "text", 55)] + MONEY5 + PCTS)
+
+    # --- Pagos por libreta
+    if len(ind.por_libreta):
+        ws = wb.add_worksheet("Pagos por Libreta")
+        ws.write_string(0, 0, f"Pagos (Reporte 9) por libreta bancaria · al {fecha_larga(ind.fecha_corte)}", fm["titulo"])
+        cols = [("libreta", "Nº Libreta", 16), ("denominacion", "Denominación", 48), ("cuenta", "Cuenta", 18), ("banco", "Banco", 8),
+                ("documentos", "N° de pagos", 11), ("pagado", "Total pagado (Bs)", 18)]
+        for j, (f, h_, w) in enumerate(cols):
+            ws.write_string(2, j, h_, fm["head"]); ws.set_column(j, j, w)
+        for i, rec in enumerate(ind.por_libreta.to_dict("records"), start=3):
+            for j, (f, _, _) in enumerate(cols):
+                v = rec.get(f)
+                if f == "pagado":
+                    ws.write_number(i, j, float(v), fm["money"])
+                elif f == "documentos":
+                    ws.write_number(i, j, int(v), fm["int"])
+                else:
+                    ws.write_string(i, j, "" if v is None or (isinstance(v, float) and np.isnan(v)) else str(v), fm["text"])
+        n = len(ind.por_libreta) + 3
+        ws.write_string(n, 3, "TOTAL", fm["tot_text"])
+        ws.write_formula(n, 4, f"=SUM(E4:E{n})", fm["tot_money"], float(ind.por_libreta["documentos"].sum()))
+        ws.write_formula(n, 5, f"=SUM(F4:F{n})", fm["tot_money"], float(ind.por_libreta["pagado"].sum()))
+        ws.autofilter(2, 0, n - 1, len(cols) - 1); ws.freeze_panes(3, 0)
 
     # --- Pendientes de pago
     if len(ind.pendientes):
