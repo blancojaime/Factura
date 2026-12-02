@@ -208,8 +208,8 @@ class Servicio:
         cruce = construir_cruce(docs, det, r10, libretas, r7, r1)
         c = cruce.stats
         stats["cruce"] = c
-        log(f"Conciliación R9–R10: {c['r9_docs_pago_con_r10']}/{c['r9_docs_pago']} documentos de pago conciliados = {c['pct_conciliacion_cantidad']:.2f}% "
-            f"({c['pct_conciliacion_monto']:.2f}% en importe) · {c['r9_docs_pago_sin_r10']} sin R10 · "
+        log(f"Conciliación R9–R10: {c['r9_docs_pago_con_r10']}/{c['r9_docs_pago']} documentos de pago conciliados = {fmt_pct(c['pct_conciliacion_cantidad'])} "
+            f"({fmt_pct(c['pct_conciliacion_monto'])} en importe) · {c['r9_docs_pago_sin_r10']} sin R10 · "
             f"R10 sin cruce: {c['r10_sin_cruce']} (SIP {c['r10_sin_cruce_sip']}, anulados {c['r10_sin_cruce_anulado']}, otros {c['r10_sin_cruce_otros']})")
         log(f"Devengados pendientes de pago: {c['devengados_pendientes']} por Bs {fmt_bo(c['monto_devengado_pendiente'])}")
 

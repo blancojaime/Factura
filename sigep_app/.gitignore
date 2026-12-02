@@ -9,3 +9,9 @@ dist/
 .pytest_cache/
 salidas/
 respaldos/
+
+# llaves de licencias: NUNCA subir
+*.key
+llaves_privadas/
+*.jbkey
+installer/Output/

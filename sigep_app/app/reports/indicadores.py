@@ -117,7 +117,7 @@ def calcular(ej: pd.DataFrame, cruce, fecha_corte, gestion: int, cat_fte: dict |
             e = (explic or {}).get("devengado")
             if e and abs(e["sin_explicar"]) <= 0.01:
                 alertas.append(f"El devengado del Reporte 9 excede al del Reporte 1 en Bs {fmt_bo(dif)}; la diferencia queda totalmente explicada por "
-                               f"{explic['docs_no_aprobados']} documentos aún no aprobados (estados ELABORADO/VERIFICADO), que el Reporte 1 no computa.")
+                               f"{explic['docs_no_aprobados']} documento(s) aún no aprobado(s) (estados ELABORADO/VERIFICADO), que el Reporte 1 no computa.")
             else:
                 alertas.append(f"El devengado del Reporte 9 (Bs {fmt_bo(r9t['imp_devengado'])}) difiere del Reporte 1 (Bs {fmt_bo(t['devengado'])}) en Bs {fmt_bo(dif)}"
                                + (f", de los cuales Bs {fmt_bo(e['sin_explicar'])} no se explican por documentos no aprobados." if e else "."))

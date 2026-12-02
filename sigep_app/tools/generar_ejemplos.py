@@ -1,0 +1,265 @@
+"""Genera reportes SIGEP SINTÉTICOS (ficticios) para probar JB Reportes SIGEP:  python tools/generar_ejemplos.py [carpeta]
+
+Archivos: 1_Ejecucion_Presupuestaria.xlsx (R1) · 7_Estructura_Programatica.xlsx (R7) · 9_Ejecucion_Prev_Com_Dev_Pag.xlsx (R9)
+          10_Pago_Beneficiarios.pdf (R10) · Devengado_por_CatProg.pdf (control)
+Escenarios incluidos (ver manual): pago por transferencia (clave C-31), pago por planilla (cruce por Nro. Pago), devengado pendiente de pago,
+pago por cheque (sin R10), documento ELABORADO (no aprobado), preventivo revertido, pago SIP y pago anulado en Tesorería,
+partida truncada por SIGEP en el R9 (2.2.2.10 -> 2.2.2.1), cabecera repetida y celda combinada en R1/R7."""
+import sys
+from collections import defaultdict
+from datetime import datetime, timedelta
+from pathlib import Path
+
+import openpyxl
+from reportlab.lib.pagesizes import landscape, letter
+from reportlab.pdfgen import canvas
+from reportlab.pdfbase.pdfmetrics import stringWidth
+
+ENT, DA = 9999, 1
+CUENTA, BANCO = "10000011486467", 1014
+LIBRETA = {("20", "210"): "09999012001", ("41", "113"): "09999014101", ("41", "119"): "09999014103"}
+CATS = {"000.0.001": "FUNCIONAMIENTO EJECUTIVO MUNICIPAL", "001.0.001": "FUNCIONAMIENTO CONCEJO MUNICIPAL", "099.0.001": "DEUDAS DE FUNCIONAMIENTO",
+        "100.0.001": "PROMOCIÓN Y FOMENTO A LA PRODUCCIÓN AGROPECUARIA", "200.0.001": "FUNCIONAMIENTO DE LA RED DE SALUD MUNICIPAL", "210.0.002": "PROGRAMA DE ALIMENTACIÓN COMPLEMENTARIA (DESAYUNO ESCOLAR)"}
+OBJ = {"1.1.1": "Haberes Básicos", "2.1.2": "Energía Eléctrica", "2.2.2.10": "Viáticos por Viajes al Interior del País", "3.9.5": "Útiles de Escritorio y Oficina",
+       "3.1.1.3": "Alimentos para Personas", "4.2.2.30": "Construcciones y Mejoras de Bienes de Dominio Privado"}
+BUD = [  # cat, fte, org, obj, inicial, modificaciones
+    ("000.0.001", "20", "210", "1.1.1", 400000, 20000), ("000.0.001", "20", "210", "2.1.2", 60000, 0), ("000.0.001", "20", "210", "2.2.2.10", 30000, 5000),
+    ("001.0.001", "41", "113", "1.1.1", 150000, 0), ("001.0.001", "41", "113", "3.9.5", 20000, 0), ("099.0.001", "41", "113", "2.1.2", 0, 80000),
+    ("100.0.001", "41", "119", "3.9.5", 50000, 10000), ("100.0.001", "41", "119", "4.2.2.30", 300000, 0),
+    ("200.0.001", "20", "210", "3.9.5", 40000, 0), ("200.0.001", "41", "113", "3.1.1.3", 90000, 0), ("210.0.002", "41", "113", "3.1.1.3", 250000, 0), ("210.0.002", "41", "119", "3.9.5", 30000, 0)]
+# expedientes: (cat, fte, org, obj, monto, modo)
+EXP = [("000.0.001", "20", "210", "1.1.1", 120000, "planilla"), ("000.0.001", "20", "210", "1.1.1", 118500, "planilla"), ("001.0.001", "41", "113", "1.1.1", 65000, "planilla"),
+       ("000.0.001", "20", "210", "2.1.2", 12450.50, "trb"), ("000.0.001", "20", "210", "2.1.2", 9800, "trb"), ("000.0.001", "20", "210", "2.2.2.10", 3200, "trb"),
+       ("001.0.001", "41", "113", "3.9.5", 7300.75, "trb"), ("099.0.001", "41", "113", "2.1.2", 15000, "trb"), ("100.0.001", "41", "119", "3.9.5", 18250, "trb"),
+       ("200.0.001", "20", "210", "3.9.5", 11000, "trb"), ("200.0.001", "41", "113", "3.1.1.3", 26400, "trb"), ("210.0.002", "41", "113", "3.1.1.3", 82000, "trb"),
+       ("210.0.002", "41", "113", "3.1.1.3", 82000, "trb"), ("210.0.002", "41", "119", "3.9.5", 9500.25, "trb"),
+       ("100.0.001", "41", "119", "4.2.2.30", 150000, "pend"), ("200.0.001", "41", "113", "3.1.1.3", 33000, "pend"),
+       ("000.0.001", "20", "210", "2.2.2.10", 4100, "cheque"), ("001.0.001", "41", "113", "3.9.5", 2800, "cheque"),
+       ("100.0.001", "41", "119", "3.9.5", 6600, "elab"), ("001.0.001", "41", "113", "3.9.5", 5000, "rev")]
+NOMBRES = ["PEREZ MAMANI JUAN CARLOS", "QUISPE FLORES MARIA ELENA", "MAMANI CONDORI PEDRO", "FLORES APAZA ROSA", "CHOQUE VARGAS LUIS ALBERTO", "APAZA TICONA SILVIA",
+           "COLQUE LIMACHI DAVID", "VARGAS MEDINA ANA LUCIA", "LIMACHI CRUZ MARTIN", "TICONA YUJRA CARMEN", "CRUZ ALANOCA JORGE", "MEDINA PACO NORMA", "YUJRA RAMOS WILSON", "PACO COPA GLADYS",
+           "RAMOS HUANCA OSCAR", "COPA LUQUE ESTHER", "EMPRESA FERRETERIA EL PROGRESO S.R.L.", "LIBRERIA Y PAPELERIA LA PAZ S.R.L."]
+
+
+def fmt_us(v):
+    return f"({abs(v):,.2f})" if v < 0 else f"{v:,.2f}"
+
+
+def construir():
+    docs = []   # cada doc: dict(tipo, prev, com, dev, pag, sec, sist, nropago, estado, fecha, lines=[(fte,org,obj,(p,c,d,g))], hr)
+    r10 = []
+    f0 = datetime(2026, 2, 2, 9, 30, 0)
+    nro_pago = 51000000; corr = 15300000; sip_n = 30
+    for i, (cat, fte, org, obj, m, modo) in enumerate(EXP, start=1):
+        f = f0 + timedelta(days=7 * i)
+        base = dict(prev=i, hr=str(1000 + i * 7), cat=cat)
+        L = lambda p, c, d, g: [(fte, org, obj, (p, c, d, g))]            # noqa: E731
+        docs.append(dict(base, tipo="Original", com=0, dev=0, pag=0, sec=0, sist="EGA", nropago=None, estado="APROBADO", fecha=f, lines=L(m, 0, 0, 0)))
+        if modo == "rev":
+            docs.append(dict(base, tipo="Reversión", com=0, dev=0, pag=0, sec=1, sist="EGA", nropago=None, estado="APROBADO", fecha=f + timedelta(days=2), lines=L(-m, 0, 0, 0)))
+            continue
+        docs.append(dict(base, tipo="Original", com=1, dev=1, pag=0, sec=0, sist="EGA", nropago=None, estado="ELABORADO" if modo == "elab" else "FIRMADO",
+                         fecha=None if modo == "elab" else f + timedelta(days=3), lines=L(0, m, m, 0)))
+        if modo in ("trb", "planilla", "cheque"):
+            nro_pago += 1; corr += 1
+            docs.append(dict(base, tipo="Original", com=1, dev=1, pag=1, sec=0, sist="PAG", nropago=str(nro_pago) if modo != "cheque" else str(10 + i),
+                             estado="CONCILIADO" if modo != "cheque" else "ENTREGADO", fecha=f + timedelta(days=6), lines=L(0, 0, 0, m)))
+            if modo != "cheque":
+                nom = NOMBRES[(i * 5) % len(NOMBRES)]
+                emp = nom.startswith(("EMPRESA", "LIBRERIA"))
+                r10.append(dict(form="C" if modo == "trb" else "", cbte=f"{i}.1.1.1.0.0" if modo == "trb" else "5.0", nro_pago=str(nro_pago), corr=str(corr),
+                                tdoc="NIT" if emp else "CI", doc=str(1020304050 + i * 7919) if emp else str(3000000 + i * 12345), nombre=nom, cta=str(10000040000000 + i * 977),
+                                glosa=("REGISTRO DE PAGO " + ("DE SUELDOS MES DE MAYO/2026 AL PERSONAL, SEGUN PLANILLA DE PAGO Y OTROS DOCUMENTOS ADJUNTOS (EJEMPLO)" if modo == "planilla"
+                                        else "POR COMPRA DE MATERIALES Y SERVICIOS SEGUN CONTRATO Y FACTURA, HOJA DE RUTA N° " + base["hr"] + " (EJEMPLO)")),
+                                fgen=f + timedelta(days=6), fconf=f + timedelta(days=9), fest=f + timedelta(days=10), total=m, liq=round(m * (0.93 if modo == "planilla" else 1), 2), estado="CONCILIADO"))
+    # SIP y pago anulado (solo Tesorería)
+    for k, (nom, m) in enumerate([("CONSTRUCTORA ANDINA S.R.L.", 18500.0), ("MAMANI QUISPE FELIX", 4200.0)]):
+        nro_pago += 1; corr += 1; sip_n += 1
+        r10.append(dict(form="S", cbte=f"0.0.{sip_n}.1.0.0", nro_pago=str(nro_pago), corr=str(corr), tdoc="NIT" if k == 0 else "CI", doc=str(1020999000 + k) if k == 0 else "2999111",
+                        nombre=nom, cta=str(10000049999000 + k), glosa="PAGO SIN IMPUTACION PRESUPUESTARIA, REGULARIZACION PENDIENTE (EJEMPLO)", fgen=datetime(2026, 5, 20 + k), fconf=datetime(2026, 5, 24 + k),
+                        fest=datetime(2026, 5, 25 + k), total=m, liq=m, estado="CONCILIADO"))
+    nro_pago += 1; corr += 1
+    r10.append(dict(form="C", cbte="4.1.1.2.0.0", nro_pago=str(nro_pago), corr=str(corr), tdoc="CI", doc="3555555", nombre="CHOQUE VARGAS LUIS ALBERTO", cta="10000040001234",
+                    glosa="PAGO ANULADO POR ERROR EN CUENTA DEL BENEFICIARIO (EJEMPLO)", fgen=datetime(2026, 3, 10), fconf=None, fest=datetime(2026, 3, 12), total=9800.0, liq=9800.0, estado="ANULADO"))
+    return docs, r10
+
+
+# ---------------------------------------------------------------------------------------- Excel
+def r1_r7(docs, d):
+    agg = defaultdict(lambda: [0.0, 0.0, 0.0, 0.0])
+    for dc in docs:
+        if dc["estado"] in ("ELABORADO", "VERIFICADO"):
+            continue
+        for fte, org, obj, v in dc["lines"]:
+            for j in range(4):
+                agg[(dc["cat"], fte, org, obj)][j] += v[j]
+    cab = ["Entidad", "DA", "UE", "Cat. Prg.", "FTE", "Org.", "Objeto", "Descripcion Objeto Del Gasto", "Presupuesto Inicial", "Mod. Aprobadas", "Presup. Vig.", "Preventivo",
+           "Compromiso", "Devengado", "Pagado", "Saldo Por Pagar", "Porcen. ", "Saldo Deveng."]
+    wb = openpyxl.Workbook(); ws = wb.active; ws.title = "REgaReportesMultiples"
+    ws.append([]); ws.append([None] + cab)
+    cp = lambda c: " " + c.split(".")[0] + " " + c.split(".")[1] + "  " + c.split(".")[2]          # noqa: E731
+    tot_cat = defaultdict(lambda: [0.0] * 7)
+    n = 0
+    for cat, fte, org, obj, ini, mod in BUD:
+        pv, cm, dv, pg = agg[(cat, fte, org, obj)]
+        vig = ini + mod
+        row = [str(ENT), "1", "1", cp(cat), fte, org, obj, OBJ[obj], ini, mod, vig, pv, cm, dv, pg, dv - pg, (dv / vig * 100) if vig else 0, vig - dv]
+        ws.append([None] + row); n += 1
+        for j, v in enumerate((ini, mod, vig, pv, cm, dv, pg)):
+            tot_cat[cat][j] += v
+        if n == 6:                                           # cabecera repetida por salto de página (se elimina sola)
+            ws.append([None] + cab)
+    ws.merge_cells(start_row=3, start_column=9, end_row=4, end_column=9)   # celda combinada (se descombina sola)
+    wb.save(d / "1_Ejecucion_Presupuestaria.xlsx")
+    wb = openpyxl.Workbook(); ws = wb.active; ws.title = "REgaReportesMultiples"
+    ws.append([]); ws.append([None, "Entidad", "Cat. Prg.", "Descripción Cat. Prg.", "Presupuesto Inicial", "Mod. Aprobadas", "Presup. Vig.", "Preventivo", "Compromiso", "Devengado", "Pagado",
+                              "Saldo Por Pagar", "Porcen. ", "Saldo Deveng."])
+    for cat, name in CATS.items():
+        ini, mod, vig, pv, cm, dv, pg = tot_cat[cat]
+        ws.append([None, str(ENT), cp(cat), name, ini, mod, vig, pv, cm, dv, pg, dv - pg, (dv / vig * 100) if vig else 0, vig - dv])
+    wb.save(d / "7_Estructura_Programatica.xlsx")
+
+
+def r9(docs, d):
+    wb = openpyxl.Workbook(); ws = wb.active; ws.title = "RClaEntidades"
+    def put(vals):
+        r = [None] * 31
+        for c, v in vals.items(): r[c] = v
+        ws.append(r)
+    DL = {0: "Tipo ", 2: "Tipo ", 5: "Ent.", 7: "DA", 9: "Nº Prev.", 12: "Nº ", 13: "Nº ", 14: "Nº ", 15: "Sec. ", 16: "C. ", 17: "SISIN", 18: "SIGADE", 19: "Sist", 20: "Tipo Doc. ", 21: "Nº Doc. ",
+          22: "Nº de ", 23: "Fecha de Aprobación", 25: "Fecha de Firma", 26: "Total Autorizado", 27: "Deducciones ", 28: "Multas", 29: "Liquido Pagable", 30: "Estado"}
+    BL = {3: "Fte.", 6: "Org.", 8: "Banco", 12: "Cuenta", 15: "Libreta"}
+    TL = {3: "UE", 6: "Prog.", 8: "Proy.", 10: "Act.", 12: "Obj.", 13: "Ent. Trans.", 15: "Importe Preventivo", 18: "Importe Compromiso", 21: "Importe Devengado", 24: "Importe Pago"}
+    G = [0.0] * 4
+    for dc in docs:
+        tot = sum(v[0] + v[1] + v[2] + v[3] for *_, v in dc["lines"]) if dc["sist"] != "EGA" else sum(abs(v[0]) + abs(v[1]) for *_, v in dc["lines"])
+        monto = sum(v[3] for *_, v in dc["lines"]) if dc["sist"] == "PAG" else sum((v[0] if dc["com"] == 0 else v[1]) for *_, v in dc["lines"])
+        put(DL)
+        put({0: dc["tipo"], 2: "NO", 5: ENT, 7: DA, 9: dc["prev"], 12: dc["com"], 13: dc["dev"], 14: dc["pag"], 15: dc["sec"], 16: 4, 19: dc["sist"], 20: 74, 21: dc["hr"], 22: dc["nropago"],
+             23: dc["fecha"], 26: monto, 27: 0, 28: 0, 29: monto if dc["sist"] == "PAG" or dc["com"] else 0, 30: dc["estado"]})
+        T = [0.0] * 4
+        for fte, org, obj, v in dc["lines"]:
+            put(BL)
+            put({3: int(fte), 6: int(org), 8: BANCO if dc["sist"] == "PAG" else None, 12: CUENTA if dc["sist"] == "PAG" else None, 15: LIBRETA[(fte, org)] if dc["sist"] == "PAG" else None})
+            put(TL)
+            prog, proy, act = dc["cat"].split(".")
+            put({3: 1, 6: int(prog), 8: proy, 10: int(act), 12: obj[:7], 13: 0, 15: v[0], 18: v[1], 21: v[2], 24: v[3]})   # SIGEP trunca la partida a 7 caracteres
+            put({13: "Total:", 15: v[0], 18: v[1], 21: v[2], 24: v[3]})
+            T = [a + b for a, b in zip(T, v)]
+        put({13: "Total Documento:", 15: T[0], 18: T[1], 21: T[2], 24: T[3]})
+        put({1: "Resumen:", 4: f"REGISTRO DE EJEMPLO · HOJA DE RUTA {dc['hr']} · DATOS FICTICIOS"})
+        G = [a + b for a, b in zip(G, T)]
+    put({13: "Total ", 15: G[0], 18: G[1], 21: G[2], 24: G[3]})
+    wb.save(d / "9_Ejecucion_Prev_Com_Dev_Pag.xlsx")
+    return G
+
+
+# ---------------------------------------------------------------------------------------- PDF
+BOUNDS = [(20, 33), (33, 68), (68, 87), (87, 117), (117, 146), (146, 175), (175, 192), (192, 227), (227, 253), (253, 307), (307, 354), (354, 494), (494, 524), (524, 554), (554, 588),
+          (588, 618), (618, 663), (663, 708), (708, 737), (737, 780)]
+HEAD = ["Form", "Nro. Cbte.", "Cod\nBanco", "Cuenta\nOrigen", "Nro. Pago", "Correlativo", "Tipo\nDoc.", "Documento", "Nro.\nAcreedor", "Nombre o Razón\nSocial", "Cta a Acreditar", "GLOSA",
+        "Fecha Gen.\nPago", "Fecha\nAnulación", "Fecha\nConfirmación", "Fecha\nEstado", "Total Autorizado", "Total Liquido", "SIN", "Estado"]
+FS = 5.0
+
+
+def wrap(txt, width):
+    out, cur = [], ""
+    for w in txt.split():
+        t = (cur + " " + w).strip()
+        if stringWidth(t, "Helvetica", FS) <= width - 3:
+            cur = t
+        else:
+            if cur: out.append(cur)
+            while stringWidth(w, "Helvetica", FS) > width - 3:
+                k = len(w)
+                while stringWidth(w[:k], "Helvetica", FS) > width - 3: k -= 1
+                out.append(w[:k]); w = w[k:]
+            cur = w
+    return out + ([cur] if cur else [])
+
+
+def r10_pdf(recs, d):
+    c = canvas.Canvas(str(d / "10_Pago_Beneficiarios.pdf"), pagesize=landscape(letter))
+    H = 612
+    rows_pages, page, y = [], [], 178.0
+    cells_all = []
+    for r in recs:
+        vals = [r["form"], r["cbte"], str(BANCO), CUENTA, r["nro_pago"], r["corr"], r["tdoc"], r["doc"], "", r["nombre"], r["cta"], r["glosa"],
+                r["fgen"].strftime("%d/%m/%Y") if r["fgen"] else "", "", r["fconf"].strftime("%d/%m/%Y") if r["fconf"] else "", r["fest"].strftime("%d/%m/%Y") if r["fest"] else "",
+                fmt_us(r["total"]), fmt_us(r["liq"]), "N", r["estado"]]
+        lines = [wrap(v, b - a) if v else [] for v, (a, b) in zip(vals, BOUNDS)]
+        nl = max(1, max(len(x) for x in lines))
+        hgt = nl * FS + 4
+        if y + hgt > 585:
+            rows_pages.append(page); page, y = [], 178.0
+        page.append((y, lines)); y += hgt
+    rows_pages.append(page)
+    total = (sum(r["total"] for r in recs), sum(r["liq"] for r in recs))
+    npg = len(rows_pages)
+    for pn, page in enumerate(rows_pages, start=1):
+        c.setFont("Helvetica", 7)
+        c.drawString(20, H - 24, "MINISTERIO DE ECONOMIA Y FINANZAS PUBLICAS (DOCUMENTO DE EJEMPLO - DATOS FICTICIOS)"); c.drawString(600, H - 24, "Fecha:30/06/2026 10:00:00")
+        c.setFont("Helvetica-Bold", 9); c.drawString(300, H - 40, "REPORTE DE PAGO A BENEFICIARIO POR CUENTA")
+        c.setFont("Helvetica", 7); c.drawString(20, H - 52, "Gestión:2026"); c.drawString(20, H - 62, "TRB TRANSFERENCIA ELECTRÓNICA BANCARIA")
+        c.drawString(20, H - 76, f"Página {pn} de {npg}   Fecha Desde:01/01/2026 Fecha Hasta: 30/06/2026   Reporte: RPagosElectronicosCuenta")
+        c.drawString(123, H - 96, "D.A.:      U.E.:      Fte:      Org:      Prog:      Proy:      Act:      Objeto")
+        c.drawString(21, H - 124, f"ENTIDAD:  {ENT}  Gobierno Autónomo Municipal de Ejemplo")
+        c.drawString(21, H - 144, "D.A.:  1  DIRECCION ADMINISTRATIVA Y FINANCIERA.")
+        c.drawString(21, H - 153, "TIPO FORMULARIO:  EGA  EJECUCION DEL GASTO")
+        c.setFont("Helvetica-Bold", FS)
+        for (a, b), h in zip(BOUNDS, HEAD):                                # cabecera con celdas (rejilla) como en el SIGEP
+            c.rect(a, H - 175, b - a, 16)
+            for k, ln in enumerate(h.split("\n")):
+                c.drawCentredString((a + b) / 2, H - 166 - k * FS, ln)
+        c.setFont("Helvetica", FS)
+        for y0, lines in page:
+            for (a, b), ls in zip(BOUNDS, lines):
+                for k, t in enumerate(ls):
+                    if b - a > 40 and a >= 618 and t[:1].isdigit():
+                        c.drawRightString(b - 2, H - y0 - 4 - k * FS, t)
+                    else:
+                        c.drawString(a + 1.5, H - y0 - 4 - k * FS, t)
+        if pn == npg:
+            c.setFont("Helvetica-Bold", 6)
+            c.drawString(541, H - 596, "Total General:"); c.drawRightString(660, H - 596, fmt_us(total[0])); c.drawRightString(705, H - 596, fmt_us(total[1]))
+        c.showPage()
+    c.save()
+    return total
+
+
+def control_pdf(docs, G, d):
+    c = canvas.Canvas(str(d / "Devengado_por_CatProg.pdf"), pagesize=landscape(letter))
+    H = 612
+    y = 90
+    def cab(pg):
+        c.setFont("Helvetica", 7)
+        c.drawString(20, H - 24, "MINISTERIO DE ECONOMIA Y FINANZAS PUBLICAS"); c.drawString(300, H - 24, "Devengado por Categoria Programática (EJEMPLO - DATOS FICTICIOS)")
+        c.drawString(20, H - 50, "REgaC31Xcatpro"); c.drawString(20, H - 62, f"Desde: 01/01/2026 Hasta: 30/06/2026 Pagina {pg}")
+    pg = 1; cab(pg); c.setFont("Helvetica", 6.5)
+    for dc in docs:
+        monto = sum(v[3] for *_, v in dc["lines"]) if dc["sist"] == "PAG" else sum((v[0] if dc["com"] == 0 else v[1]) for *_, v in dc["lines"])
+        T = [sum(v[j] for *_, v in dc["lines"]) for j in range(4)]
+        fecha = dc["fecha"].strftime("%d/%m/%Y %H:%M:%S") + " " if dc["fecha"] else ""
+        liq = monto if dc["sist"] == "PAG" or dc["com"] else 0
+        mid = f"{dc['sist']} 74 {dc['hr']}" + (f" {dc['nropago']}" if dc["nropago"] else "")
+        ln = (f"{dc['tipo']} NO {ENT} {DA} {dc['prev']} {dc['com']} {dc['dev']} {dc['pag']} {dc['sec']} 4 {mid} {fecha}{fmt_us(monto)} 0.00 0.00 {fmt_us(liq)} {dc['estado']}")
+        if y > 560:
+            c.showPage(); pg += 1; cab(pg); c.setFont("Helvetica", 6.5); y = 90
+        c.drawString(20, H - y, ln); y += 9
+        c.drawString(200, H - y, f"Total Documento: {fmt_us(T[0])} {fmt_us(T[1])} {fmt_us(T[2])} {fmt_us(T[3])}"); y += 12
+    c.drawString(200, H - y - 6, f"Total {fmt_us(G[0])} {fmt_us(G[1])} {fmt_us(G[2])} {fmt_us(G[3])}")
+    c.save()
+
+
+def main(out="ejemplos"):
+    d = Path(out); d.mkdir(parents=True, exist_ok=True)
+    docs, r10 = construir()
+    r1_r7(docs, d)
+    G = r9(docs, d)
+    tot = r10_pdf(r10, d)
+    control_pdf(docs, G, d)
+    print(f"Ejemplos generados en {d.resolve()}  ·  {len(docs)} documentos R9 · {len(r10)} pagos R10 · totales R9 {[round(x, 2) for x in G]} · R10 {tot}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else "ejemplos")

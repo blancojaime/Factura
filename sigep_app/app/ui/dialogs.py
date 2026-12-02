@@ -124,3 +124,63 @@ class LibretaDialog(ctk.CTkToplevel):
         r["activa"] = int(self.activa.get())
         self.result = r
         self.grab_release(); self.destroy()
+
+
+class LicenseDialog(ctk.CTkToplevel):
+    """Activación con llave externa. result=True si la app puede continuar (licencia válida o prueba)."""
+
+    def __init__(self, master, estado, permitir_prueba: bool = True):
+        super().__init__(master)
+        from app import licencia
+        self.lic = licencia
+        self.title("Activación de licencia")
+        self.geometry("640x560")
+        self.result = False
+        self.transient(master); self.grab_set()
+        self.protocol("WM_DELETE_WINDOW", self._salir)
+        ctk.CTkLabel(self, text="Activación de JB Reportes SIGEP", font=ctk.CTkFont(size=18, weight="bold"), text_color=AZUL).pack(anchor="w", padx=18, pady=(16, 2))
+        self.lbl = ctk.CTkLabel(self, text=estado.mensaje, wraplength=590, justify="left", text_color=VERDE if estado.ok else ROJO)
+        self.lbl.pack(anchor="w", padx=18)
+        ctk.CTkLabel(self, text="1) Envíe este ID de equipo al proveedor para recibir su llave:", anchor="w").pack(fill="x", padx=18, pady=(14, 2))
+        fr = ctk.CTkFrame(self, fg_color="transparent"); fr.pack(fill="x", padx=18)
+        self.mid = ctk.CTkEntry(fr, width=300, font=ctk.CTkFont(family="Consolas", size=15)); self.mid.pack(side="left")
+        self.mid.insert(0, licencia.machine_id()); self.mid.configure(state="readonly")
+        ctk.CTkButton(fr, text="Copiar", width=80, command=self._copiar).pack(side="left", padx=8)
+        ctk.CTkLabel(self, text="2) Pegue la llave recibida (JB1-…) o cargue el archivo .jbkey:", anchor="w").pack(fill="x", padx=18, pady=(14, 2))
+        self.txt = ctk.CTkTextbox(self, height=130, font=ctk.CTkFont(family="Consolas", size=11)); self.txt.pack(fill="x", padx=18)
+        row = ctk.CTkFrame(self, fg_color="transparent"); row.pack(fill="x", padx=18, pady=8)
+        ctk.CTkButton(row, text="Cargar archivo .jbkey…", width=170, fg_color="#9CA3AF", hover_color="#6B7280", command=self._archivo).pack(side="left")
+        ctk.CTkButton(row, text="Activar", width=120, fg_color=VERDE, hover_color="#1B5E20", command=self._activar).pack(side="right")
+        self.msg = ctk.CTkLabel(self, text="", wraplength=590, justify="left"); self.msg.pack(anchor="w", padx=18)
+        bt = ctk.CTkFrame(self, fg_color="transparent"); bt.pack(side="bottom", fill="x", padx=18, pady=14)
+        if permitir_prueba and estado.modo == "prueba" and estado.ok:
+            ctk.CTkButton(bt, text=f"Continuar en modo de prueba ({estado.dias_restantes} días)", command=self._continuar).pack(side="left")
+        elif estado.ok:
+            ctk.CTkButton(bt, text="Cerrar", command=self._continuar).pack(side="left")
+        ctk.CTkButton(bt, text="Salir", fg_color="#9CA3AF", hover_color="#6B7280", width=90, command=self._salir).pack(side="right")
+        self.estado = estado
+
+    def _copiar(self):
+        self.clipboard_clear(); self.clipboard_append(self.mid.get()); self.msg.configure(text="ID copiado al portapapeles.", text_color=GRIS)
+
+    def _archivo(self):
+        from tkinter import filedialog
+        f = filedialog.askopenfilename(title="Archivo de licencia", filetypes=[("Licencia JB", "*.jbkey"), ("Texto", "*.txt"), ("Todos", "*.*")])
+        if f:
+            self.txt.delete("1.0", "end"); self.txt.insert("1.0", open(f, encoding="utf-8").read().strip())
+
+    def _activar(self):
+        e = self.lic.activar(self.txt.get("1.0", "end"))
+        self.msg.configure(text=("✔ " if e.ok else "✖ ") + e.mensaje, text_color=VERDE if e.ok else ROJO)
+        if e.ok:
+            self.estado = e; self.result = True
+            self.after(900, self._cerrar)
+
+    def _continuar(self):
+        self.result = True; self._cerrar()
+
+    def _cerrar(self):
+        self.grab_release(); self.destroy()
+
+    def _salir(self):
+        self.result = False; self._cerrar()

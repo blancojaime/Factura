@@ -1,4 +1,4 @@
-"""Ventana principal de SIGEP Consolida (CustomTkinter)."""
+"""Ventana principal de JB Reportes SIGEP (CustomTkinter)."""
 from __future__ import annotations
 
 import queue
@@ -14,7 +14,8 @@ import pandas as pd
 from app import config
 from app.database.db import Database
 from app.service import Resultado, Servicio, detectar_tipo
-from app.ui.dialogs import ColumnValidationDialog, LibretaDialog
+from app import licencia
+from app.ui.dialogs import ColumnValidationDialog, LibretaDialog, LicenseDialog
 from app.ui.widgets import (AZUL, GRIS, HAS_DND, ROJO, VERDE, Console, DropZone, StatCard, TkinterDnD, abrir_carpeta, parse_dnd_paths)
 from app.utils.numfmt import fmt_bo, fmt_pct
 
@@ -40,6 +41,7 @@ class App(_Base):
         ctk.set_default_color_theme("blue")
         self.title(f"{config.APP_NAME} · v{config.APP_VERSION}")
         self.geometry("1180x800"); self.minsize(1000, 700)
+        self._icono()
         self.db = db or Database()
         self.db.auto_backup()
         self.sv = Servicio(self.db)
@@ -51,12 +53,46 @@ class App(_Base):
         self.after(120, self._poll)
         self._load_entidad(); self._load_libretas(); self._load_catalogos(); self._load_historial()
 
+    def _icono(self):
+        ico, png = config.resource_path("assets/jb_icon.ico"), config.resource_path("assets/jb_icon.png")
+        try:
+            if ico.exists() and __import__("sys").platform.startswith("win"):
+                self.iconbitmap(str(ico))
+            elif png.exists():
+                import tkinter as tk
+                self._ico_img = tk.PhotoImage(file=str(png).replace(".png", ".png"))
+                self.iconphoto(True, self._ico_img)
+        except Exception:  # noqa: BLE001
+            pass
+
+    def check_license(self) -> bool:
+        """Verifica la licencia al iniciar; abre el diálogo de activación si hace falta. False = cerrar la app."""
+        e = licencia.estado()
+        if not e.ok or e.modo == "prueba":
+            dlg = LicenseDialog(self, e)
+            self.wait_window(dlg)
+            if not dlg.result:
+                return False
+            e = licencia.estado()
+        self._set_lic(e)
+        return e.ok
+
+    def _set_lic(self, e):
+        self.lic_lbl.configure(text=e.mensaje, text_color="#BBF7D0" if e.modo == "licenciada" else "#FDE68A")
+
+    def _abrir_licencia(self):
+        e = licencia.estado()
+        dlg = LicenseDialog(self, e, permitir_prueba=False); self.wait_window(dlg)
+        self._set_lic(licencia.estado())
+
     # ------------------------------------------------------------------ construcción
     def _build(self):
         head = ctk.CTkFrame(self, fg_color=AZUL, corner_radius=0, height=54)
         head.pack(fill="x")
         ctk.CTkLabel(head, text=f"  {config.APP_NAME}", font=ctk.CTkFont(size=20, weight="bold"), text_color="white").pack(side="left", padx=10, pady=10)
         ctk.CTkLabel(head, text="Consolidación de reportes SIGEP · Presupuesto y Tesorería (offline)", text_color="#C7D2FE").pack(side="left")
+        ctk.CTkButton(head, text="Licencia…", width=90, height=26, fg_color="#334E8A", hover_color="#2F5597", command=self._abrir_licencia).pack(side="right", padx=12)
+        self.lic_lbl = ctk.CTkLabel(head, text="", text_color="#FDE68A"); self.lic_lbl.pack(side="right")
         self.tabs = ctk.CTkTabview(self)
         self.tabs.pack(fill="both", expand=True, padx=10, pady=8)
         for t in ("1 · Institución", "2 · Libretas y Cuentas", "3 · Carga y Procesamiento", "4 · Tablas Planas", "5 · Informes", "6 · Catálogos e Historial"):
@@ -477,4 +513,10 @@ class App(_Base):
 
 
 def run():
-    App().mainloop()
+    app = App()
+    app.withdraw()
+    if not app.check_license():
+        app.destroy()
+        return
+    app.deiconify()
+    app.mainloop()

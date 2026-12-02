@@ -1,0 +1,6 @@
+DEMOSTRACIÓN DE LA VALIDACIÓN DE COLUMNAS
+Use este archivo EN LUGAR de 1_Ejecucion_Presupuestaria.xlsx. Tiene cabeceras renombradas:
+  "Categoría Programática", "Partida", "Presupuesto Vigente", "Deveng."  -> se reconocen solas (sinónimos)
+  "Modificaciones Aprob."                                                 -> sugerida (≈ 91 %), pide confirmación
+  "Pagos Acumulados"                                                      -> NO se reconoce: elija la columna "Pagado" manualmente
+Al confirmar, la aplicación recuerda los emparejamientos y no vuelve a preguntar.

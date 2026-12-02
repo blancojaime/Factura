@@ -1,4 +1,4 @@
-"""SIGEP Consolida · punto de entrada.
+"""JB Reportes SIGEP · punto de entrada.
 
   python main.py                 -> abre la aplicación de escritorio
   python main.py --cli ...       -> procesa sin interfaz (útil para pruebas/automatización)
@@ -10,7 +10,7 @@ import sys
 
 
 def cli(argv):
-    ap = argparse.ArgumentParser(prog="sigep_consolida --cli")
+    ap = argparse.ArgumentParser(prog="JBReportesSIGEP --cli")
     ap.add_argument("--cli", action="store_true")
     ap.add_argument("--r1", required=True); ap.add_argument("--r7"); ap.add_argument("--r9", required=True)
     ap.add_argument("--r10", required=True); ap.add_argument("--ctrl")
@@ -18,6 +18,11 @@ def cli(argv):
     ap.add_argument("--salida", required=True); ap.add_argument("--db")
     ap.add_argument("--entidad"); ap.add_argument("--sin-informes", action="store_true")
     a = ap.parse_args(argv)
+    from app import licencia
+    est = licencia.estado()
+    if not est.ok:
+        sys.exit("Licencia: " + est.mensaje)
+    print("Licencia:", est.mensaje)
     from app.database.db import Database
     from app.service import Servicio
     db = Database(a.db) if a.db else Database()
@@ -36,7 +41,7 @@ def cli(argv):
 
 def selftest(gui: bool = False):
     """Autodiagnóstico: verifica que la BD, los motores y los generadores (Excel/Word/PDF/gráficos) funcionan con datos sintéticos.
-    Útil después de compilar el .exe:  SigepConsolida.exe --selftest"""
+    Útil después de compilar el .exe:  JBReportesSIGEP.exe --selftest"""
     import tempfile
     from pathlib import Path
 

@@ -1,4 +1,6 @@
-# SIGEP Consolida
+# JB Reportes SIGEP
+
+> **Descargas**: instalador de Windows, versión portable y manual en la sección **Releases** del repositorio. Manual: [`docs/Manual_JB_Reportes_SIGEP.pdf`](docs/Manual_JB_Reportes_SIGEP.pdf) · Licencias: [`docs/EMISION_DE_LICENCIAS.md`](docs/EMISION_DE_LICENCIAS.md) · Datos de prueba ficticios: [`ejemplos/`](ejemplos).
 
 Aplicación de escritorio (Windows, 100 % offline) que **limpia, relaciona y consolida los reportes nativos del SIGEP**
 (Presupuesto y Tesorería) y genera **tablas planas normalizadas** e **informes de ejecución presupuestaria y financiera**
@@ -55,11 +57,16 @@ El diseño se validó con reportes reales de un GAM (gestión 2026, corte 24/11/
 ```
 sigep_app/
 ├── main.py                    # GUI · --cli (sin interfaz) · --selftest
+├── installer/JBReportesSIGEP.iss   # instalador Inno Setup
+├── docs/                      # manual (docx/pdf) y emisión de licencias
+├── ejemplos/                  # reportes SIGEP ficticios para probar (tools/generar_ejemplos.py)
+├── tools/                     # emisor_licencias.py · generar_ejemplos.py · generar_manual.py
 ├── requirements.txt / requirements-dev.txt
-├── SigepConsolida.spec        # configuración PyInstaller
+├── JBReportesSIGEP.spec        # configuración PyInstaller
 ├── build_exe.bat              # compilación en un clic (Windows)
 ├── app/
-│   ├── config.py              # rutas (datos en %APPDATA%\SigepConsolida), grupos de gasto
+│   ├── config.py              # rutas (datos en %APPDATA%\JBReportesSIGEP), grupos de gasto
+│   ├── licencia.py            # activación por llave externa firmada (Ed25519) + prueba de 15 días
 │   ├── service.py             # orquestación: validar columnas → ETL → cruce → BD → exportar
 │   ├── database/              # schema.sql (DDL) · db.py (CRUD, respaldo automático, procesos)
 │   ├── etl/
@@ -111,20 +118,27 @@ python main.py --cli --r1 1.xlsx --r7 7.xlsx --r9 9.xlsx --r10 10.pdf --ctrl Dev
 
 > En Linux, `tkinter` puede requerir `sudo apt install python3-tk`.
 
-## 4. Compilar el `.exe` (Windows)
+## 4. Compilar el `.exe` e instalador (Windows)
+
+**Automático (recomendado):** el flujo `.github/workflows/build-windows.yml` compila en Windows, corre las pruebas, genera el `.exe`, el instalador
+(Inno Setup) y la versión portable, y los publica en *Releases* al subir una etiqueta `jb-vX.Y.Z` (o manualmente desde la pestaña *Actions*).
+
+**Manual:** instale [Inno Setup 6](https://jrsoftware.org/isinfo.php), ejecute `build_exe.bat` y luego `iscc installer\JBReportesSIGEP.iss`
+→ `installer\Output\JBReportesSIGEP_Setup_1.1.0.exe`.
+
 
 Opción rápida: doble clic a **`build_exe.bat`** (crea el entorno, instala, corre las pruebas y compila). Comando exacto equivalente:
 
 ```bat
-pyinstaller --noconfirm --clean --windowed --name SigepConsolida ^
+pyinstaller --noconfirm --clean --windowed --name JBReportesSIGEP ^
   --add-data "app\database\schema.sql;app\database" ^
   --collect-all customtkinter --collect-all tkinterdnd2 --collect-all pdfminer --collect-all pypdfium2 ^
   --collect-all pymupdf --collect-all docx --collect-all reportlab --collect-all xlsxwriter ^
   --collect-data matplotlib --hidden-import xlrd main.py
 ```
-o, usando el spec incluido: `pyinstaller --noconfirm --clean SigepConsolida.spec`.
-Resultado: `dist\SigepConsolida\SigepConsolida.exe` (copie la carpeta completa). Verifique con `SigepConsolida.exe --selftest`.
-Los datos del usuario (base, respaldos, logo, salidas) quedan en `%APPDATA%\SigepConsolida` (variable `SIGEP_DATA_DIR` para cambiarlo).
+o, usando el spec incluido: `pyinstaller --noconfirm --clean JBReportesSIGEP.spec`.
+Resultado: `dist\JBReportesSIGEP\JBReportesSIGEP.exe` (copie la carpeta completa). Verifique con `JBReportesSIGEP.exe --selftest`.
+Los datos del usuario (base, respaldos, logo, salidas) quedan en `%APPDATA%\JBReportesSIGEP` (variable `SIGEP_DATA_DIR` para cambiarlo).
 
 ## 5. Uso
 
@@ -157,3 +171,6 @@ Los datos del usuario (base, respaldos, logo, salidas) quedan en `%APPDATA%\Sige
 - Si el PDF del Reporte 10 cambia de diseño, la validación de columnas y la auditoría contra el «Total General» del propio PDF avisan de la diferencia.
 - El `.exe` debe compilarse en Windows (PyInstaller no compila entre sistemas). La configuración de empaquetado se verificó compilando y ejecutando
   `--selftest` en Linux; la compilación en Windows no pudo ejecutarse en el entorno de desarrollo.
+
+## 7. Licencia
+Activación con llave externa firmada y atada al equipo (ver el manual, cap. 4, y `docs/EMISION_DE_LICENCIAS.md`). Sin llave: 15 días de prueba.

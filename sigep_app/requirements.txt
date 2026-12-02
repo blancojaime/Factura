@@ -12,3 +12,4 @@ matplotlib>=3.8        # gráficos de alta resolución
 pillow>=10.0
 customtkinter>=5.2     # interfaz gráfica moderna
 tkinterdnd2>=0.3.0     # arrastrar y soltar archivos
+cryptography>=42        # firma Ed25519 de las licencias

@@ -1,12 +1,12 @@
-"""Configuración global y rutas de la aplicación SIGEP Consolida."""
+"""Configuración global y rutas de la aplicación JB Reportes SIGEP."""
 from __future__ import annotations
 
 import os
 import sys
 from pathlib import Path
 
-APP_NAME = "SIGEP Consolida"
-APP_VERSION = "1.0.0"
+APP_NAME = "JB Reportes SIGEP"
+APP_VERSION = "1.1.0"
 
 
 def resource_path(rel: str) -> Path:
@@ -21,9 +21,9 @@ def data_dir() -> Path:
     if env:
         p = Path(env)
     elif os.name == "nt":
-        p = Path(os.environ.get("APPDATA", Path.home())) / "SigepConsolida"
+        p = Path(os.environ.get("APPDATA", Path.home())) / "JBReportesSIGEP"
     else:
-        p = Path.home() / ".sigep_consolida"
+        p = Path.home() / ".jb_reportes_sigep"
     p.mkdir(parents=True, exist_ok=True)
     return p
 
