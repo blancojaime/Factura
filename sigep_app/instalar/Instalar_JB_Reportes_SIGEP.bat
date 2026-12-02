@@ -24,7 +24,7 @@ py -3.12 -c "import tkinter" >nul 2>&1 && set "PY=py -3.12"
 if not defined PY if exist "%LOCALAPPDATA%\Programs\Python\Python312\python.exe" set "PY=%LOCALAPPDATA%\Programs\Python\Python312\python.exe"
 if not defined PY (
   echo     Instalando Python 3.12 - unos 25 MB...
-  powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -UseBasicParsing '%PYURL%' -OutFile '%BASE%\python_setup.exe'"
+  curl.exe -L -sS --retry 3 -o "%BASE%\python_setup.exe" "%PYURL%"
   if not exist "%BASE%\python_setup.exe" goto :error
   "%BASE%\python_setup.exe" /quiet InstallAllUsers=0 PrependPath=0 Include_tcltk=1 Include_launcher=0 Include_test=0
   del "%BASE%\python_setup.exe" >nul 2>&1
@@ -36,10 +36,11 @@ echo [3/6] Obteniendo el programa...
 if exist "%APP%" rmdir /s /q "%APP%"
 if exist "%APP%" goto :locked
 if exist "%SRC%\main.py" goto :local
-powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -UseBasicParsing '%ZIP%' -OutFile '%BASE%\app.zip'"
+curl.exe -L -sS --retry 3 -o "%BASE%\app.zip" "%ZIP%"
 if not exist "%BASE%\app.zip" goto :error
 if exist "%BASE%\tmp" rmdir /s /q "%BASE%\tmp"
-powershell -NoProfile -ExecutionPolicy Bypass -Command "Expand-Archive -Force '%BASE%\app.zip' '%BASE%\tmp'"
+mkdir "%BASE%\tmp"
+tar -xf "%BASE%\app.zip" -C "%BASE%\tmp"
 for /d %%D in ("%BASE%\tmp\*") do xcopy /e /i /y /q "%%D\sigep_app" "%APP%" >nul
 rmdir /s /q "%BASE%\tmp" >nul 2>&1
 del "%BASE%\app.zip" >nul 2>&1
