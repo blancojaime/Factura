@@ -17,9 +17,9 @@ from app.reports.indicadores import Indicadores, fecha_larga
 # (columna_df, encabezado, tipo, ancho)   tipo: text | int | money | date | datetime | pct
 SPEC_EJECUCION = [
     ("entidad", "Entidad", "text", 9), ("da", "DA", "text", 6), ("ue", "UE", "text", 6),
-    ("programa", "Programa", "text", 9), ("desc_programa", "Denominación del Programa", "text", 38),
-    ("cat_prg", "Cat. Prog.", "text", 12), ("desc_cat_prg", "Descripción Programática", "text", 48),
-    ("fte", "Fte.", "text", 6), ("org", "Org.", "text", 6),
+    ("prg", "PRG", "text", 7), ("desc_programa", "Denominación del Programa", "text", 38), ("pry", "PRY", "text", 16), ("act", "ACT", "text", 7),
+    ("cat_prg", "Cat. Prog. (PRG.PRY.ACT)", "text", 22), ("desc_cat_prg", "Descripción de la Apertura Programática", "text", 48),
+    ("fte", "Fte.", "text", 6), ("desc_fte", "Denominación de la Fuente", "text", 30), ("org", "Org.", "text", 6), ("desc_org", "Denominación del Organismo", "text", 30),
     ("objeto", "Partida (Objeto)", "text", 11), ("desc_objeto", "Descripción de la Partida", "text", 44),
     ("grupo_gasto", "Grupo de Gasto", "text", 8),
     ("pres_inicial", "Presupuesto Inicial", "money", 16), ("mod_aprobadas", "Modificaciones", "money", 16),
@@ -38,15 +38,18 @@ SPEC_INTEGRAL = [
     ("nro_doc", "Nº Doc. (Hoja de Ruta)", "text", 12), ("nro_pago", "Nº de Pago (R9)", "text", 12),
     ("fecha_aprobacion", "Fecha Aprobación", "datetime", 18), ("fecha_firma", "Fecha Firma", "datetime", 18),
     ("resumen", "Resumen / Glosa del Documento", "text", 60),
-    ("fte", "Fte.", "text", 6), ("org", "Org.", "text", 6), ("banco", "Banco", "text", 8), ("cuenta", "Cuenta", "text", 16),
+    ("fte", "Fte.", "text", 6), ("desc_fte", "Denominación de la Fuente", "text", 30), ("org", "Org.", "text", 6), ("desc_org", "Denominación del Organismo", "text", 30),
+    ("banco", "Banco", "text", 8), ("cuenta", "Cuenta", "text", 16),
     ("libreta", "Nº Libreta", "text", 14), ("libreta_descripcion", "Denominación de la Libreta", "text", 34),
-    ("ue", "UE", "text", 6), ("prog", "Prog.", "text", 7), ("proy", "Proy.", "text", 16), ("act", "Act.", "text", 7),
-    ("cat_prg", "Cat. Prog.", "text", 14), ("desc_programa", "Denominación del Programa", "text", 36), ("desc_cat_prg", "Descripción Programática", "text", 44),
+    ("ue", "UE", "text", 6), ("prg", "PRG", "text", 7), ("desc_programa", "Denominación del Programa", "text", 36), ("pry", "PRY (código completo)", "text", 18), ("act", "ACT", "text", 7),
+    ("cat_prg", "Cat. Prog. (PRG.PRY.ACT)", "text", 24), ("desc_cat_prg", "Denominación de la Apertura Programática (Proyecto/Actividad)", "text", 52),
+    ("pry_r9", "PRY según R9 (truncado por SIGEP)", "text", 14), ("cat_prg_origen", "Cómo se obtuvo el PRY completo", "text", 18),
     ("objeto", "Partida", "text", 10), ("desc_objeto", "Descripción de la Partida", "text", 36), ("grupo_gasto", "Grupo", "text", 7),
     ("ent_trans", "Ent. Trans.", "text", 9),
     ("imp_preventivo", "Importe Preventivo", "money", 16), ("imp_compromiso", "Importe Compromiso", "money", 16),
     ("imp_devengado", "Importe Devengado", "money", 16), ("imp_pago", "Importe Pago", "money", 16),
     ("total_autorizado", "Total Autorizado Doc.", "money", 16),
+    ("medio_pago", "Medio de Pago", "text", 18), ("nro_cheque", "Nº Cheque / otro medio (R9)", "text", 14), ("nro_transferencia", "Nº Transferencia SIGEP (R10)", "text", 16),
     ("cruce_metodo", "Método de Cruce", "text", 11), ("tes_nro_cbte", "Tesorería · Nro. Cbte.", "text", 16),
     ("tes_formulario", "Tesorería · Form", "text", 7), ("tes_nro_pago", "Tesorería · Nro. Pago (Transf. SIGEP)", "text", 14),
     ("tes_correlativo", "Tesorería · Correlativo", "text", 12), ("tes_beneficiario", "Beneficiario", "text", 36),
@@ -195,6 +198,36 @@ PCTS = [("sd", "Saldo por Devengar", "saldo_dev", 16), ("sp", "Saldo por Pagar",
         ("p1", "% Devengado / Vigente", "pct_dev", 12), ("p2", "% Pagado / Devengado", "pct_pag_dev", 12), ("p3", "% Pagado / Vigente", "pct_pag_vig", 12)]
 
 
+def _hoja_lista(wb, fm, nombre, titulo, df, cols, sumas=()):
+    """Hoja con lista de registros (texto/fecha/dinero) y fila TOTAL con =SUMA para las columnas indicadas."""
+    ws = wb.add_worksheet(nombre[:31])
+    ws.write_string(0, 0, titulo, fm["titulo"])
+    for j, (f, h_, k, w) in enumerate(cols):
+        ws.write_string(2, j, h_, fm["head"]); ws.set_column(j, j, w)
+    ws.set_row(2, 30)
+    for i, rec in enumerate(df.to_dict("records"), start=3):
+        for j, (f, _, k, _) in enumerate(cols):
+            v = rec.get(f)
+            if v is None or (isinstance(v, float) and np.isnan(v)) or v is pd.NaT:
+                ws.write_blank(i, j, None, fm["text"]); continue
+            if k == "money":
+                ws.write_number(i, j, float(v), fm["money"])
+            elif k == "date":
+                ws.write_datetime(i, j, pd.Timestamp(v).to_pydatetime(), fm["date"])
+            else:
+                ws.write_string(i, j, str(v), fm["text"])
+    n = len(df) + 3
+    if len(df):
+        ws.write_string(n, 0, "TOTAL", fm["tot_text"])
+        for j, (f, _, k, _) in enumerate(cols):
+            if f in sumas:
+                L = xlsxwriter.utility.xl_col_to_name(j)
+                ws.write_formula(n, j, f"=SUM({L}4:{L}{n})", fm["tot_money"], float(df[f].fillna(0).sum()))
+        ws.autofilter(2, 0, n - 1, len(cols) - 1)
+    ws.freeze_panes(3, 0)
+    return ws
+
+
 def write_anexos(path: str | Path, ind: Indicadores, entidad: dict) -> Path:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -243,6 +276,9 @@ def write_anexos(path: str | Path, ind: Indicadores, entidad: dict) -> Path:
     if len(ind.por_programa):
         hoja("Por Programa", "Ejecución por Programa Presupuestario", ind.por_programa,
              [("programa", "Programa", "text", 9), ("desc_programa", "Denominación del Programa", "text", 50)] + MONEY5 + PCTS)
+    hoja("Cat x Fte-Org", "Ejecución por Categoría Programática, Fuente y Organismo", ind.cat_fte_org,
+         [("cat_prg", "PRG.PRY.ACT", "text", 22), ("desc_cat_prg", "Apertura programática", "text", 40), ("fte", "Fte.", "text", 6), ("desc_fte", "Denominación Fuente", "text", 24),
+          ("org", "Org.", "text", 6), ("desc_org", "Denominación Organismo", "text", 24)] + MONEY5 + PCTS)
     hoja("Por Fuente-Organismo", "Ejecución por Fuente y Organismo", ind.por_fuente_org,
          [("fte", "Fte.", "text", 7), ("org", "Org.", "text", 7), ("nombre", "Descripción", "text", 45)] + MONEY5 + PCTS)
     hoja("Por Grupo de Gasto", "Ejecución por Grupo de Gasto", ind.por_grupo,
@@ -252,6 +288,15 @@ def write_anexos(path: str | Path, ind: Indicadores, entidad: dict) -> Path:
           ("objeto", "Partida", "text", 10), ("desc_objeto", "Descripción Partida", "text", 40)] + MONEY5 + PCTS)
     hoja("Por Partida", "Ejecución por Partida (Objeto del Gasto)", ind.por_partida,
          [("objeto", "Partida", "text", 10), ("desc_objeto", "Descripción", "text", 55)] + MONEY5 + PCTS)
+
+    # --- Detalle completo por C-31
+    if len(ind.detalle):
+        _hoja_lista(wb, fm, "Detalle C-31", f"Ejecución detallada por comprobante C-31 · al {fecha_larga(ind.fecha_corte)}", ind.detalle,
+                    [("prg", "PRG", "text", 7), ("desc_programa", "Denominación del Programa", "text", 30), ("cat_prg", "PRG.PRY.ACT", "text", 22), ("desc_cat_prg", "Apertura programática", "text", 36),
+                     ("clave_c31", "C-31 (Prev.Com.Dev.Pag.Sec.SIP)", "text", 18), ("fecha", "Fecha", "date", 11), ("objeto", "Partida", "text", 9), ("desc_objeto", "Descripción Partida", "text", 28),
+                     ("fte", "Fte.", "text", 6), ("org", "Org.", "text", 6), ("glosa", "Glosa", "text", 60), ("tes_beneficiario", "Beneficiario", "text", 30), ("medio_pago", "Medio de pago", "text", 16),
+                     ("nro_cheque", "Nº Cheque", "text", 10), ("nro_transferencia", "Nº Transferencia", "text", 14), ("imp_devengado", "Devengado", "money", 15), ("imp_pago", "Pagado", "money", 15)],
+                    sumas=("imp_devengado", "imp_pago"))
 
     # --- Pagos por libreta
     if len(ind.por_libreta):

@@ -7,7 +7,7 @@
 #define AppName "JB Reportes SIGEP"
 #define AppExe  "JBReportesSIGEP.exe"
 #ifndef AppVersion
-  #define AppVersion "1.3.0"
+  #define AppVersion "1.4.0"
 #endif
 
 [Setup]
@@ -47,6 +47,7 @@ Name: "desktopicon"; Description: "Crear un acceso directo en el &Escritorio"; G
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"; IconFilename: "{app}\{#AppExe}"
 Name: "{group}\Manual de usuario (PDF)"; Filename: "{app}\manual\Manual_JB_Reportes_SIGEP.pdf"
+Name: "{group}\Manual de activación (PDF)"; Filename: "{app}\manual\Manual_Activacion_JB_Reportes_SIGEP.pdf"
 Name: "{group}\Archivos de ejemplo"; Filename: "{app}\ejemplos"
 Name: "{group}\Desinstalar {#AppName}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon

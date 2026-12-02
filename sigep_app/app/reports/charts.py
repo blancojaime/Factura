@@ -76,7 +76,7 @@ def barras_grupos(ind: Indicadores, path: Path) -> Path:
     ax.bar([x - w for x in xs], df["pres_vigente"], w, label="Presupuesto Vigente", color=C_VIG)
     ax.bar(list(xs), df["devengado"], w, label="Devengado", color=C_DEV)
     ax.bar([x + w for x in xs], df["pagado"], w, label="Pagado", color=C_PAG)
-    ax.set_xticks(list(xs)); ax.set_xticklabels([f"{g}0000\n" + "\n".join(textwrap.wrap(nm, 16)[:3]) for g, nm in zip(df["grupo_gasto"], df["nombre"])], fontsize=7)
+    ax.set_xticks(list(xs)); ax.set_xticklabels([f"{g}000\n" + "\n".join(textwrap.wrap(nm, 16)[:3]) for g, nm in zip(df["grupo_gasto"], df["nombre"])], fontsize=7)
     ax.yaxis.set_major_formatter(FuncFormatter(_millones))
     for x, p in zip(xs, df["pct_dev"]):
         ax.text(x, df["pres_vigente"].max() * 0.02, f"{fmt_bo(p, 1)}%", ha="center", fontsize=7, color="white", fontweight="bold")

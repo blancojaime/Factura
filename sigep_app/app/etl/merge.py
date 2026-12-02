@@ -27,7 +27,8 @@ class Ejecucion:
     control: pd.DataFrame | None = None
 
 
-def consolidar_ejecucion(r1: pd.DataFrame, r7: pd.DataFrame | None, programas: dict | None = None) -> Ejecucion:
+def consolidar_ejecucion(r1: pd.DataFrame, r7: pd.DataFrame | None, programas: dict | None = None,
+                         fuentes: dict | None = None, organismos: dict | None = None) -> Ejecucion:
     df = r1.copy()
     stats = {"registros_r1": len(df)}
     if r7 is not None and len(r7):
@@ -56,8 +57,13 @@ def consolidar_ejecucion(r1: pd.DataFrame, r7: pd.DataFrame | None, programas: d
         ctl = None
     df["grupo_gasto"] = df["objeto"].map(grupo_gasto)
     # programa presupuestario = primeros 3 dígitos de la categoría programática (000.0.001 -> 000), con su denominación del catálogo
-    df["programa"] = df["cat_prg"].str.split(".").str[0]
+    # Categoría programática = PRG . PRY . ACT  (programa, proyecto, actividad) -> columnas propias
+    partes = df["cat_prg"].str.split(".", expand=True)
+    df["prg"], df["pry"], df["act"] = partes[0], partes[1], partes[2]
+    df["programa"] = df["prg"]
     df["desc_programa"] = df["programa"].map(programas or {})
+    df["desc_fte"] = df["fte"].map(fuentes or {})
+    df["desc_org"] = df["org"].map(organismos or {})
     if programas:
         sin = sorted(df.loc[df["desc_programa"].isna(), "programa"].unique().tolist())
         stats["programas_sin_denominacion"] = sin
@@ -79,7 +85,7 @@ def _digits(x) -> str:
 
 def construir_cruce(docs: pd.DataFrame, det: pd.DataFrame, r10: pd.DataFrame, libretas: pd.DataFrame | None = None,
                     r7: pd.DataFrame | None = None, r1: pd.DataFrame | None = None, tol: float = 0.01,
-                    programas: dict | None = None) -> Cruce:
+                    programas: dict | None = None, fuentes: dict | None = None, organismos: dict | None = None) -> Cruce:
     docs = docs.copy()
     r10 = r10.reset_index(drop=True).copy()
     docs["nro_pago_n"] = docs["nro_pago"].map(norm_id)
@@ -194,6 +200,17 @@ def construir_cruce(docs: pd.DataFrame, det: pd.DataFrame, r10: pd.DataFrame, li
     base["grupo_gasto"] = base["objeto"].map(grupo_gasto)
     base["programa"] = base["prog"].map(lambda x: str(int(x)).zfill(3) if isinstance(x, str) and x.strip().isdigit() else None)
     base["desc_programa"] = base["programa"].map(programas or {})
+    # PRG / PRY / ACT con el proyecto COMPLETO restaurado (el R9 lo trae truncado a 6 dígitos); pry_r9 conserva lo que imprime el SIGEP
+    partes = base["cat_prg"].str.split(".", expand=True) if base["cat_prg"].notna().any() else pd.DataFrame(index=base.index, columns=[0, 1, 2])
+    base["prg"], base["pry"], base["act"] = partes[0], partes[1], partes[2]
+    base["pry_r9"] = base["cat_prg_r9"].str.split(".").str[1] if "cat_prg_r9" in base else None
+    base["desc_fte"] = base["fte"].map(fuentes or {})
+    base["desc_org"] = base["org"].map(organismos or {})
+    # medio de pago: transferencia (R10) o cheque/otro medio (pago del R9 sin registro en R10)
+    es_tr = base["cruce_metodo"].notna()
+    base["medio_pago"] = np.where(es_tr, "Transferencia", np.where(base["sist"].eq("PAG"), "Cheque / otro medio", ""))
+    base["nro_transferencia"] = base["tes_nro_pago"].where(es_tr)
+    base["nro_cheque"] = base["nro_pago"].where(~es_tr & base["sist"].eq("PAG"))
 
     # ---- 6) estadísticas de conciliación ----
     pag = docs[(docs["sist"] == "PAG") & (docs["tipo_mov"] == "Original")]
@@ -220,7 +237,7 @@ def construir_cruce(docs: pd.DataFrame, det: pd.DataFrame, r10: pd.DataFrame, li
 
     cols = ["origen_registro", "estado_conciliacion", "tipo_mov", "regularizacion", "clave_c31", "n_prev", "n_com", "n_dev", "n_pag", "n_sec", "n_sip",
             "sist", "estado", "tipo_doc", "nro_doc", "nro_pago", "fecha_aprobacion", "fecha_firma", "resumen",
-            "fte", "org", "banco", "cuenta", "libreta", "libreta_descripcion", "ue", "prog", "proy", "act", "cat_prg", "desc_cat_prg", "desc_programa",
+            "fte", "org", "banco", "cuenta", "libreta", "libreta_descripcion", "ue", "prg", "desc_programa", "pry", "act", "cat_prg", "desc_cat_prg", "pry_r9", "cat_prg_origen", "desc_fte", "desc_org", "medio_pago", "nro_cheque", "nro_transferencia",
             "objeto", "desc_objeto", "grupo_gasto", "ent_trans", "imp_preventivo", "imp_compromiso", "imp_devengado", "imp_pago", "total_autorizado",
             "cruce_metodo", "tes_nro_cbte", "tes_formulario", "tes_nro_pago", "tes_correlativo", "tes_beneficiario", "tes_tipo_doc_id", "tes_documento",
             "tes_cta_acreditar", "tes_cod_banco", "tes_cuenta_origen", "tes_fecha_pago", "tes_fecha_confirmacion", "tes_estado",
@@ -237,7 +254,7 @@ def construir_cruce(docs: pd.DataFrame, det: pd.DataFrame, r10: pd.DataFrame, li
 NO_APROBADOS = ("ELABORADO", "VERIFICADO")
 
 
-def reparar_r9(det: pd.DataFrame, r1: pd.DataFrame | None, r7: pd.DataFrame | None) -> tuple[pd.DataFrame, dict]:
+def reparar_r9(det: pd.DataFrame, r1: pd.DataFrame | None, r7: pd.DataFrame | None, docs: pd.DataFrame | None = None) -> tuple[pd.DataFrame, dict]:
     """El Reporte 9 de SIGEP imprime campos truncados (se comprobó también en su versión PDF):
        * Objeto del gasto a 7 caracteres:  '2.2.2.10' -> '2.2.2.1', '1.3.1.31' -> '1.3.1.3'
        * Proyecto a 6 dígitos:  '12627058400000' -> '126270'
@@ -248,6 +265,7 @@ def reparar_r9(det: pd.DataFrame, r1: pd.DataFrame | None, r7: pd.DataFrame | No
     det["objeto_r9"] = det["objeto"]
     det["cat_prg_r9"] = det["cat_prg"]
     det["cat_prg_ambigua"] = False
+    det["cat_prg_origen"] = "exacto"
     if r1 is not None and len(r1):
         cat = set(r1["objeto"].dropna().astype(str))
         fix = {}
@@ -282,9 +300,17 @@ def reparar_r9(det: pd.DataFrame, r1: pd.DataFrame | None, r7: pd.DataFrame | No
             else:
                 amb.add(c)
         if fix:
+            mask = det["cat_prg"].isin(fix)
             det["cat_prg"] = det["cat_prg"].replace(fix)
+            det.loc[mask, "cat_prg_origen"] = "prefijo único"
+        st["cat_reparadas"] = len(fix)
+        if amb and docs is not None and r1 is not None and len(r1):
+            from app.etl.proyectos import resolver_ambiguos
+            det, st2 = resolver_ambiguos(det, docs, r1, parsed, amb)
+            st["cat_resueltas_fuente_partida"] = st2["por_fuente_partida"]; st["cat_resueltas_montos"] = st2["por_montos"]
         det["cat_prg_ambigua"] = det["cat_prg"].isin(amb)
-        st.update(cat_reparadas=len(fix), cat_ambiguas=len(amb), filas_cat_ambigua=int(det["cat_prg_ambigua"].sum()))
+        det.loc[det["cat_prg_ambigua"], "cat_prg_origen"] = "ambigua"
+        st.update(cat_ambiguas=int(det.loc[det["cat_prg_ambigua"], "cat_prg"].nunique()), filas_cat_ambigua=int(det["cat_prg_ambigua"].sum()))
     return det, st
 
 

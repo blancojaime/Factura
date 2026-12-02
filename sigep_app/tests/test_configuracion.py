@@ -72,7 +72,7 @@ def test_ejemplos_complementan_reportes(tmp_path):
     assert any(p.name.startswith("Anexos") for p in out)
     import openpyxl
     wb = openpyxl.load_workbook([p for p in out if p.name.startswith("Anexos")][0])
-    assert "Por Programa" in wb.sheetnames and "Pagos por Libreta" in wb.sheetnames
+    assert {"Por Programa", "Pagos por Libreta", "Cat x Fte-Org", "Detalle C-31"} <= set(wb.sheetnames)
     import pymupdf
     txt = "".join(pg.get_text() for pg in pymupdf.open([p for p in out if p.suffix == ".pdf" and p.name.startswith("Informe")][0]))
-    assert "Ejecución por Programa Presupuestario" in txt and "Pagos por libreta bancaria" in txt and "Educación y Alimentación" in txt
+    assert "Ejecución presupuestaria por Programa" in txt and "Pagos por libreta bancaria" in txt and "Educación y Alimentación" in txt

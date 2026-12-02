@@ -62,8 +62,8 @@ def test_pipeline_con_ejemplos(tmp_path):
     assert set(files) == {"R1", "R7", "R9", "R10", "CTRL"}
     res = Servicio(Database(tmp_path / "t.db")).procesar(files, "2026-06-30")
     t, c = res.ind.totales, res.cruce.stats
-    assert round(t["pres_vigente"], 2) == 1535000.0 and round(t["devengado"], 2) == 770301.5 and round(t["pagado"], 2) == 587301.5
-    assert (c["r9_docs_pago"], c["r9_docs_pago_con_r10"], c["r10_cruce_por_c31"], c["r10_cruce_por_nro_pago"]) == (16, 14, 11, 3)
-    assert (c["r10_sin_cruce_sip"], c["r10_sin_cruce_anulado"], c["devengados_pendientes"]) == (2, 1, 3)
+    assert round(t["pres_vigente"], 2) == 1915000.0 and round(t["devengado"], 2) == 952801.5 and round(t["pagado"], 2) == 709801.5
+    assert (c["r9_docs_pago"], c["r9_docs_pago_con_r10"], c["r10_cruce_por_c31"], c["r10_cruce_por_nro_pago"]) == (20, 18, 15, 3)
+    assert (c["r10_sin_cruce_sip"], c["r10_sin_cruce_anulado"], c["devengados_pendientes"]) == (2, 1, 4)
     assert res.auditoria["ok"] and c["dif_monto_cruces"] == 0
     assert res.explic["devengado"]["sin_explicar"] == 0 and res.explic["devengado"]["no_aprobados"] == 6600.0

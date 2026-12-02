@@ -18,6 +18,15 @@ def fecha_larga(d) -> str:
     return f"{d.day} de {MESES[d.month - 1]} de {d.year}"
 
 
+def ritmo_anual(fecha_corte, gestion: int) -> float:
+    """% del año fiscal transcurrido a la fecha de corte: referencia de ejecución lineal (12 meses iguales)."""
+    f = pd.Timestamp(fecha_corte)
+    if f.year != int(gestion):
+        return 100.0 if f.year > int(gestion) else 0.0
+    dias = 366 if f.is_leap_year else 365
+    return round(f.dayofyear / dias * 100.0, 2)
+
+
 def pct(a, b) -> float:
     return float(a) / float(b) * 100.0 if b else 0.0
 
@@ -44,6 +53,8 @@ class Indicadores:
     por_partida: pd.DataFrame
     cat_partida: pd.DataFrame
     por_programa: pd.DataFrame
+    cat_fte_org: pd.DataFrame
+    detalle: pd.DataFrame
     por_libreta: pd.DataFrame
     sip: dict
     pendientes: pd.DataFrame
@@ -51,6 +62,7 @@ class Indicadores:
     r9_totales: dict = field(default_factory=dict)
     alertas: list[str] = field(default_factory=list)
     explic: dict | None = None
+    ritmo: float = 0.0            # % del año transcurrido a la fecha de corte (ejecución lineal esperada)
 
 
 def calcular(ej: pd.DataFrame, cruce, fecha_corte, gestion: int, cat_fte: dict | None = None, cat_org: dict | None = None,
@@ -104,6 +116,28 @@ def calcular(ej: pd.DataFrame, cruce, fecha_corte, gestion: int, cat_fte: dict |
                 cuenta=("cuenta", "first"), banco=("banco", "first"), documentos=("clave_c31", "nunique"), pagado=("imp_pago", "sum")).reset_index()
             plb = plb.sort_values("pagado", ascending=False).reset_index(drop=True)
 
+    cfo = _agg(ej, ["cat_prg", "fte", "org"])
+    cfo.insert(1, "desc_cat_prg", cfo["cat_prg"].map(desc).fillna(""))
+    dfte = ej.dropna(subset=["desc_fte"]).drop_duplicates("fte").set_index("fte")["desc_fte"].to_dict() if "desc_fte" in ej else {}
+    dorg = ej.dropna(subset=["desc_org"]).drop_duplicates("org").set_index("org")["desc_org"].to_dict() if "desc_org" in ej else {}
+    cfo.insert(4, "desc_fte", cfo["fte"].map(dfte).fillna(cfo["fte"].map(lambda x: cat_fte.get(x, ""))))
+    cfo.insert(6, "desc_org", cfo["org"].map(dorg).fillna(cfo["org"].map(lambda x: cat_org.get(x, ""))))
+    cfo = cfo.sort_values(["cat_prg", "fte", "org"]).reset_index(drop=True)
+
+    det_rep = pd.DataFrame()
+    if cruce is not None:
+        ig = cruce.integral
+        x = ig[(ig["origen_registro"] != "R10 (sin R9)") & ((ig["imp_pago"].fillna(0) != 0) | (ig["imp_devengado"].fillna(0) != 0))].copy()
+        sip = ig[ig["origen_registro"] == "R10 (sin R9)"].copy()
+        if len(sip):
+            sip["prg"] = "SIP"; sip["cat_prg"] = "SIN IMPUTACIÓN"; sip["imp_pago"] = sip["tes_total_liquido"]; sip["imp_devengado"] = 0.0
+            sip["fecha_aprobacion"] = sip["tes_fecha_pago"]
+            x = pd.concat([x, sip[~sip["tes_estado"].fillna("").str.startswith("ANULADO")]], ignore_index=True)
+        x["fecha"] = x["tes_fecha_pago"].where(x["tes_fecha_pago"].notna(), x["fecha_aprobacion"])
+        x["glosa"] = x["resumen"].where(x["resumen"].notna(), x["tes_glosa"])
+        x["prg"] = x["prg"].fillna("—")
+        det_rep = x.sort_values(["prg", "cat_prg", "objeto", "fecha"], na_position="last").reset_index(drop=True)
+
     cp = _agg(ej, ["cat_prg", "objeto"])
     cp.insert(1, "desc_cat_prg", cp["cat_prg"].map(desc).fillna(""))
     cp.insert(3, "desc_objeto", cp["objeto"].map(dobj).fillna(""))
@@ -141,4 +175,4 @@ def calcular(ej: pd.DataFrame, cruce, fecha_corte, gestion: int, cat_fte: dict |
                                + (f", de los cuales Bs {fmt_bo(e['sin_explicar'])} no se explican por documentos no aprobados." if e else "."))
         if abs(r9t["imp_pago"] - t["pagado"]) > 0.01:
             alertas.append(f"El pagado del Reporte 9 difiere del Reporte 1 en Bs {fmt_bo(r9t['imp_pago'] - t['pagado'])}.")
-    return Indicadores(pd.Timestamp(fecha_corte), int(gestion), t, por_cat, pf, pfo, pg, pp, cp, pgm, plb, sip, pend, conc, r9t, alertas, explic)
+    return Indicadores(pd.Timestamp(fecha_corte), int(gestion), t, por_cat, pf, pfo, pg, pp, cp, pgm, cfo, det_rep, plb, sip, pend, conc, r9t, alertas, explic, ritmo_anual(fecha_corte, gestion))

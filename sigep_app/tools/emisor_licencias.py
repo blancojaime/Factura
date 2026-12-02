@@ -23,6 +23,30 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 def b64e(b): return base64.urlsafe_b64encode(b).decode().rstrip("=")
 
 
+def emitir_licencia(privada: str, cliente: str, maquina: str, vence: str | None = None, entidad: str | None = None, salida: str | None = None) -> tuple[str, Path]:
+    """Firma una licencia y la guarda en un archivo .jbkey; además la anota en 'licencias_emitidas.csv' junto a la llave privada."""
+    import csv
+    k = Ed25519PrivateKey.from_private_bytes(base64.b64decode(Path(privada).read_text().strip()))
+    if vence:
+        date.fromisoformat(vence)
+    maquina = maquina.strip().upper()
+    if maquina != "*" and len(maquina.replace("-", "")) != 16:
+        raise ValueError("El ID de equipo debe tener el formato XXXX-XXXX-XXXX-XXXX (o * para una licencia no atada a un equipo).")
+    datos = {"v": 1, "cliente": cliente, "entidad": entidad or cliente, "emitida": date.today().isoformat(), "vence": vence or None, "maquina": maquina}
+    db = json.dumps(datos, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    clave = "JB1-" + b64e(db) + "." + b64e(k.sign(db))
+    out = Path(salida or Path(privada).parent / f"licencia_{cliente.replace(' ', '_')}_{date.today():%Y%m%d}.jbkey")
+    out.write_text(clave + "\n", encoding="utf-8")
+    reg = Path(privada).parent / "licencias_emitidas.csv"
+    nuevo = not reg.exists()
+    with open(reg, "a", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        if nuevo:
+            w.writerow(["fecha_emision", "cliente", "entidad", "id_equipo", "vence", "archivo"])
+        w.writerow([datos["emitida"], cliente, datos["entidad"], maquina, vence or "perpetua", out.name])
+    return clave, out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest="cmd", required=True)
@@ -39,14 +63,7 @@ def main():
         print("Llave privada guardada en", d / "JB_clave_privada.key", "(NO la comparta ni la suba a GitHub)")
         print("PUBLIC_KEY_B64 =", pub)
     elif x.cmd == "emitir":
-        k = Ed25519PrivateKey.from_private_bytes(base64.b64decode(Path(x.privada).read_text().strip()))
-        if x.vence:
-            date.fromisoformat(x.vence)
-        datos = {"v": 1, "cliente": x.cliente, "entidad": x.entidad or x.cliente, "emitida": date.today().isoformat(), "vence": x.vence, "maquina": x.maquina.upper()}
-        db = json.dumps(datos, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-        clave = "JB1-" + b64e(db) + "." + b64e(k.sign(db))
-        out = Path(x.salida or f"licencia_{x.cliente.replace(' ', '_')}.jbkey")
-        out.write_text(clave + "\n", encoding="utf-8")
+        clave, out = emitir_licencia(x.privada, x.cliente, x.maquina, x.vence, x.entidad, x.salida)
         print(clave); print("\nArchivo:", out)
     else:
         from app import licencia

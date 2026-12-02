@@ -172,7 +172,10 @@ class _LicenseUI:
         self.msg.configure(text=("✔ " if e.ok else "✖ ") + e.mensaje, text_color=VERDE if e.ok else ROJO)
         if e.ok:
             self.estado = e; self.result = True
-            self.after(900, self._cerrar)
+            self.lbl.configure(text=e.mensaje, text_color=VERDE)                        # el encabezado pasa de «prueba» a «Licenciada»
+            if getattr(self, "btn_continuar", None) is not None:
+                self.btn_continuar.configure(text="Cerrar")
+            self.after(1500, self._cerrar)
 
     def _continuar(self):
         self.result = True; self._cerrar()
@@ -217,13 +220,15 @@ class LicenseWindow(_LicenseUI, ctk.CTk):
 
 
 class ProgramaDialog(ctk.CTkToplevel):
-    def __init__(self, master, codigo: str = "", denominacion: str = ""):
+    """Diálogo código + denominación (programas, fuentes u organismos)."""
+
+    def __init__(self, master, codigo: str = "", denominacion: str = "", titulo: str = "Programa presupuestario", etiqueta: str = "Programa (3 dígitos) *"):
         super().__init__(master)
-        self.title("Programa presupuestario")
+        self.title(titulo)
         self.geometry("520x230")
         self.result: tuple[str, str] | None = None
         self.transient(master); self.grab_set()
-        ctk.CTkLabel(self, text="Programa (3 dígitos) *", anchor="w").grid(row=0, column=0, padx=14, pady=12, sticky="w")
+        ctk.CTkLabel(self, text=etiqueta, anchor="w").grid(row=0, column=0, padx=14, pady=12, sticky="w")
         self.e1 = ctk.CTkEntry(self, width=120); self.e1.grid(row=0, column=1, sticky="w"); self.e1.insert(0, codigo)
         ctk.CTkLabel(self, text="Denominación *", anchor="w").grid(row=1, column=0, padx=14, pady=12, sticky="w")
         self.e2 = ctk.CTkEntry(self, width=330); self.e2.grid(row=1, column=1, sticky="w"); self.e2.insert(0, denominacion)

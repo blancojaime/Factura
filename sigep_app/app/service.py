@@ -133,7 +133,8 @@ class Servicio:
         else:
             log("R7 no cargado: no se inyectará la descripción programática.")
         programas = self.db.get_programas()
-        ej = consolidar_ejecucion(r1, r7, programas)
+        fuentes, organismos = self.db.get_catalogo("catalogo_fuente"), self.db.get_catalogo("catalogo_organismo")
+        ej = consolidar_ejecucion(r1, r7, programas, fuentes, organismos)
         stats["R1_R7"] = ej.stats
         if programas:
             log(f"Programas presupuestarios: {len(programas)} denominaciones importadas" + (f" · sin denominación: {', '.join(ej.stats.get('programas_sin_denominacion', []))}" if ej.stats.get('programas_sin_denominacion') else ""))
@@ -155,8 +156,10 @@ class Servicio:
         for w in r9.advertencias:
             log(f"   ⚠ R9: {w}")
         docs, det = r9.docs, r9.detalle
-        det, rep9 = reparar_r9(det, r1, r7)
+        det, rep9 = reparar_r9(det, r1, r7, docs)
         stats["R9_reparacion"] = rep9
+        if rep9.get("cat_resueltas_fuente_partida") or rep9.get("cat_resueltas_montos"):
+            log(f"R9: proyecto completo recuperado por fuente/partida en {rep9.get('cat_resueltas_fuente_partida', 0)} líneas y por coincidencia de montos con el R1 en {rep9.get('cat_resueltas_montos', 0)} líneas")
         if rep9["objetos_reparados"] or rep9["cat_reparadas"]:
             log(f"R9: SIGEP imprime claves truncadas; se restauraron {rep9['objetos_reparados']} partidas y {rep9['cat_reparadas']} categorías con el catálogo R1/R7"
                 + (f" ({rep9['cat_ambiguas']} categorías de proyecto siguen ambiguas)" if rep9["cat_ambiguas"] else ""))
@@ -206,9 +209,9 @@ class Servicio:
         progress(0.82, "Cruzando Reporte 9 y Reporte 10 por clave C-31…")
         nl = self.db.libretas_desde_r9(det)
         if nl:
-            log(f"Libretas: se dieron de alta {nl} libretas detectadas en el Reporte 9 (complete su descripción en Administración).")
+            log(f"Libretas: se dieron de alta {nl} libretas detectadas en el Reporte 9 (complete su denominación en Configuración → Libretas).")
         libretas = self.db.list_libretas(True)
-        cruce = construir_cruce(docs, det, r10, libretas, r7, r1, programas=programas)
+        cruce = construir_cruce(docs, det, r10, libretas, r7, r1, programas=programas, fuentes=fuentes, organismos=organismos)
         con_den = int((libretas['descripcion'].fillna('').str.startswith('(detectada') == False).sum()) if len(libretas) else 0   # noqa: E712
         log(f"Libretas: {len(libretas)} registradas · {con_den} con denominación")
         c = cruce.stats
@@ -248,8 +251,9 @@ class Servicio:
         meta = d["meta"]
         corte = pd.Timestamp(meta["fecha_corte"])
         programas = self.db.get_programas()
-        ej = consolidar_ejecucion(d["r1"], d["r7"] if len(d["r7"]) else None, programas)
-        cruce = construir_cruce(d["docs"].drop(columns=["_db_id"]), d["det"], d["r10"], self.db.list_libretas(True), d["r7"] if len(d["r7"]) else None, d["r1"], programas=programas)
+        fuentes, organismos = self.db.get_catalogo("catalogo_fuente"), self.db.get_catalogo("catalogo_organismo")
+        ej = consolidar_ejecucion(d["r1"], d["r7"] if len(d["r7"]) else None, programas, fuentes, organismos)
+        cruce = construir_cruce(d["docs"].drop(columns=["_db_id"]), d["det"], d["r10"], self.db.list_libretas(True), d["r7"] if len(d["r7"]) else None, d["r1"], programas=programas, fuentes=fuentes, organismos=organismos)
         tot = {k: float(ej.df[k].sum()) for k in ("preventivo", "compromiso", "devengado", "pagado")}
         explic = explicar_dif_r1_r9(tot, d["det"], d["docs"])
         ind = calcular(ej.df, cruce, corte, meta["gestion"] or corte.year, self.db.get_catalogo("catalogo_fuente"), self.db.get_catalogo("catalogo_organismo"), d["det"], explic)
@@ -268,13 +272,13 @@ class Servicio:
             excel_out.write_flat(carpeta / f"3_Tabla_Plana_Reporte10_Pagos_{tag}.xlsx", res.r10, excel_out.SPEC_R10, "Reporte 10"),
         ]
 
-    def generar_informes(self, res: Resultado, carpeta: str | Path, word=True, pdf=True, excel=True) -> list[Path]:
+    def generar_informes(self, res: Resultado, carpeta: str | Path, word=True, pdf=True, excel=True, completo: bool = False) -> list[Path]:
         carpeta = Path(carpeta); carpeta.mkdir(parents=True, exist_ok=True)
         ent = self.db.get_entidad()
         tag = f"{res.fecha_corte:%Y%m%d}"
         out: list[Path] = []
         imgs = charts.generar_todos(res.ind, carpeta / "graficos")
-        portada, bloques = informe.construir(res.ind, ent, imgs, res.auditoria, res.explic, res.ej.stats)
+        portada, bloques = informe.construir(res.ind, ent, imgs, res.auditoria, res.explic, res.ej.stats, detalle_max=None if completo else 400)
         if word:
             out.append(word_report.generar_docx(carpeta / f"Informe_Ejecucion_{tag}.docx", portada, bloques))
         if pdf:

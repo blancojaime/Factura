@@ -22,7 +22,11 @@ def cli(argv):
     ap.add_argument("--corte", required=True, help="Fecha de corte AAAA-MM-DD")
     ap.add_argument("--salida", required=True); ap.add_argument("--db")
     ap.add_argument("--entidad"); ap.add_argument("--sin-informes", action="store_true")
+    ap.add_argument("--detalle-completo", action="store_true", help="Incluye todas las filas de las tablas detalladas en Word/PDF")
     ap.add_argument("--libretas", help="Excel de libretas (Nº libreta + denominación) a importar antes de procesar")
+    ap.add_argument("--fuentes", help="Excel de fuentes (código + denominación)")
+    ap.add_argument("--organismos", help="Excel de organismos financiadores (código + denominación)")
+    ap.add_argument("--fuentes-organismos", help="Excel con 4 columnas: fuente (cód., denom.) y organismo (cód., denom.)")
     ap.add_argument("--programas", help="Excel de programas presupuestarios (código + denominación) a importar antes de procesar")
     a = ap.parse_args(argv)
     from app import licencia
@@ -38,13 +42,19 @@ def cli(argv):
     sv = Servicio(db)
     if a.libretas:
         n, errs = db.import_libretas_excel(a.libretas); print(f"Libretas importadas: {n}", errs or "")
+    if a.fuentes:
+        print("Fuentes importadas:", db.import_catalogo_excel("catalogo_fuente", a.fuentes))
+    if a.organismos:
+        print("Organismos importados:", db.import_catalogo_excel("catalogo_organismo", a.organismos))
+    if a.fuentes_organismos:
+        print("Fuentes y organismos importados:", db.import_fuentes_organismos_excel(a.fuentes_organismos))
     if a.programas:
         n, errs = db.import_programas_excel(a.programas); print(f"Programas importados: {n}", errs or "")
     res = sv.procesar({"R1": a.r1, "R7": a.r7, "R9": a.r9, "R10": a.r10, "CTRL": a.ctrl}, a.corte,
                       progress=lambda f, m: print(f"[{f * 100:5.1f}%] {m}"), log=print)
     files = sv.exportar_tablas_planas(res, a.salida)
     if not a.sin_informes:
-        files += sv.generar_informes(res, a.salida)
+        files += sv.generar_informes(res, a.salida, completo=a.detalle_completo)
     print("\nArchivos generados:")
     for f in files:
         print("  ", f)

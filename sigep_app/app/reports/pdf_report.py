@@ -6,11 +6,11 @@ from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY
-from reportlab.lib.pagesizes import letter
+from reportlab.lib.pagesizes import landscape, letter
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import cm
 from reportlab.pdfgen import canvas
-from reportlab.platypus import (Image, KeepTogether, ListFlowable, ListItem, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle)
+from reportlab.platypus import (BaseDocTemplate, Frame, Image, KeepTogether, ListFlowable, ListItem, NextPageTemplate, PageBreak, PageTemplate, Paragraph, Spacer, Table, TableStyle)
 
 AZUL = colors.HexColor("#1F3864")
 
@@ -37,10 +37,11 @@ class _Numbered(canvas.Canvas):
     def _pie(self, n):
         if self._pageNumber == 1:
             return
+        pw, ph = self._pagesize
         self.setFont("Helvetica", 8); self.setFillColor(colors.HexColor("#595959"))
-        self.drawCentredString(letter[0] / 2, 1.1 * cm, f"Página {self._pageNumber} de {n}")
-        self.drawString(2 * cm, letter[1] - 1.3 * cm, self.header_text)
-        self.setStrokeColor(colors.HexColor("#BFBFBF")); self.line(2 * cm, letter[1] - 1.45 * cm, letter[0] - 2 * cm, letter[1] - 1.45 * cm)
+        self.drawCentredString(pw / 2, 1.1 * cm, f"Página {self._pageNumber} de {n}")
+        self.drawString(2 * cm, ph - 1.3 * cm, self.header_text)
+        self.setStrokeColor(colors.HexColor("#BFBFBF")); self.line(2 * cm, ph - 1.45 * cm, pw - 2 * cm, ph - 1.45 * cm)
 
 
 def generar_pdf(path: str | Path, portada: dict, bloques: list) -> Path:
@@ -55,8 +56,14 @@ def generar_pdf(path: str | Path, portada: dict, bloques: list) -> Path:
     c_ent = ParagraphStyle("ce", parent=c_title, fontSize=18, leading=22)
     c_sub = ParagraphStyle("cs", parent=body, alignment=TA_CENTER, fontSize=14, leading=18)
     W = letter[0] - 4 * cm
-    doc = SimpleDocTemplate(str(path), pagesize=letter, leftMargin=2 * cm, rightMargin=2 * cm, topMargin=2.2 * cm, bottomMargin=1.8 * cm,
-                            title=portada["titulo"], author=portada["entidad"])
+    ls = landscape(letter)
+    Wl = ls[0] - 3.2 * cm
+    doc = BaseDocTemplate(str(path), pagesize=letter, title=portada["titulo"], author=portada["entidad"])
+    doc.addPageTemplates([
+        PageTemplate(id="portrait", frames=[Frame(2 * cm, 1.8 * cm, W, letter[1] - 4.0 * cm, id="fp", leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)], pagesize=letter),
+        PageTemplate(id="landscape", frames=[Frame(1.6 * cm, 1.8 * cm, Wl, ls[1] - 3.8 * cm, id="fl", leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)], pagesize=ls)])
+    Wcur = W
+    analis_style = ParagraphStyle("an", parent=body, fontSize=8.8, leading=11.5, spaceAfter=0)
     S = []
     # carátula
     S.append(Spacer(1, 2 * cm))
@@ -91,7 +98,23 @@ def generar_pdf(path: str | Path, portada: dict, bloques: list) -> Path:
             w = min(w_cm * cm, W); im.drawWidth = w; im.drawHeight = w * r; im.hAlign = "CENTER"
             S.append(KeepTogether([im, Paragraph(escape(caption), cap), Spacer(1, 6)]))
         elif k == "table":
-            S.append(_tabla(b[1], W)); S.append(Spacer(1, 8))
+            S.append(_tabla(b[1], Wcur)); S.append(Spacer(1, 8))
+        elif k == "orient":
+            S.append(NextPageTemplate(b[1])); S.append(PageBreak())
+            Wcur = Wl if b[1] == "landscape" else W
+        elif k == "analisis":
+            a = b[1]
+            filas = []
+            for titulo, clave in (("Interpretación de los datos", "interpretacion"), ("Conclusión", "conclusion")):
+                if a.get(clave):
+                    filas.append([Paragraph(f"<font color='#167A3E'><b>{titulo}.</b></font> {escape(a[clave])}", analis_style)])
+            if a.get("recomendacion"):
+                items = "".join(f"<br/>• {escape(x)}" for x in a["recomendacion"])
+                filas.append([Paragraph(f"<font color='#167A3E'><b>Recomendaciones de estrategia de ejecución</b></font>{items}", analis_style)])
+            t = Table(filas, colWidths=[Wcur])
+            t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#EEF6EA")), ("BOX", (0, 0), (-1, -1), 0.6, colors.HexColor("#9CC48A")),
+                                   ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4), ("LEFTPADDING", (0, 0), (-1, -1), 6), ("RIGHTPADDING", (0, 0), (-1, -1), 6)]))
+            S.append(t); S.append(Spacer(1, 8))
         elif k == "firmas":
             data = [["\n\n______________________________"] * len(b[1]),
                     [Paragraph(f"<b>{escape(n or '(nombre)')}</b><br/>{escape(c)}", ParagraphStyle('f', parent=body, alignment=TA_CENTER, fontSize=8.5, leading=11)) for n, c in b[1]]]

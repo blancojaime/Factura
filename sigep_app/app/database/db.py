@@ -35,6 +35,14 @@ R10_COLS = ["pagina", "entidad", "da", "tipo_formulario", "formulario", "nro_cbt
 DATE_COLS = {"fecha_aprobacion", "fecha_firma", "fecha_gen_pago", "fecha_anulacion", "fecha_confirmacion", "fecha_estado"}
 
 
+def norm_codigo(x) -> str:
+    """Código de fuente/organismo: '020' -> '20', 41.0 -> '41', texto se conserva."""
+    t = "" if x is None or (isinstance(x, float) and pd.isna(x)) else str(x).strip()
+    if t.endswith(".0") and t[:-2].isdigit():
+        t = t[:-2]
+    return str(int(t)) if t.isdigit() else t
+
+
 def norm_programa(x) -> str | None:
     """'0' -> '000' · '210' -> '210' · ' 000 0  001' -> '000' (toma el primer grupo de dígitos, hasta 3)."""
     import re as _re
@@ -264,6 +272,71 @@ class Database:
                 self.conn.execute(f"INSERT INTO {tabla} ({col}, nombre) VALUES (?,?) ON CONFLICT({col}) DO UPDATE SET nombre=excluded.nombre", (codigo, nombre.strip()))
             else:
                 self.conn.execute(f"DELETE FROM {tabla} WHERE {col}=?", (codigo,))
+
+    # ---------------- fuentes y organismos financiadores ----------------
+    def list_catalogo(self, tabla: str) -> pd.DataFrame:
+        col = "fuente" if tabla == "catalogo_fuente" else "organismo"
+        df = pd.read_sql_query(f"SELECT {col} AS codigo, nombre AS denominacion FROM {tabla}", self.conn)
+        return df.sort_values("codigo", key=lambda s: s.map(lambda x: (0, int(x)) if str(x).isdigit() else (1, 0))).reset_index(drop=True) if len(df) else df
+
+    def upsert_catalogo(self, tabla: str, codigo: str, denominacion: str):
+        cod = norm_codigo(codigo)
+        if not cod or not str(denominacion or "").strip():
+            raise ValueError("Complete el código y la denominación.")
+        self.set_catalogo(tabla, cod, str(denominacion))
+
+    def import_catalogo_excel(self, tabla: str, path: str | Path) -> tuple[int, list[str]]:
+        """Importa fuentes (catalogo_fuente) u organismos (catalogo_organismo) desde un Excel de 2 columnas: Código y Denominación."""
+        grupo = "fuente" if tabla == "catalogo_fuente" else "organism"
+        syn = {"denominacion": (["denominacion", "descripcion", "nombre", "detalle"], ["denomin", "descrip", "nombre", "detalle"]),
+               "codigo": (["codigo", "cod", grupo, "fte" if grupo == "fuente" else "org"], ["codigo", "cod", grupo, "fte" if grupo == "fuente" else "org"])}
+        df, _ = _leer_con_cabecera(path, syn, minimo=["codigo", "denominacion"])
+        return self._guardar_catalogo(tabla, df["codigo"].tolist(), df["denominacion"].tolist())
+
+    def _guardar_catalogo(self, tabla: str, codigos: list, denominaciones: list) -> tuple[int, list[str]]:
+        n, errs = 0, []
+        for i, (c, d) in enumerate(zip(codigos, denominaciones)):
+            if (c is None or pd.isna(c)) and (d is None or pd.isna(d)):
+                continue
+            try:
+                self.upsert_catalogo(tabla, "" if pd.isna(c) else str(c), "" if pd.isna(d) else str(d))
+                n += 1
+            except Exception as e:  # noqa: BLE001
+                errs.append(f"Fila {i + 2}: {e}")
+        return n, errs
+
+    def import_fuentes_organismos_excel(self, path: str | Path) -> dict:
+        """Excel con CUATRO columnas: Código y Denominación de la fuente + Código y Denominación del organismo (en cualquier orden;
+        la denominación se asocia al grupo (fuente/organismo) de la columna anterior o de su propio título)."""
+        raw = pd.read_excel(path, header=None, dtype=object)
+        best = None
+        for i in range(min(len(raw), 25)):
+            roles = {}
+            grupo_actual = None
+            for j, v in enumerate(raw.iloc[i].tolist()):
+                n = norm_key(v) if isinstance(v, str) else ""
+                if not n:
+                    continue
+                g = "fuente" if ("fuente" in n or n.startswith("fte")) else ("organismo" if ("organism" in n or n.startswith("org")) else None)
+                es_den = any(t in n for t in ("denomin", "descrip", "nombre", "detalle"))
+                if g:
+                    grupo_actual = g
+                if es_den and (g or grupo_actual):
+                    roles[j] = ((g or grupo_actual), "denominacion")
+                elif g or "codigo" in n or n in ("cod",):
+                    roles[j] = ((g or grupo_actual), "codigo")
+            nc = {(g, r) for g, r in roles.values()}
+            if all(k in nc for k in (("fuente", "codigo"), ("fuente", "denominacion"), ("organismo", "codigo"), ("organismo", "denominacion"))):
+                best = (i, roles); break
+        if not best:
+            raise ValueError("El Excel debe tener 4 columnas: Código y Denominación de la Fuente, y Código y Denominación del Organismo (ej. «Cód. Fuente», «Fuente», «Cód. Organismo», «Organismo»).")
+        i, roles = best
+        body = raw.iloc[i + 1:]
+        col = {(g, r): j for j, (g, r) in roles.items()}
+        res = {}
+        for g, tabla in (("fuente", "catalogo_fuente"), ("organismo", "catalogo_organismo")):
+            res[g] = self._guardar_catalogo(tabla, body.iloc[:, col[(g, "codigo")]].tolist(), body.iloc[:, col[(g, "denominacion")]].tolist())
+        return res
 
     # ---------------- alias de columnas ----------------
     def get_aliases(self, reporte: str) -> dict[str, str]:

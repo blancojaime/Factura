@@ -1,6 +1,8 @@
 # JB Reportes SIGEP
 
-> **Descargas**: instalador de Windows, versión portable y manual en la sección **Releases** del repositorio. Manual: [`docs/Manual_JB_Reportes_SIGEP.pdf`](docs/Manual_JB_Reportes_SIGEP.pdf) · Licencias: [`docs/EMISION_DE_LICENCIAS.md`](docs/EMISION_DE_LICENCIAS.md) · Datos de prueba ficticios: [`ejemplos/`](ejemplos).
+> **Versión 1.4.0** · PRG/PRY/ACT, proyecto completo en el R9, fuentes y organismos importables, informe de lo general a lo específico con análisis, manual de activación.
+>
+> **Descargas**: instalador de Windows, versión portable y manual en la sección **Releases** del repositorio. Manual: [`docs/Manual_JB_Reportes_SIGEP.pdf`](docs/Manual_JB_Reportes_SIGEP.pdf) · Activación: [`docs/Manual_Activacion_JB_Reportes_SIGEP.pdf`](docs/Manual_Activacion_JB_Reportes_SIGEP.pdf) · Emisión de licencias (proveedor): [`docs/Manual_Emision_Licencias_JB.pdf`](docs/Manual_Emision_Licencias_JB.pdf) · Datos de prueba ficticios: [`ejemplos/`](ejemplos).
 
 Aplicación de escritorio (Windows, 100 % offline) que **limpia, relaciona y consolida los reportes nativos del SIGEP**
 (Presupuesto y Tesorería) y genera **tablas planas normalizadas** e **informes de ejecución presupuestaria y financiera**
@@ -133,13 +135,13 @@ corre las pruebas → compila con PyInstaller (`JBReportesSIGEP.spec`) → autod
 ## 5. Uso
 
 1. **Institución**: entidad, código SIGEP, gestión, MAE, responsables y logo (se usan en carátula y firmas).
-2. **Libretas y Programas** (configuración que complementa los reportes): *libretas bancarias* (Nº de libreta + denominación; cuenta/banco/fuente/organismo opcionales) y
+2. **Configuración** (catálogos que complementan los reportes; incluye *fuentes y organismos financiadores* con Código + Denominación, 2 columnas cada uno, desde Excel): *libretas bancarias* (Nº de libreta + denominación; cuenta/banco/fuente/organismo opcionales) y
    *programas presupuestarios* (código de 3 dígitos + denominación), con alta/edición/baja manual o **importación desde Excel**. Las denominaciones se agregan a las
    tablas planas, a los anexos y al informe (secciones «Ejecución por Programa Presupuestario» y «Pagos por libreta bancaria»). Las libretas del R9 se dan de alta solas.
 3. **Carga y Procesamiento**: ingrese la fecha de corte y **suelte los archivos** (se clasifican por contenido) o use *Examinar*.
    *Validar columnas* muestra qué cabeceras cambiaron de nombre (✔ exacto · ≈ sugerido · ✖ faltante); lo que confirme se **recuerda**.
    *Procesar* muestra registros leídos, filas basura eliminadas, columnas renombradas, % de conciliación, C-31 pendientes de pago y R10 sin cruce.
-4. **Tablas planas**: (1) Ejecución R1+R7, (2) Integral Presupuesto-Tesorería R9+R10+Libretas, (3) Reporte 10 normalizado — sin celdas combinadas,
+4. **Tablas planas** (con PRG/PRY/ACT, proyecto completo restaurado del R9 y denominaciones): (1) Ejecución R1+R7, (2) Integral Presupuesto-Tesorería R9+R10+Libretas, (3) Reporte 10 normalizado — sin celdas combinadas,
    encabezado en fila 1, filtros, códigos como texto, fechas como fecha, importes numéricos.
 5. **Informes**: Word + PDF (carátula, resumen redactado, cuadros por Cat. Prog./Fuente/Grupo, SIP, saldos, conciliación, verificación, conclusiones y
    firmas, con gráficos 200 dpi) y **anexos Excel con fórmulas vivas** (`SUM`, `IFERROR`, saldos y porcentajes) por estructura programática y partida,

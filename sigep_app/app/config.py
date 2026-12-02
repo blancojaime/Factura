@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 APP_NAME = "JB Reportes SIGEP"
-APP_VERSION = "1.3.0"
+APP_VERSION = "1.4.0"
 
 
 def resource_path(rel: str) -> Path:

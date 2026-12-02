@@ -55,7 +55,7 @@ class App(_Base):
         self.busy = False
         self._build()
         self.after(120, self._poll)
-        self._load_entidad(); self._load_libretas(); self._load_catalogos(); self._load_historial()
+        self._load_entidad(); self._load_libretas(); self._load_historial()
         self._set_lic(licencia.estado())
 
     def _icono(self):
@@ -98,14 +98,14 @@ class App(_Base):
                                    segmented_button_selected_color=VERDE, segmented_button_selected_hover_color=VERDE_HOVER,
                                    segmented_button_unselected_color="#3B5B85", segmented_button_unselected_hover_color="#2C5282", text_color="white")
         self.tabs.pack(fill="both", expand=True, padx=10, pady=8)
-        for t in ("1 · Institución", "2 · Libretas y Programas", "3 · Carga y Procesamiento", "4 · Tablas Planas", "5 · Informes", "6 · Catálogos e Historial"):
+        for t in ("1 · Institución", "2 · Configuración", "3 · Carga y Procesamiento", "4 · Tablas Planas", "5 · Informes", "6 · Historial y Respaldos"):
             self.tabs.add(t)
         self._tab_entidad(self.tabs.tab("1 · Institución"))
-        self._tab_libretas(self.tabs.tab("2 · Libretas y Programas"))
+        self._tab_libretas(self.tabs.tab("2 · Configuración"))
         self._tab_carga(self.tabs.tab("3 · Carga y Procesamiento"))
         self._tab_planas(self.tabs.tab("4 · Tablas Planas"))
         self._tab_informes(self.tabs.tab("5 · Informes"))
-        self._tab_catalogos(self.tabs.tab("6 · Catálogos e Historial"))
+        self._tab_catalogos(self.tabs.tab("6 · Historial y Respaldos"))
         self.status = ctk.CTkLabel(self, text="Listo.", anchor="w", text_color=AZUL, fg_color="#DCE6F1", corner_radius=0, height=26)
         self.status.pack(fill="x", side="bottom")
         self.tabs.pack_configure(pady=(8, 8))
@@ -172,9 +172,10 @@ class App(_Base):
                              segmented_button_unselected_color="#6F89A8", segmented_button_unselected_hover_color="#5C7899", segmented_button_fg_color="#6F89A8", text_color="white")
         sub.pack(fill="both", expand=True)
         self.sub_cfg = sub
-        sub.add("Libretas bancarias"); sub.add("Programas presupuestarios")
+        sub.add("Libretas bancarias"); sub.add("Programas presupuestarios"); sub.add("Fuentes y Organismos")
         self._sub_libretas(sub.tab("Libretas bancarias"))
         self._sub_programas(sub.tab("Programas presupuestarios"))
+        self._sub_fuentes(sub.tab("Fuentes y Organismos"))
 
     def _sub_libretas(self, tab):
         bar = ctk.CTkFrame(tab, fg_color="transparent"); bar.pack(fill="x", pady=4)
@@ -203,12 +204,83 @@ class App(_Base):
                                "(000.0.001 → programa 000). Se agrega a las tablas planas, a los anexos y al informe («Ejecución por Programa Presupuestario»).",
                      text_color=GRIS, wraplength=1050, justify="left").pack(anchor="w")
 
+    def _sub_fuentes(self, tab):
+        """Fuentes de financiamiento y organismos financiadores: código + denominación (2 columnas cada uno)."""
+        ctk.CTkLabel(tab, text="Importe desde Excel las fuentes (Código y Denominación) y los organismos financiadores (Código y Denominación): en archivos separados de 2 columnas o en un solo Excel de 4 columnas.",
+                     text_color=GRIS, wraplength=1050, justify="left").pack(anchor="w", pady=(2, 4))
+        cols = ctk.CTkFrame(tab, fg_color="transparent"); cols.pack(fill="both", expand=True)
+        cols.grid_columnconfigure((0, 1), weight=1, uniform="fo"); cols.grid_rowconfigure(1, weight=1)
+        self._tv_cat = {}
+        for j, (tabla, titulo, singular) in enumerate((("catalogo_fuente", "Fuentes de financiamiento", "fuente"), ("catalogo_organismo", "Organismos financiadores", "organismo"))):
+            ctk.CTkLabel(cols, text=titulo, font=ctk.CTkFont(weight="bold"), text_color=AZUL).grid(row=0, column=j, sticky="w", padx=6)
+            fr = ctk.CTkFrame(cols, fg_color="transparent"); fr.grid(row=1, column=j, sticky="nsew", padx=6)
+            bar = ctk.CTkFrame(fr, fg_color="transparent"); bar.pack(fill="x", pady=2)
+            for txt, cmd in (("Nuevo", lambda t=tabla, s=singular: self._cat_edit(t, s, True)), ("Editar", lambda t=tabla, s=singular: self._cat_edit(t, s, False)),
+                             ("Eliminar", lambda t=tabla: self._cat_del(t)), ("Importar Excel…", lambda t=tabla, s=singular: self._cat_import(t, s))):
+                ctk.CTkButton(bar, text=txt, width=95, command=cmd).pack(side="left", padx=2)
+            tv = ttk.Treeview(fr, columns=("codigo", "denominacion"), show="headings", height=13)
+            tv.heading("codigo", text="Código"); tv.column("codigo", width=70, anchor="w")
+            tv.heading("denominacion", text="Denominación"); tv.column("denominacion", width=380, anchor="w")
+            tv.pack(fill="both", expand=True, pady=4)
+            self._tv_cat[tabla] = tv
+        ctk.CTkButton(tab, text="Importar fuentes y organismos desde un solo Excel (4 columnas)…", width=420, command=self._cat_import4).pack(anchor="w", pady=6)
+
+    def _load_catalogos_cfg(self):
+        for tabla, tv in self._tv_cat.items():
+            tv.delete(*tv.get_children())
+            for r in self.db.list_catalogo(tabla).itertuples():
+                tv.insert("", "end", values=(r.codigo, r.denominacion))
+
+    def _cat_edit(self, tabla, singular, nuevo):
+        tv = self._tv_cat[tabla]
+        cod, den = "", ""
+        if not nuevo:
+            sel = tv.selection()
+            if not sel:
+                messagebox.showinfo("Catálogo", f"Seleccione una {singular} de la lista."); return
+            cod, den = tv.item(sel[0], "values")
+        dlg = ProgramaDialog(self, cod, den, titulo=singular.capitalize(), etiqueta=f"Código de {singular} *"); self.wait_window(dlg)
+        if dlg.result:
+            try:
+                self.db.upsert_catalogo(tabla, *dlg.result); self._load_catalogos_cfg()
+            except Exception as e:  # noqa: BLE001
+                messagebox.showerror("Catálogo", str(e))
+
+    def _cat_del(self, tabla):
+        tv = self._tv_cat[tabla]
+        sel = tv.selection()
+        if sel and messagebox.askyesno("Eliminar", "¿Eliminar el registro seleccionado?"):
+            self.db.set_catalogo(tabla, str(tv.item(sel[0], "values")[0]), ""); self._load_catalogos_cfg()
+
+    def _cat_import(self, tabla, singular):
+        f = filedialog.askopenfilename(title=f"Excel de {singular}s (código y denominación)", filetypes=[("Excel", "*.xlsx *.xls")])
+        if not f:
+            return
+        try:
+            n, errs = self.db.import_catalogo_excel(tabla, f)
+            self._load_catalogos_cfg()
+            messagebox.showinfo("Importación", f"{n} registros importados o actualizados." + ("\n\nAvisos:\n" + "\n".join(errs[:8]) if errs else ""))
+        except Exception as e:  # noqa: BLE001
+            messagebox.showerror("Importación", str(e))
+
+    def _cat_import4(self):
+        f = filedialog.askopenfilename(title="Excel de fuentes y organismos (4 columnas)", filetypes=[("Excel", "*.xlsx *.xls")])
+        if not f:
+            return
+        try:
+            r = self.db.import_fuentes_organismos_excel(f)
+            self._load_catalogos_cfg()
+            messagebox.showinfo("Importación", f"Fuentes: {r['fuente'][0]} · Organismos: {r['organismo'][0]}" + ("\n\nAvisos:\n" + "\n".join((r['fuente'][1] + r['organismo'][1])[:8]) if (r['fuente'][1] or r['organismo'][1]) else ""))
+        except Exception as e:  # noqa: BLE001
+            messagebox.showerror("Importación", str(e))
+
     def _load_libretas(self):
         self.tv_lib.delete(*self.tv_lib.get_children())
         df = self.db.list_libretas(solo_activas=not bool(self.lib_all.get()))
         for r in df.itertuples():
             self.tv_lib.insert("", "end", values=(r.id, r.libreta, r.descripcion, r.nro_cuenta, r.banco, r.fuente, r.organismo, "Sí" if r.activa else "No"))
         self._load_programas()
+        self._load_catalogos_cfg()
 
     def _load_programas(self):
         self.tv_prg.delete(*self.tv_prg.get_children())
@@ -486,6 +558,8 @@ class App(_Base):
         self.chk_w = ctk.CTkCheckBox(tab, text="Informe Ejecutivo Word (.docx)"); self.chk_w.pack(anchor="w", pady=4); self.chk_w.select()
         self.chk_p = ctk.CTkCheckBox(tab, text="Informe Ejecutivo PDF (.pdf)"); self.chk_p.pack(anchor="w", pady=4); self.chk_p.select()
         self.chk_x = ctk.CTkCheckBox(tab, text="Cuadros anexos Excel con fórmulas (.xlsx) + auditoría contra el PDF de control"); self.chk_x.pack(anchor="w", pady=4); self.chk_x.select()
+        self.chk_full = ctk.CTkCheckBox(tab, text="Incluir TODAS las filas de las tablas detalladas en Word/PDF (puede generar cientos de páginas; por defecto se muestran las de mayor importe y el total va en el Excel)")
+        self.chk_full.pack(anchor="w", pady=4)
         ctk.CTkLabel(tab, text="Se redactan dinámicamente el resumen ejecutivo, los cuadros por categoría programática, fuente y grupo de gasto, el análisis SIP, los saldos por "
                                "ejecutar, la conciliación y los gráficos de alta resolución. Los datos institucionales y el logo provienen de la pestaña 1.",
                      text_color=GRIS, wraplength=1000, justify="left").pack(anchor="w", pady=6)
@@ -498,7 +572,7 @@ class App(_Base):
         out = Path(self.out_inf.get())
         self._status("Generando informes…"); self.update_idletasks()
         try:
-            files = self.sv.generar_informes(self.res, out, word=bool(self.chk_w.get()), pdf=bool(self.chk_p.get()), excel=bool(self.chk_x.get()))
+            files = self.sv.generar_informes(self.res, out, word=bool(self.chk_w.get()), pdf=bool(self.chk_p.get()), excel=bool(self.chk_x.get()), completo=bool(self.chk_full.get()))
         except Exception as e:  # noqa: BLE001
             messagebox.showerror("Informes", f"{e}\n\n{traceback.format_exc()[-800:]}"); return
         for f in files:
@@ -507,44 +581,17 @@ class App(_Base):
 
     # ---- 6. Catálogos e historial ----
     def _tab_catalogos(self, tab):
-        left = ctk.CTkFrame(tab, fg_color="transparent"); left.pack(side="left", fill="both", expand=True, padx=6)
-        ctk.CTkLabel(left, text="Nombres de Fuentes y Organismos (uno por línea: código = nombre)", font=ctk.CTkFont(weight="bold"), text_color=AZUL).pack(anchor="w")
-        f1 = ctk.CTkFrame(left, fg_color="transparent"); f1.pack(fill="both", expand=True)
-        self.t_fte = ctk.CTkTextbox(f1, width=280, height=200); self.t_org = ctk.CTkTextbox(f1, width=280, height=200)
-        for t, lab in ((self.t_fte, "Fuentes"), (self.t_org, "Organismos")):
-            c = ctk.CTkFrame(f1, fg_color="transparent"); c.pack(side="left", fill="both", expand=True, padx=4)
-            ctk.CTkLabel(c, text=lab).pack(anchor="w"); t.pack(in_=c, fill="both", expand=True)
-        ctk.CTkButton(left, text="Guardar catálogos", command=self._save_catalogos).pack(anchor="w", pady=6)
-        ctk.CTkLabel(left, text="Ejemplo:  41 = Transferencias TGN", text_color=GRIS).pack(anchor="w")
-        right = ctk.CTkFrame(tab, fg_color="transparent"); right.pack(side="left", fill="both", expand=True, padx=6)
-        ctk.CTkLabel(right, text="Historial de procesos", font=ctk.CTkFont(weight="bold"), text_color=AZUL).pack(anchor="w")
-        self.tv_h = ttk.Treeview(right, columns=("id", "corte", "gestion", "creado", "r9"), show="headings", height=9)
-        for c, t, w in (("id", "#", 40), ("corte", "Fecha corte", 90), ("gestion", "Gestión", 60), ("creado", "Procesado", 140), ("r9", "Archivo R9", 160)):
+        """Historial de procesos y respaldos (los catálogos de fuentes/organismos/programas/libretas están en «2 · Configuración»)."""
+        ctk.CTkLabel(tab, text="Historial de procesos", font=ctk.CTkFont(weight="bold"), text_color=AZUL).pack(anchor="w", padx=6)
+        self.tv_h = ttk.Treeview(tab, columns=("id", "corte", "gestion", "creado", "r9"), show="headings", height=12)
+        for c, t, w in (("id", "#", 50), ("corte", "Fecha corte", 110), ("gestion", "Gestión", 80), ("creado", "Procesado", 170), ("r9", "Archivo R9", 300)):
             self.tv_h.heading(c, text=t); self.tv_h.column(c, width=w)
-        self.tv_h.pack(fill="both", expand=True)
-        bt = ctk.CTkFrame(right, fg_color="transparent"); bt.pack(fill="x", pady=4)
+        self.tv_h.pack(fill="both", expand=True, padx=6, pady=4)
+        bt = ctk.CTkFrame(tab, fg_color="transparent"); bt.pack(fill="x", pady=4, padx=6)
         for t, cmd in (("Cargar", self._h_load), ("Eliminar", self._h_del), ("Respaldar BD ahora", self._backup), ("Restaurar respaldo…", self._restore)):
-            ctk.CTkButton(bt, text=t, width=130, command=cmd).pack(side="left", padx=3)
-
-    def _load_catalogos(self):
-        for t, tabla in ((self.t_fte, "catalogo_fuente"), (self.t_org, "catalogo_organismo")):
-            t.delete("1.0", "end")
-            t.insert("1.0", "\n".join(f"{k} = {v}" for k, v in sorted(self.db.get_catalogo(tabla).items())))
-
-    def _save_catalogos(self):
-        for t, tabla in ((self.t_fte, "catalogo_fuente"), (self.t_org, "catalogo_organismo")):
-            actual = set(self.db.get_catalogo(tabla))
-            nuevo = {}
-            for ln in t.get("1.0", "end").splitlines():
-                if "=" in ln:
-                    k, v = ln.split("=", 1)
-                    if k.strip() and v.strip():
-                        nuevo[k.strip()] = v.strip()
-            for k, v in nuevo.items():
-                self.db.set_catalogo(tabla, k, v)
-            for k in actual - set(nuevo):
-                self.db.set_catalogo(tabla, k, "")
-        self._status("Catálogos guardados (se aplican al generar informes).")
+            ctk.CTkButton(bt, text=t, width=160, command=cmd).pack(side="left", padx=3)
+        ctk.CTkLabel(tab, text="Cargar un proceso permite volver a exportar tablas e informes sin leer otra vez los archivos. Las denominaciones de programas, fuentes, organismos y libretas se aplican con los valores actuales de «2 · Configuración».",
+                     text_color=GRIS, wraplength=1050, justify="left").pack(anchor="w", padx=6)
 
     def _load_historial(self):
         self.tv_h.delete(*self.tv_h.get_children())
@@ -580,7 +627,7 @@ class App(_Base):
         if f and messagebox.askyesno("Restaurar", "Se reemplazará la base de datos actual por el respaldo. ¿Continuar?"):
             self.db.backup()
             self.db.restore(f); self.sv = Servicio(self.db)
-            self._load_entidad(); self._load_libretas(); self._load_catalogos(); self._load_historial()
+            self._load_entidad(); self._load_libretas(); self._load_historial()
 
     def _status(self, t):
         self.status.configure(text=t)

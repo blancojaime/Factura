@@ -4,6 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from docx import Document
+from docx.enum.section import WD_ORIENT, WD_SECTION
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
@@ -48,7 +49,7 @@ def generar_docx(path: str | Path, portada: dict, bloques: list) -> Path:
     sec = doc.sections[0]
     sec.page_width, sec.page_height = Cm(21.59), Cm(27.94)
     sec.left_margin = sec.right_margin = Cm(2.0); sec.top_margin = Cm(2.2); sec.bottom_margin = Cm(2.0)
-    avail = 21.59 - 4.0
+    avail = [21.59 - 4.0]            # ancho útil actual (cambia en las secciones apaisadas)
 
     # ---- encabezado / pie
     hp = sec.header.paragraphs[0]
@@ -103,11 +104,23 @@ def generar_docx(path: str | Path, portada: dict, bloques: list) -> Path:
         elif kind == "img":
             _, img, w_cm, cap = b
             p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            p.add_run().add_picture(str(img), width=Cm(min(w_cm, avail)))
+            p.add_run().add_picture(str(img), width=Cm(min(w_cm, avail[0])))
             c = doc.add_paragraph(); c.alignment = WD_ALIGN_PARAGRAPH.CENTER
             rr = c.add_run(cap); rr.italic = True; rr.font.size = Pt(8)
         elif kind == "table":
-            _tabla(doc, b[1], avail)
+            _tabla(doc, b[1], avail[0])
+        elif kind == "analisis":
+            _analisis(doc, b[1])
+        elif kind == "orient":
+            ns = doc.add_section(WD_SECTION.NEW_PAGE)
+            if b[1] == "landscape":
+                ns.orientation = WD_ORIENT.LANDSCAPE; ns.page_width, ns.page_height = Cm(27.94), Cm(21.59)
+                ns.left_margin = ns.right_margin = Cm(1.6); ns.top_margin = Cm(2.0); ns.bottom_margin = Cm(1.8)
+                avail[0] = 27.94 - 3.2
+            else:
+                ns.orientation = WD_ORIENT.PORTRAIT; ns.page_width, ns.page_height = Cm(21.59), Cm(27.94)
+                ns.left_margin = ns.right_margin = Cm(2.0); ns.top_margin = Cm(2.2); ns.bottom_margin = Cm(2.0)
+                avail[0] = 21.59 - 4.0
         elif kind == "firmas":
             doc.add_paragraph(); doc.add_paragraph()
             tb = doc.add_table(rows=2, cols=len(b[1])); tb.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -154,3 +167,24 @@ def _tabla(doc, spec: dict, avail_cm: float):
             elif i % 2 == 1:
                 _shade(c, "F2F5FA")
     doc.add_paragraph().paragraph_format.space_after = Pt(2)
+
+
+def _analisis(doc, a: dict):
+    """Recuadro sombreado: Interpretación · Conclusión · Recomendaciones."""
+    t = doc.add_table(rows=1, cols=1); t.style = "Table Grid"; t.alignment = WD_TABLE_ALIGNMENT.CENTER
+    c = t.cell(0, 0); _shade(c, "EEF6EA")
+    first = True
+    for titulo, clave in (("Interpretación de los datos", "interpretacion"), ("Conclusión", "conclusion")):
+        if not a.get(clave):
+            continue
+        p = c.paragraphs[0] if first else c.add_paragraph()
+        first = False
+        r = p.add_run(titulo + ". "); r.bold = True; r.font.size = Pt(9); r.font.color.rgb = RGBColor(0x16, 0x7A, 0x3E)
+        r2 = p.add_run(a[clave]); r2.font.size = Pt(9)
+        p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY; p.paragraph_format.space_after = Pt(3)
+    if a.get("recomendacion"):
+        p = c.add_paragraph(); r = p.add_run("Recomendaciones de estrategia de ejecución"); r.bold = True; r.font.size = Pt(9); r.font.color.rgb = RGBColor(0x16, 0x7A, 0x3E)
+        p.paragraph_format.space_after = Pt(1)
+        for it in a["recomendacion"]:
+            q = c.add_paragraph(style="List Bullet"); rr = q.add_run(it); rr.font.size = Pt(8.5); q.paragraph_format.space_after = Pt(1)
+    doc.add_paragraph().paragraph_format.space_after = Pt(4)

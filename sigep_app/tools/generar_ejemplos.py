@@ -19,14 +19,19 @@ ENT, DA = 9999, 1
 CUENTA, BANCO = "10000011486467", 1014
 LIBRETA = {("20", "210"): "09999012001", ("41", "113"): "09999014101", ("41", "119"): "09999014103"}
 CATS = {"000.0.001": "FUNCIONAMIENTO EJECUTIVO MUNICIPAL", "001.0.001": "FUNCIONAMIENTO CONCEJO MUNICIPAL", "099.0.001": "DEUDAS DE FUNCIONAMIENTO",
-        "100.0.001": "PROMOCIÓN Y FOMENTO A LA PRODUCCIÓN AGROPECUARIA", "200.0.001": "FUNCIONAMIENTO DE LA RED DE SALUD MUNICIPAL", "210.0.002": "PROGRAMA DE ALIMENTACIÓN COMPLEMENTARIA (DESAYUNO ESCOLAR)"}
+        "100.0.001": "PROMOCIÓN Y FOMENTO A LA PRODUCCIÓN AGROPECUARIA", "200.0.001": "FUNCIONAMIENTO DE LA RED DE SALUD MUNICIPAL", "210.0.002": "PROGRAMA DE ALIMENTACIÓN COMPLEMENTARIA (DESAYUNO ESCOLAR)",
+        # proyectos con código largo (SIGEP los trunca a 6 dígitos en el Reporte 9)
+        "100.12627058400000.000": "CONSTRUCCIÓN AULAS UNIDAD EDUCATIVA CAPACASI", "100.12627059200000.000": "MEJORAMIENTO CAMINO VECINAL TOLAPAMPA",
+        "100.12627060000000.000": "ADQUISICIÓN DE EQUIPAMIENTO AGRÍCOLA COMUNAL"}
 OBJ = {"1.1.1": "Haberes Básicos", "2.1.2": "Energía Eléctrica", "2.2.2.10": "Viáticos por Viajes al Interior del País", "3.9.5": "Útiles de Escritorio y Oficina",
        "3.1.1.3": "Alimentos para Personas", "4.2.2.30": "Construcciones y Mejoras de Bienes de Dominio Privado"}
 BUD = [  # cat, fte, org, obj, inicial, modificaciones
     ("000.0.001", "20", "210", "1.1.1", 400000, 20000), ("000.0.001", "20", "210", "2.1.2", 60000, 0), ("000.0.001", "20", "210", "2.2.2.10", 30000, 5000),
     ("001.0.001", "41", "113", "1.1.1", 150000, 0), ("001.0.001", "41", "113", "3.9.5", 20000, 0), ("099.0.001", "41", "113", "2.1.2", 0, 80000),
     ("100.0.001", "41", "119", "3.9.5", 50000, 10000), ("100.0.001", "41", "119", "4.2.2.30", 300000, 0),
-    ("200.0.001", "20", "210", "3.9.5", 40000, 0), ("200.0.001", "41", "113", "3.1.1.3", 90000, 0), ("210.0.002", "41", "113", "3.1.1.3", 250000, 0), ("210.0.002", "41", "119", "3.9.5", 30000, 0)]
+    ("200.0.001", "20", "210", "3.9.5", 40000, 0), ("200.0.001", "41", "113", "3.1.1.3", 90000, 0), ("210.0.002", "41", "113", "3.1.1.3", 250000, 0), ("210.0.002", "41", "119", "3.9.5", 30000, 0),
+    ("100.12627058400000.000", "41", "113", "4.2.2.30", 200000, 0), ("100.12627059200000.000", "41", "113", "4.2.2.30", 150000, 0),
+    ("100.12627060000000.000", "20", "210", "3.9.5", 30000, 0)]
 # expedientes: (cat, fte, org, obj, monto, modo)
 EXP = [("000.0.001", "20", "210", "1.1.1", 120000, "planilla"), ("000.0.001", "20", "210", "1.1.1", 118500, "planilla"), ("001.0.001", "41", "113", "1.1.1", 65000, "planilla"),
        ("000.0.001", "20", "210", "2.1.2", 12450.50, "trb"), ("000.0.001", "20", "210", "2.1.2", 9800, "trb"), ("000.0.001", "20", "210", "2.2.2.10", 3200, "trb"),
@@ -35,7 +40,11 @@ EXP = [("000.0.001", "20", "210", "1.1.1", 120000, "planilla"), ("000.0.001", "2
        ("210.0.002", "41", "113", "3.1.1.3", 82000, "trb"), ("210.0.002", "41", "119", "3.9.5", 9500.25, "trb"),
        ("100.0.001", "41", "119", "4.2.2.30", 150000, "pend"), ("200.0.001", "41", "113", "3.1.1.3", 33000, "pend"),
        ("000.0.001", "20", "210", "2.2.2.10", 4100, "cheque"), ("001.0.001", "41", "113", "3.9.5", 2800, "cheque"),
-       ("100.0.001", "41", "119", "3.9.5", 6600, "elab"), ("001.0.001", "41", "113", "3.9.5", 5000, "rev")]
+       ("100.0.001", "41", "119", "3.9.5", 6600, "elab"), ("001.0.001", "41", "113", "3.9.5", 5000, "rev"),
+       # proyectos: mismos Fte/Org/Partida entre A y B (se separan por montos); C se separa por fuente y partida
+       ("100.12627058400000.000", "41", "113", "4.2.2.30", 45000, "trb"), ("100.12627058400000.000", "41", "113", "4.2.2.30", 38000, "trb"),
+       ("100.12627059200000.000", "41", "113", "4.2.2.30", 27500, "trb"), ("100.12627059200000.000", "41", "113", "4.2.2.30", 60000, "pend"),
+       ("100.12627060000000.000", "20", "210", "3.9.5", 12000, "trb")]
 NOMBRES = ["PEREZ MAMANI JUAN CARLOS", "QUISPE FLORES MARIA ELENA", "MAMANI CONDORI PEDRO", "FLORES APAZA ROSA", "CHOQUE VARGAS LUIS ALBERTO", "APAZA TICONA SILVIA",
            "COLQUE LIMACHI DAVID", "VARGAS MEDINA ANA LUCIA", "LIMACHI CRUZ MARTIN", "TICONA YUJRA CARMEN", "CRUZ ALANOCA JORGE", "MEDINA PACO NORMA", "YUJRA RAMOS WILSON", "PACO COPA GLADYS",
            "RAMOS HUANCA OSCAR", "COPA LUQUE ESTHER", "EMPRESA FERRETERIA EL PROGRESO S.R.L.", "LIBRERIA Y PAPELERIA LA PAZ S.R.L."]
@@ -51,7 +60,7 @@ def construir():
     f0 = datetime(2026, 2, 2, 9, 30, 0)
     nro_pago = 51000000; corr = 15300000; sip_n = 30
     for i, (cat, fte, org, obj, m, modo) in enumerate(EXP, start=1):
-        f = f0 + timedelta(days=7 * i)
+        f = f0 + timedelta(days=5 * i)
         base = dict(prev=i, hr=str(1000 + i * 7), cat=cat)
         L = lambda p, c, d, g: [(fte, org, obj, (p, c, d, g))]            # noqa: E731
         docs.append(dict(base, tipo="Original", com=0, dev=0, pag=0, sec=0, sist="EGA", nropago=None, estado="APROBADO", fecha=f, lines=L(m, 0, 0, 0)))
@@ -143,7 +152,7 @@ def r9(docs, d):
             put({3: int(fte), 6: int(org), 8: BANCO if dc["sist"] == "PAG" else None, 12: CUENTA if dc["sist"] == "PAG" else None, 15: LIBRETA[(fte, org)] if dc["sist"] == "PAG" else None})
             put(TL)
             prog, proy, act = dc["cat"].split(".")
-            put({3: 1, 6: int(prog), 8: proy, 10: int(act), 12: obj[:7], 13: 0, 15: v[0], 18: v[1], 21: v[2], 24: v[3]})   # SIGEP trunca la partida a 7 caracteres
+            put({3: 1, 6: int(prog), 8: proy[:6], 10: int(act), 12: obj[:7], 13: 0, 15: v[0], 18: v[1], 21: v[2], 24: v[3]})   # SIGEP trunca la partida a 7 caracteres
             put({13: "Total:", 15: v[0], 18: v[1], 21: v[2], 24: v[3]})
             T = [a + b for a, b in zip(T, v)]
         put({13: "Total Documento:", 15: T[0], 18: T[1], 21: T[2], 24: T[3]})
@@ -270,6 +279,25 @@ def catalogos(d):
     wb.save(d / "Config_Programas_Ejemplo.xlsx")
 
 
+FUENTES = {"20": "Recursos Específicos", "41": "Transferencias del TGN"}
+ORGANISMOS = {"210": "Recursos Específicos de los Municipios", "113": "Coparticipación Tributaria", "119": "Otros Recursos del TGN"}
+
+
+def catalogos_fuentes(d):
+    """Excel de fuentes y organismos financiadores: 2 columnas por cada uno (Código y Denominación), en archivos separados y en uno solo de 4 columnas."""
+    for nombre, cab, datos in (("Config_Fuentes_Ejemplo.xlsx", ["Código Fuente", "Denominación"], FUENTES), ("Config_Organismos_Ejemplo.xlsx", ["Código Organismo", "Denominación"], ORGANISMOS)):
+        wb = openpyxl.Workbook(); ws = wb.active; ws.append(cab)
+        for k, v in datos.items():
+            ws.append([k, v])
+        wb.save(d / nombre)
+    wb = openpyxl.Workbook(); ws = wb.active
+    ws.append(["Código Fuente", "Denominación Fuente", "Código Organismo", "Denominación Organismo"])
+    f, o = list(FUENTES.items()), list(ORGANISMOS.items())
+    for i in range(max(len(f), len(o))):
+        ws.append([*(f[i] if i < len(f) else (None, None)), *(o[i] if i < len(o) else (None, None))])
+    wb.save(d / "Config_Fuentes_y_Organismos_Ejemplo.xlsx")
+
+
 def main(out="ejemplos"):
     d = Path(out); d.mkdir(parents=True, exist_ok=True)
     docs, r10 = construir()
@@ -278,6 +306,7 @@ def main(out="ejemplos"):
     tot = r10_pdf(r10, d)
     control_pdf(docs, G, d)
     catalogos(d)
+    catalogos_fuentes(d)
     print(f"Ejemplos generados en {d.resolve()}  ·  {len(docs)} documentos R9 · {len(r10)} pagos R10 · totales R9 {[round(x, 2) for x in G]} · R10 {tot}")
 
 
