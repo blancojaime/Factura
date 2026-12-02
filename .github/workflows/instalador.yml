@@ -190,6 +190,8 @@ jobs:
         if: env.MODO != 'prueba'
         shell: pwsh
         run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           New-Item -ItemType Directory -Force descargas | Out-Null
           Copy-Item sigep_app\installer\Output\JB_Reportes_SIGEP_Instalador.exe descargas\JB_Reportes_SIGEP_Instalador.exe -Force
           git add -f descargas\JB_Reportes_SIGEP_Instalador.exe
