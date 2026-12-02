@@ -94,7 +94,7 @@ jobs:
         run: |
           $sha = (Get-Content payload_sha.txt).Trim()
           $payloadDir = (Get-Content payload_dir.txt).Trim().Replace('\', '/')
-          $hashes = Get-Content payload_hashes.txt
+          $hashes = @(Get-Content payload_hashes.txt)
           $url = "https://github.com/${{ github.repository }}/raw/$sha/$payloadDir"
           $sb = New-Object System.Text.StringBuilder
           [void]$sb.AppendLine("const"); [void]$sb.AppendLine("  PayloadUrl = '$url';"); [void]$sb.AppendLine("  PartCount = $($hashes.Count);"); [void]$sb.AppendLine("")
