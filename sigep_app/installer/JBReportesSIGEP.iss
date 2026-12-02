@@ -86,16 +86,16 @@ begin
 end;
 
 function Extraer(Tmp, App: String; var Detalle: String): Boolean;
-var Rc: Integer; Log1: String;
+var Rc: Integer; Log1: String; Texto: AnsiString;
 begin
   Log1 := Tmp + '\tar.log';
   Result := Exec(ExpandConstant('{cmd}'), '/C ""' + ExpandConstant('{sys}') + '\tar.exe" -xf "' + Tmp + '\payload.zip" -C "' + App + '" > "' + Log1 + '" 2>&1"',
                  Tmp, SW_HIDE, ewWaitUntilTerminated, Rc) and (Rc = 0);
   if not Result then
   begin
-    Detalle := '';
-    LoadStringFromFile(Log1, Detalle);
-    Detalle := 'codigo ' + IntToStr(Rc) + ' ' + Copy(Detalle, 1, 300);
+    Texto := '';
+    LoadStringFromFile(Log1, Texto);
+    Detalle := 'codigo ' + IntToStr(Rc) + ' ' + Copy(String(Texto), 1, 300);
   end;
 end;
 

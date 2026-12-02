@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       modo:
-        description: "real = programa completo · prueba = paquete mínimo para probar la mecánica del instalador"
+        description: "real = compila programa + instalador · prueba = paquete mínimo · solo-instalador = reutiliza el paquete ya publicado y recompila/verifica el instalador"
         default: "real"
         type: choice
-        options: [real, prueba]
+        options: [real, prueba, solo-instalador]
 
 permissions:
   contents: write
@@ -63,6 +63,7 @@ jobs:
           Copy-Item C:\Windows\System32\whoami.exe dist\JBReportesSIGEP\JBReportesSIGEP.exe
 
       - name: Empaquetar y dividir en partes (SHA-256)
+        if: env.MODO != 'solo-instalador'
         shell: pwsh
         run: |
           $payloadDir = "descargas\payload" + $(if ($env:MODO -eq 'prueba') { '-prueba' } else { '' })
@@ -86,7 +87,17 @@ jobs:
           Set-Content payload_dir.txt $payloadDir
           $hashes | Set-Content payload_hashes.txt
 
+      - name: Reutilizar el paquete ya publicado (solo-instalador)
+        if: env.MODO == 'solo-instalador'
+        shell: pwsh
+        run: |
+          "descargas\payload" | Set-Content payload_dir.txt
+          Get-ChildItem descargas\payload | Sort-Object Name | ForEach-Object { (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower() } | Set-Content payload_hashes.txt
+          (git rev-parse HEAD) | Set-Content payload_sha.txt
+          Get-ChildItem descargas\payload | ForEach-Object { "{0}  {1:N1} MB" -f $_.Name, ($_.Length / 1MB) }
+
       - name: Publicar las partes en el repositorio
+        if: env.MODO != 'solo-instalador'
         shell: pwsh
         run: |
           git config user.name "github-actions[bot]"
@@ -132,7 +143,7 @@ jobs:
           if (!$lnk) { throw "sin acceso directo en el menú Inicio" }
 
       - name: "VERIFICACIÓN: programa instalado (autodiagnóstico y ejemplos)"
-        if: env.MODO == 'real'
+        if: env.MODO != 'prueba'
         shell: pwsh
         run: |
           function Ejecutar($exe, $argumentos) {
@@ -151,7 +162,7 @@ jobs:
           "Ejemplos procesados OK"
 
       - name: "VERIFICACIÓN: reinstalar con la aplicación abierta"
-        if: env.MODO == 'real'
+        if: env.MODO != 'prueba'
         shell: pwsh
         run: |
           $app = Start-Process C:\JBTest\JBReportesSIGEP.exe -PassThru
@@ -176,7 +187,7 @@ jobs:
           "Desinstalación limpia OK"
 
       - name: Publicar el instalador en el repositorio
-        if: env.MODO == 'real'
+        if: env.MODO != 'prueba'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force descargas | Out-Null
