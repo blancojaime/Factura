@@ -64,7 +64,7 @@ Type: filesandordirs; Name: "{app}"
 function OnDownloadProgress(const Url, FileName: String; const Progress, ProgressMax: Int64): Boolean;
 begin
   if ProgressMax > 0 then
-    WizardForm.StatusLabel.Caption := Format('Descargando componentes: %d de %d MB', [Progress div 1048576, ProgressMax div 1048576]);
+    WizardForm.StatusLabel.Caption := 'Descargando componentes: ' + IntToStr(Progress div 1048576) + ' de ' + IntToStr(ProgressMax div 1048576) + ' MB';
   Result := True;
 end;
 
@@ -76,21 +76,26 @@ begin
   Tmp := ExpandConstant('{tmp}');
   App := ExpandConstant('{app}');
   Lista := '';
+  Log('JB: descargando ' + IntToStr(PartCount) + ' parte(s) desde ' + PayloadUrl);
   for I := 1 to PartCount do
   begin
-    WizardForm.StatusLabel.Caption := Format('Descargando componentes (parte %d de %d)...', [I, PartCount]);
+    WizardForm.StatusLabel.Caption := 'Descargando componentes (parte ' + IntToStr(I) + ' de ' + IntToStr(PartCount) + ')...';
+    Log('JB: descargando ' + PartName(I));
     DownloadTemporaryFile(PayloadUrl + '/' + PartName(I), PartName(I), PartSha(I), @OnDownloadProgress);
     if Lista <> '' then Lista := Lista + '+';
     Lista := Lista + '"' + Tmp + '\' + PartName(I) + '"';
   end;
+  Log('JB: uniendo partes');
   WizardForm.StatusLabel.Caption := 'Preparando archivos...';
   if (not Exec(ExpandConstant('{cmd}'), '/C copy /b ' + Lista + ' "' + Tmp + '\payload.zip"', Tmp, SW_HIDE, ewWaitUntilTerminated, Rc)) or (Rc <> 0) then
-    RaiseException('No se pudieron unir los archivos descargados.');
+    RaiseException('No se pudieron unir los archivos descargados (codigo ' + IntToStr(Rc) + ').');
   ForceDirectories(App);
+  Log('JB: extrayendo en ' + App);
   WizardForm.StatusLabel.Caption := 'Instalando archivos...';
   if (not Exec(ExpandConstant('{sys}\tar.exe'), '-xf "' + Tmp + '\payload.zip" -C "' + App + '"', Tmp, SW_HIDE, ewWaitUntilTerminated, Rc)) or (Rc <> 0) then
-    RaiseException('No se pudieron extraer los archivos (tar.exe).');
+    RaiseException('No se pudieron extraer los archivos (tar.exe, codigo ' + IntToStr(Rc) + ').');
   DeleteFile(Tmp + '\payload.zip');
+  Log('JB: componentes instalados');
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
