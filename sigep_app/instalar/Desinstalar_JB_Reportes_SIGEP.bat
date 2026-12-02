@@ -3,7 +3,7 @@ setlocal EnableExtensions
 if not "%JB_UT%"=="1" (
   copy /y "%~f0" "%TEMP%\jb_desinstalar.bat" >nul
   set "JB_UT=1"
-  call "%TEMP%\jb_desinstalar.bat"
+  start "Desinstalar JB Reportes SIGEP" cmd /c "%TEMP%\jb_desinstalar.bat"
   exit /b 0
 )
 title Desinstalar JB Reportes SIGEP

@@ -42,6 +42,7 @@ jobs:
       - name: Verificar desinstalación
         shell: pwsh
         run: |
+          for($i=0;$i -lt 40 -and (Test-Path "$env:LOCALAPPDATA\JBReportesSIGEP");$i++){Start-Sleep 2}
           if(Test-Path "$env:LOCALAPPDATA\JBReportesSIGEP"){throw "quedó la carpeta"}
           if(Test-Path ([Environment]::GetFolderPath('Desktop')+'\JB Reportes SIGEP.lnk')){throw "quedó el acceso directo"}
           if(Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\JBReportesSIGEP'){throw "quedó el registro"}
@@ -61,5 +62,6 @@ jobs:
           $env:JB_SILENT="1"; cmd /c "sigep_app\instalar\Instalar_JB_Reportes_SIGEP.bat"
           if($LASTEXITCODE){throw "reinstalación falló"}
           cmd /c "$b\app\instalar\Desinstalar_JB_Reportes_SIGEP.bat"
+          for($i=0;$i -lt 40 -and (Test-Path $b);$i++){Start-Sleep 2}
           if(Test-Path $b){throw "quedó la carpeta (B)"}
           Write-Host "TODO OK"
