@@ -1,0 +1,480 @@
+"""Ventana principal de SIGEP Consolida (CustomTkinter)."""
+from __future__ import annotations
+
+import queue
+import threading
+import traceback
+from datetime import datetime
+from pathlib import Path
+from tkinter import filedialog, messagebox, ttk
+
+import customtkinter as ctk
+import pandas as pd
+
+from app import config
+from app.database.db import Database
+from app.service import Resultado, Servicio, detectar_tipo
+from app.ui.dialogs import ColumnValidationDialog, LibretaDialog
+from app.ui.widgets import (AZUL, GRIS, HAS_DND, ROJO, VERDE, Console, DropZone, StatCard, TkinterDnD, abrir_carpeta, parse_dnd_paths)
+from app.utils.numfmt import fmt_bo, fmt_pct
+
+_Base = ctk.CTk
+if HAS_DND:
+    class _Base(ctk.CTk, TkinterDnD.DnDWrapper):          # type: ignore[no-redef]
+        def __init__(self, *a, **k):
+            super().__init__(*a, **k)
+            self.TkdndVersion = TkinterDnD._require(self)
+
+
+ZONAS = [("R1", "Reporte 1 · Ejecución Presupuestaria de Gastos", (".xlsx", ".xls", ".xlsm"), True),
+         ("R7", "Reporte 7 · Estructura / Catálogo Programático", (".xlsx", ".xls", ".xlsm"), True),
+         ("R9", "Reporte 9 · Ejecución Prev-Com-Dev-Pag (C-31)", (".xlsx", ".xls", ".xlsm"), True),
+         ("R10", "Reporte 10 · Pago a Beneficiarios (PDF Tesorería)", (".pdf",), True),
+         ("CTRL", "PDF de control · Devengado por Cat. Programática", (".pdf",), False)]
+
+
+class App(_Base):
+    def __init__(self, db: Database | None = None):
+        super().__init__()
+        ctk.set_appearance_mode("light")
+        ctk.set_default_color_theme("blue")
+        self.title(f"{config.APP_NAME} · v{config.APP_VERSION}")
+        self.geometry("1180x800"); self.minsize(1000, 700)
+        self.db = db or Database()
+        self.db.auto_backup()
+        self.sv = Servicio(self.db)
+        self.res: Resultado | None = None
+        self.overrides: dict = {}
+        self.q: queue.Queue = queue.Queue()
+        self.busy = False
+        self._build()
+        self.after(120, self._poll)
+        self._load_entidad(); self._load_libretas(); self._load_catalogos(); self._load_historial()
+
+    # ------------------------------------------------------------------ construcción
+    def _build(self):
+        head = ctk.CTkFrame(self, fg_color=AZUL, corner_radius=0, height=54)
+        head.pack(fill="x")
+        ctk.CTkLabel(head, text=f"  {config.APP_NAME}", font=ctk.CTkFont(size=20, weight="bold"), text_color="white").pack(side="left", padx=10, pady=10)
+        ctk.CTkLabel(head, text="Consolidación de reportes SIGEP · Presupuesto y Tesorería (offline)", text_color="#C7D2FE").pack(side="left")
+        self.tabs = ctk.CTkTabview(self)
+        self.tabs.pack(fill="both", expand=True, padx=10, pady=8)
+        for t in ("1 · Institución", "2 · Libretas y Cuentas", "3 · Carga y Procesamiento", "4 · Tablas Planas", "5 · Informes", "6 · Catálogos e Historial"):
+            self.tabs.add(t)
+        self._tab_entidad(self.tabs.tab("1 · Institución"))
+        self._tab_libretas(self.tabs.tab("2 · Libretas y Cuentas"))
+        self._tab_carga(self.tabs.tab("3 · Carga y Procesamiento"))
+        self._tab_planas(self.tabs.tab("4 · Tablas Planas"))
+        self._tab_informes(self.tabs.tab("5 · Informes"))
+        self._tab_catalogos(self.tabs.tab("6 · Catálogos e Historial"))
+        self.status = ctk.CTkLabel(self, text="Listo.", anchor="w", text_color=GRIS)
+        self.status.pack(fill="x", padx=14, pady=(0, 6))
+        if HAS_DND:                                     # soltar varios archivos en cualquier parte -> clasificación automática
+            try:
+                self.drop_target_register("DND_Files"); self.dnd_bind("<<Drop>>", self._drop_root)
+            except Exception:  # noqa: BLE001
+                pass
+
+    # ---- 1. Institución ----
+    def _tab_entidad(self, tab):
+        self.ent_e: dict[str, ctk.CTkEntry] = {}
+        campos = [("nombre", "Nombre de la Entidad Pública"), ("codigo_sigep", "Código institucional SIGEP"), ("gestion", "Gestión fiscal"),
+                  ("mae", "Máxima Autoridad Ejecutiva (MAE)"), ("cargo_mae", "Cargo de la MAE"), ("resp_presupuesto", "Responsable de Presupuestos"),
+                  ("resp_tesoreria", "Responsable de Tesorería"), ("ciudad", "Ciudad (para la carátula)")]
+        for i, (k, lab) in enumerate(campos):
+            ctk.CTkLabel(tab, text=lab, anchor="w", width=250).grid(row=i, column=0, padx=14, pady=7, sticky="w")
+            e = ctk.CTkEntry(tab, width=520); e.grid(row=i, column=1, pady=7, sticky="w")
+            self.ent_e[k] = e
+        r = len(campos)
+        ctk.CTkLabel(tab, text="Logo institucional", anchor="w", width=250).grid(row=r, column=0, padx=14, pady=7, sticky="w")
+        self.logo_lbl = ctk.CTkLabel(tab, text="(sin logo)", text_color=GRIS, anchor="w")
+        self.logo_lbl.grid(row=r, column=1, sticky="w")
+        bt = ctk.CTkFrame(tab, fg_color="transparent"); bt.grid(row=r + 1, column=1, sticky="w", pady=4)
+        ctk.CTkButton(bt, text="Elegir logo…", width=120, command=self._pick_logo).pack(side="left")
+        ctk.CTkButton(bt, text="Quitar", width=70, fg_color="#9CA3AF", hover_color="#6B7280", command=lambda: self._set_logo(None)).pack(side="left", padx=6)
+        ctk.CTkButton(tab, text="Guardar datos de la entidad", width=220, command=self._save_entidad).grid(row=r + 2, column=1, sticky="w", pady=16)
+        self.logo_path = None
+
+    def _load_entidad(self):
+        d = self.db.get_entidad()
+        for k, e in self.ent_e.items():
+            e.delete(0, "end"); e.insert(0, str(d.get(k) or ""))
+        self._set_logo(d.get("logo_path"))
+
+    def _pick_logo(self):
+        f = filedialog.askopenfilename(title="Logo", filetypes=[("Imágenes", "*.png *.jpg *.jpeg")])
+        if f:
+            self._set_logo(f)
+
+    def _set_logo(self, p):
+        self.logo_path = p
+        self.logo_lbl.configure(text=p or "(sin logo)")
+
+    def _save_entidad(self):
+        vals = {k: e.get().strip() for k, e in self.ent_e.items()}
+        try:
+            vals["gestion"] = int(vals["gestion"])
+        except ValueError:
+            messagebox.showerror("Gestión", "La gestión fiscal debe ser un año (ej. 2026)."); return
+        logo = self.logo_path
+        if logo and Path(logo).exists():                 # copia el logo a la carpeta de datos para que no dependa de la ruta original
+            dst = config.data_dir() / ("logo" + Path(logo).suffix.lower())
+            if Path(logo).resolve() != dst.resolve():
+                dst.write_bytes(Path(logo).read_bytes())
+            logo = str(dst)
+        self.db.save_entidad(**vals, logo_path=logo)
+        self._set_logo(logo)
+        self._status("Datos de la entidad guardados.")
+
+    # ---- 2. Libretas ----
+    def _tab_libretas(self, tab):
+        bar = ctk.CTkFrame(tab, fg_color="transparent"); bar.pack(fill="x", pady=4)
+        for txt, cmd in (("Nueva", self._lib_new), ("Editar", self._lib_edit), ("Dar de baja", self._lib_del), ("Importar desde Excel…", self._lib_import)):
+            ctk.CTkButton(bar, text=txt, width=130, command=cmd).pack(side="left", padx=4)
+        self.lib_all = ctk.CTkCheckBox(bar, text="Ver también las dadas de baja", command=self._load_libretas)
+        self.lib_all.pack(side="left", padx=14)
+        cols = ("id", "nro_cuenta", "libreta", "banco", "fuente", "organismo", "descripcion", "activa")
+        self.tv_lib = ttk.Treeview(tab, columns=cols, show="headings", height=16)
+        for c, w in zip(cols, (40, 150, 120, 70, 60, 80, 420, 60)):
+            self.tv_lib.heading(c, text=c.replace("_", " ").title()); self.tv_lib.column(c, width=w, anchor="w")
+        self.tv_lib.pack(fill="both", expand=True, pady=6)
+        ctk.CTkLabel(tab, text="Las libretas que aparecen en el Reporte 9 se dan de alta automáticamente al procesar; complete aquí su descripción.",
+                     text_color=GRIS).pack(anchor="w")
+
+    def _load_libretas(self):
+        self.tv_lib.delete(*self.tv_lib.get_children())
+        df = self.db.list_libretas(solo_activas=not bool(self.lib_all.get()))
+        for r in df.itertuples():
+            self.tv_lib.insert("", "end", values=(r.id, r.nro_cuenta, r.libreta, r.banco, r.fuente, r.organismo, r.descripcion, "Sí" if r.activa else "No"))
+
+    def _lib_sel(self):
+        s = self.tv_lib.selection()
+        if not s:
+            messagebox.showinfo("Libretas", "Seleccione una libreta de la lista."); return None
+        v = self.tv_lib.item(s[0], "values")
+        return dict(id=int(v[0]), nro_cuenta=v[1], libreta=v[2], banco=v[3], fuente=v[4], organismo=v[5], descripcion=v[6], activa=1 if v[7] == "Sí" else 0)
+
+    def _lib_new(self):
+        dlg = LibretaDialog(self); self.wait_window(dlg)
+        if dlg.result:
+            try:
+                self.db.upsert_libreta(**dlg.result); self._load_libretas()
+            except Exception as e:  # noqa: BLE001
+                messagebox.showerror("Libreta", str(e))
+
+    def _lib_edit(self):
+        d = self._lib_sel()
+        if not d:
+            return
+        dlg = LibretaDialog(self, d); self.wait_window(dlg)
+        if dlg.result:
+            try:
+                self.db.upsert_libreta(**dlg.result, id=d["id"]); self._load_libretas()
+            except Exception as e:  # noqa: BLE001
+                messagebox.showerror("Libreta", str(e))
+
+    def _lib_del(self):
+        d = self._lib_sel()
+        if d and messagebox.askyesno("Baja", f"¿Dar de baja la libreta {d['libreta']}? (queda registrada como inactiva)"):
+            self.db.delete_libreta(d["id"]); self._load_libretas()
+
+    def _lib_import(self):
+        f = filedialog.askopenfilename(title="Excel de libretas", filetypes=[("Excel", "*.xlsx *.xls")])
+        if not f:
+            return
+        try:
+            n, errs = self.db.import_libretas_excel(f)
+            self._load_libretas()
+            messagebox.showinfo("Importación", f"{n} libretas importadas." + (f"\n\nAvisos:\n" + "\n".join(errs[:8]) if errs else ""))
+        except Exception as e:  # noqa: BLE001
+            messagebox.showerror("Importación", str(e))
+
+    # ---- 3. Carga y procesamiento ----
+    def _tab_carga(self, tab):
+        top = ctk.CTkFrame(tab, fg_color="transparent"); top.pack(fill="x")
+        ctk.CTkLabel(top, text="Fecha de corte (dd/mm/aaaa):").pack(side="left", padx=(4, 6))
+        self.e_corte = ctk.CTkEntry(top, width=110); self.e_corte.pack(side="left"); self.e_corte.insert(0, datetime.today().strftime("%d/%m/%Y"))
+        ctk.CTkLabel(top, text="Gestión:").pack(side="left", padx=(16, 6))
+        self.e_gest = ctk.CTkEntry(top, width=70); self.e_gest.pack(side="left"); self.e_gest.insert(0, str(self.db.get_entidad().get("gestion") or datetime.today().year))
+        self.chk_corte = ctk.CTkCheckBox(top, text="Excluir movimientos posteriores al corte (R9/R10)"); self.chk_corte.pack(side="left", padx=18); self.chk_corte.select()
+        ctk.CTkLabel(tab, text="Tip: suelte todos los archivos juntos sobre la ventana y se clasificarán solos." if HAS_DND else "Arrastrar y soltar no disponible: use «Examinar…».",
+                     text_color=GRIS, anchor="w").pack(fill="x", padx=6, pady=(4, 0))
+        grid = ctk.CTkFrame(tab, fg_color="transparent"); grid.pack(fill="x", pady=6)
+        grid.grid_columnconfigure((0, 1), weight=1, uniform="z")
+        self.zones: dict[str, DropZone] = {}
+        for i, (code, tit, exts, req) in enumerate(ZONAS):
+            z = DropZone(grid, code, tit, exts, self._zones_changed, req)
+            z.grid(row=i // 2, column=i % 2, padx=5, pady=4, sticky="ew")
+            self.zones[code] = z
+        act = ctk.CTkFrame(tab, fg_color="transparent"); act.pack(fill="x", pady=4)
+        self.btn_val = ctk.CTkButton(act, text="1 · Validar columnas", width=170, command=self._validar, state="disabled"); self.btn_val.pack(side="left", padx=4)
+        self.btn_run = ctk.CTkButton(act, text="2 · Procesar y consolidar", width=200, fg_color=VERDE, hover_color="#1B5E20", command=self._procesar, state="disabled"); self.btn_run.pack(side="left", padx=4)
+        self.pb = ctk.CTkProgressBar(act, width=320); self.pb.pack(side="left", padx=14); self.pb.set(0)
+        self.lbl_pb = ctk.CTkLabel(act, text="", text_color=GRIS); self.lbl_pb.pack(side="left")
+        cards = ctk.CTkFrame(tab, fg_color="transparent"); cards.pack(fill="x", pady=4)
+        self.cards = {k: StatCard(cards, t) for k, t in (("leidos", "Registros leídos"), ("basura", "Filas basura eliminadas"), ("renom", "Columnas renombradas"),
+                                                         ("conc", "Conciliación R9–R10"), ("pend", "C-31 pendientes de pago"), ("sin", "R10 sin cruce"))}
+        for i, c in enumerate(self.cards.values()):
+            c.grid(row=0, column=i, padx=4, sticky="ew"); cards.grid_columnconfigure(i, weight=1, uniform="c")
+        self.console = Console(tab, height=220)
+        self.console.pack(fill="both", expand=True, pady=4)
+
+    def _zones_changed(self):
+        ok = all(self.zones[c].path for c in ("R1", "R9", "R10"))
+        st = "normal" if ok and not self.busy else "disabled"
+        self.btn_val.configure(state=st); self.btn_run.configure(state=st)
+        self.overrides = {}
+
+    def _drop_root(self, event):
+        files = parse_dnd_paths(self, event.data)
+        for f in files:
+            t = detectar_tipo(f)
+            if t and t in self.zones:
+                self.zones[t].set(f); self.console.write(f"Clasificado como {t}: {Path(f).name}")
+            else:
+                self.console.write(f"⚠ No se pudo clasificar «{Path(f).name}». Suéltelo en la zona correspondiente.")
+        return event.action
+
+    def _archivos(self) -> dict:
+        return {c: z.path for c, z in self.zones.items() if z.path}
+
+    def _parse_corte(self):
+        try:
+            return pd.to_datetime(self.e_corte.get().strip(), format="%d/%m/%Y")
+        except ValueError:
+            messagebox.showerror("Fecha de corte", "Use el formato dd/mm/aaaa (ej. 24/11/2026)."); return None
+
+    def _validar(self) -> bool:
+        """Devuelve True si el usuario confirmó (o no hacía falta confirmar)."""
+        try:
+            self._status("Analizando cabeceras…"); self.update_idletasks()
+            reviews = self.sv.revisar_columnas(self._archivos(), self.overrides)
+        except Exception as e:  # noqa: BLE001
+            messagebox.showerror("Validación de columnas", f"No se pudo analizar los archivos:\n{e}"); return False
+        need = [r for r in reviews if r.requires_attention or r.mapping.missing_required]
+        resumen = []
+        for r in reviews:
+            for h, lab in r.mapping.renamed():
+                resumen.append(f"R{r.seccion[1:]}: «{h}» → {lab}")
+        if need:
+            dlg = ColumnValidationDialog(self, reviews)
+            self.wait_window(dlg)
+            if dlg.result is None:
+                self._status("Validación cancelada."); return False
+            self.overrides = dlg.result
+            self.sv.confirmar_columnas(reviews)
+            self.console.write("Columnas confirmadas por el usuario y guardadas como alias:")
+            for s in resumen:
+                self.console.write("   • " + s)
+        else:
+            self.console.write("✔ Validación de columnas: todas las cabeceras se reconocieron sin cambios.")
+        self.cards["renom"].set(str(len(resumen)), "#B45309" if resumen else VERDE)
+        return True
+
+    def _procesar(self):
+        corte = self._parse_corte()
+        if corte is None or self.busy:
+            return
+        if not self._validar():
+            return
+        try:
+            gestion = int(self.e_gest.get())
+        except ValueError:
+            messagebox.showerror("Gestión", "Gestión inválida."); return
+        self.busy = True
+        self.btn_run.configure(state="disabled"); self.btn_val.configure(state="disabled")
+        self.console.clear(); self.pb.set(0)
+        arch, ov, ac = self._archivos(), self.overrides, bool(self.chk_corte.get())
+
+        def work():
+            try:
+                res = self.sv.procesar(arch, corte, gestion, ov, progress=lambda f, m: self.q.put(("p", f, m)), log=lambda s: self.q.put(("l", s)), aplicar_corte=ac)
+                self.q.put(("done", res))
+            except Exception as e:  # noqa: BLE001
+                self.q.put(("err", f"{e}\n\n{traceback.format_exc()}"))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _poll(self):
+        try:
+            while True:
+                m = self.q.get_nowait()
+                if m[0] == "p":
+                    self.pb.set(m[1]); self.lbl_pb.configure(text=m[2])
+                elif m[0] == "l":
+                    self.console.write(m[1])
+                elif m[0] == "done":
+                    self._finish(m[1])
+                elif m[0] == "err":
+                    self.busy = False; self._zones_changed()
+                    self.console.write("✖ ERROR: " + m[1].splitlines()[0])
+                    messagebox.showerror("Error al procesar", m[1][:1500])
+        except queue.Empty:
+            pass
+        self.after(120, self._poll)
+
+    def _finish(self, res: Resultado):
+        self.busy = False; self.res = res; self._zones_changed()
+        s = res.stats
+        leidos = sum(s.get(k, {}).get("filas_leidas", 0) for k in ("R1", "R7", "R9")) + s.get("R10", {}).get("registros", 0)
+        basura = sum(sum(s.get(k, {}).get("descartadas", {}).values()) for k in ("R1", "R7")) + s.get("R9", {}).get("filas_basura_eliminadas", 0)
+        c = res.cruce.stats
+        self.cards["leidos"].set(fmt_bo(leidos, 0)); self.cards["basura"].set(fmt_bo(basura, 0))
+        ren = sum(len(s.get(k, {}).get("columnas_renombradas", [])) for k in ("R1", "R7"))
+        self.cards["renom"].set(str(ren), "#B45309" if ren else VERDE)
+        pc = c["pct_conciliacion_cantidad"]
+        self.cards["conc"].set(fmt_pct(pc), VERDE if pc >= 95 else "#B45309")
+        self.cards["pend"].set(f"{c['devengados_pendientes']} · Bs {fmt_bo(c['monto_devengado_pendiente'], 0)}", "#B45309" if c["devengados_pendientes"] else VERDE)
+        self.cards["sin"].set(f"{c['r10_sin_cruce']} (SIP {c['r10_sin_cruce_sip']})", "#B45309" if c["r10_sin_cruce_otros"] else AZUL)
+        self.console.write(f"\n✔ Proceso completado en {s['segundos']} s. Ya puede exportar las tablas planas (pestaña 4) y generar los informes (pestaña 5).")
+        self._load_historial(); self._load_libretas()
+        self._status(f"Proceso #{res.proceso_id} listo · fecha de corte {res.fecha_corte:%d/%m/%Y}")
+        self.lbl_pb.configure(text="Listo")
+
+    # ---- 4. Tablas planas ----
+    def _tab_planas(self, tab):
+        self.out_planas = ctk.StringVar(value=str(config.OUTPUT_DIR()))
+        self._carpeta_row(tab, "Carpeta de salida:", self.out_planas)
+        ctk.CTkLabel(tab, text="Tablas planas .xlsx: sin celdas combinadas, encabezados en la fila 1, filtros activos, códigos como texto, fechas como fecha e importes numéricos.",
+                     text_color=GRIS, wraplength=1000, justify="left").pack(anchor="w", pady=6)
+        for i, txt in enumerate(("1 · Tabla Plana Consolidada de Ejecución Presupuestaria (Reporte 1 + 7)", "2 · Tabla Plana Integral Presupuesto–Tesorería (Reporte 9 + 10 + Libretas)",
+                                 "3 · Tabla Plana del Reporte 10 (PDF convertido y normalizado)")):
+            ctk.CTkButton(tab, text=txt, anchor="w", width=620, command=lambda i=i: self._exportar_planas(i)).pack(anchor="w", pady=4)
+        ctk.CTkButton(tab, text="Exportar las 3 tablas planas", fg_color=VERDE, hover_color="#1B5E20", width=620, command=lambda: self._exportar_planas(None)).pack(anchor="w", pady=10)
+        self.lst_planas = Console(tab, height=200); self.lst_planas.pack(fill="both", expand=True, pady=6)
+
+    def _carpeta_row(self, tab, label, var):
+        r = ctk.CTkFrame(tab, fg_color="transparent"); r.pack(fill="x", pady=4)
+        ctk.CTkLabel(r, text=label, width=130, anchor="w").pack(side="left")
+        ctk.CTkEntry(r, textvariable=var, width=600).pack(side="left", padx=4)
+        ctk.CTkButton(r, text="Cambiar…", width=90, command=lambda: var.set(filedialog.askdirectory() or var.get())).pack(side="left", padx=4)
+        ctk.CTkButton(r, text="Abrir carpeta", width=110, fg_color="#9CA3AF", hover_color="#6B7280",
+                      command=lambda: (Path(var.get()).mkdir(parents=True, exist_ok=True), abrir_carpeta(var.get()))).pack(side="left")
+
+    def _need_res(self) -> bool:
+        if self.res is None:
+            messagebox.showinfo("Sin datos", "Primero procese los reportes (pestaña 3) o cargue un proceso del historial (pestaña 6)."); return False
+        return True
+
+    def _exportar_planas(self, which):
+        if not self._need_res():
+            return
+        out = Path(self.out_planas.get())
+        self._status("Exportando tablas planas…"); self.update_idletasks()
+        try:
+            files = self.sv.exportar_tablas_planas(self.res, out)
+        except Exception as e:  # noqa: BLE001
+            messagebox.showerror("Exportación", str(e)); return
+        sel = files if which is None else [files[which]]
+        for f in sel:
+            self.lst_planas.write("✔ " + str(f))
+        self._status(f"{len(sel)} tabla(s) exportada(s) en {out}")
+
+    # ---- 5. Informes ----
+    def _tab_informes(self, tab):
+        self.out_inf = ctk.StringVar(value=str(config.OUTPUT_DIR()))
+        self._carpeta_row(tab, "Carpeta de salida:", self.out_inf)
+        self.chk_w = ctk.CTkCheckBox(tab, text="Informe Ejecutivo Word (.docx)"); self.chk_w.pack(anchor="w", pady=4); self.chk_w.select()
+        self.chk_p = ctk.CTkCheckBox(tab, text="Informe Ejecutivo PDF (.pdf)"); self.chk_p.pack(anchor="w", pady=4); self.chk_p.select()
+        self.chk_x = ctk.CTkCheckBox(tab, text="Cuadros anexos Excel con fórmulas (.xlsx) + auditoría contra el PDF de control"); self.chk_x.pack(anchor="w", pady=4); self.chk_x.select()
+        ctk.CTkLabel(tab, text="Se redactan dinámicamente el resumen ejecutivo, los cuadros por categoría programática, fuente y grupo de gasto, el análisis SIP, los saldos por "
+                               "ejecutar, la conciliación y los gráficos de alta resolución. Los datos institucionales y el logo provienen de la pestaña 1.",
+                     text_color=GRIS, wraplength=1000, justify="left").pack(anchor="w", pady=6)
+        ctk.CTkButton(tab, text="Generar informes a la fecha de corte", width=320, height=38, fg_color=VERDE, hover_color="#1B5E20", command=self._informes).pack(anchor="w", pady=8)
+        self.lst_inf = Console(tab, height=220); self.lst_inf.pack(fill="both", expand=True)
+
+    def _informes(self):
+        if not self._need_res():
+            return
+        out = Path(self.out_inf.get())
+        self._status("Generando informes…"); self.update_idletasks()
+        try:
+            files = self.sv.generar_informes(self.res, out, word=bool(self.chk_w.get()), pdf=bool(self.chk_p.get()), excel=bool(self.chk_x.get()))
+        except Exception as e:  # noqa: BLE001
+            messagebox.showerror("Informes", f"{e}\n\n{traceback.format_exc()[-800:]}"); return
+        for f in files:
+            self.lst_inf.write("✔ " + str(f))
+        self._status(f"{len(files)} archivo(s) generados en {out}")
+
+    # ---- 6. Catálogos e historial ----
+    def _tab_catalogos(self, tab):
+        left = ctk.CTkFrame(tab, fg_color="transparent"); left.pack(side="left", fill="both", expand=True, padx=6)
+        ctk.CTkLabel(left, text="Nombres de Fuentes y Organismos (uno por línea: código = nombre)", font=ctk.CTkFont(weight="bold"), text_color=AZUL).pack(anchor="w")
+        f1 = ctk.CTkFrame(left, fg_color="transparent"); f1.pack(fill="both", expand=True)
+        self.t_fte = ctk.CTkTextbox(f1, width=280, height=200); self.t_org = ctk.CTkTextbox(f1, width=280, height=200)
+        for t, lab in ((self.t_fte, "Fuentes"), (self.t_org, "Organismos")):
+            c = ctk.CTkFrame(f1, fg_color="transparent"); c.pack(side="left", fill="both", expand=True, padx=4)
+            ctk.CTkLabel(c, text=lab).pack(anchor="w"); t.pack(in_=c, fill="both", expand=True)
+        ctk.CTkButton(left, text="Guardar catálogos", command=self._save_catalogos).pack(anchor="w", pady=6)
+        ctk.CTkLabel(left, text="Ejemplo:  41 = Transferencias TGN", text_color=GRIS).pack(anchor="w")
+        right = ctk.CTkFrame(tab, fg_color="transparent"); right.pack(side="left", fill="both", expand=True, padx=6)
+        ctk.CTkLabel(right, text="Historial de procesos", font=ctk.CTkFont(weight="bold"), text_color=AZUL).pack(anchor="w")
+        self.tv_h = ttk.Treeview(right, columns=("id", "corte", "gestion", "creado", "r9"), show="headings", height=9)
+        for c, t, w in (("id", "#", 40), ("corte", "Fecha corte", 90), ("gestion", "Gestión", 60), ("creado", "Procesado", 140), ("r9", "Archivo R9", 160)):
+            self.tv_h.heading(c, text=t); self.tv_h.column(c, width=w)
+        self.tv_h.pack(fill="both", expand=True)
+        bt = ctk.CTkFrame(right, fg_color="transparent"); bt.pack(fill="x", pady=4)
+        for t, cmd in (("Cargar", self._h_load), ("Eliminar", self._h_del), ("Respaldar BD ahora", self._backup), ("Restaurar respaldo…", self._restore)):
+            ctk.CTkButton(bt, text=t, width=130, command=cmd).pack(side="left", padx=3)
+
+    def _load_catalogos(self):
+        for t, tabla in ((self.t_fte, "catalogo_fuente"), (self.t_org, "catalogo_organismo")):
+            t.delete("1.0", "end")
+            t.insert("1.0", "\n".join(f"{k} = {v}" for k, v in sorted(self.db.get_catalogo(tabla).items())))
+
+    def _save_catalogos(self):
+        for t, tabla in ((self.t_fte, "catalogo_fuente"), (self.t_org, "catalogo_organismo")):
+            actual = set(self.db.get_catalogo(tabla))
+            nuevo = {}
+            for ln in t.get("1.0", "end").splitlines():
+                if "=" in ln:
+                    k, v = ln.split("=", 1)
+                    if k.strip() and v.strip():
+                        nuevo[k.strip()] = v.strip()
+            for k, v in nuevo.items():
+                self.db.set_catalogo(tabla, k, v)
+            for k in actual - set(nuevo):
+                self.db.set_catalogo(tabla, k, "")
+        self._status("Catálogos guardados (se aplican al generar informes).")
+
+    def _load_historial(self):
+        self.tv_h.delete(*self.tv_h.get_children())
+        for r in self.db.list_procesos().itertuples():
+            self.tv_h.insert("", "end", values=(r.id, r.fecha_corte, r.gestion, r.creado.replace("T", " "), r.r9_archivo))
+
+    def _h_sel(self):
+        s = self.tv_h.selection()
+        return int(self.tv_h.item(s[0], "values")[0]) if s else None
+
+    def _h_load(self):
+        pid = self._h_sel()
+        if pid is None:
+            return
+        try:
+            self._status("Cargando proceso…"); self.update_idletasks()
+            self.res = self.sv.cargar_proceso(pid)
+            self._status(f"Proceso #{pid} cargado: ya puede exportar tablas e informes.")
+        except Exception as e:  # noqa: BLE001
+            messagebox.showerror("Historial", str(e))
+
+    def _h_del(self):
+        pid = self._h_sel()
+        if pid and messagebox.askyesno("Eliminar", f"¿Eliminar el proceso #{pid} y sus datos?"):
+            self.db.delete_proceso(pid); self._load_historial()
+
+    def _backup(self):
+        p = self.db.backup()
+        messagebox.showinfo("Respaldo", f"Respaldo creado:\n{p}")
+
+    def _restore(self):
+        f = filedialog.askopenfilename(title="Respaldo", filetypes=[("Base de datos", "*.db")], initialdir=str(self.db.path.parent / "respaldos"))
+        if f and messagebox.askyesno("Restaurar", "Se reemplazará la base de datos actual por el respaldo. ¿Continuar?"):
+            self.db.backup()
+            self.db.restore(f); self.sv = Servicio(self.db)
+            self._load_entidad(); self._load_libretas(); self._load_catalogos(); self._load_historial()
+
+    def _status(self, t):
+        self.status.configure(text=t)
+
+
+def run():
+    App().mainloop()

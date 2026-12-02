@@ -1,0 +1,1 @@
+Coloque aqui recursos (iconos .ico para PyInstaller, logos de ejemplo).

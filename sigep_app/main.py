@@ -1,0 +1,76 @@
+"""SIGEP Consolida · punto de entrada.
+
+  python main.py                 -> abre la aplicación de escritorio
+  python main.py --cli ...       -> procesa sin interfaz (útil para pruebas/automatización)
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+
+
+def cli(argv):
+    ap = argparse.ArgumentParser(prog="sigep_consolida --cli")
+    ap.add_argument("--cli", action="store_true")
+    ap.add_argument("--r1", required=True); ap.add_argument("--r7"); ap.add_argument("--r9", required=True)
+    ap.add_argument("--r10", required=True); ap.add_argument("--ctrl")
+    ap.add_argument("--corte", required=True, help="Fecha de corte AAAA-MM-DD")
+    ap.add_argument("--salida", required=True); ap.add_argument("--db")
+    ap.add_argument("--entidad"); ap.add_argument("--sin-informes", action="store_true")
+    a = ap.parse_args(argv)
+    from app.database.db import Database
+    from app.service import Servicio
+    db = Database(a.db) if a.db else Database()
+    if a.entidad:
+        db.save_entidad(nombre=a.entidad)
+    sv = Servicio(db)
+    res = sv.procesar({"R1": a.r1, "R7": a.r7, "R9": a.r9, "R10": a.r10, "CTRL": a.ctrl}, a.corte,
+                      progress=lambda f, m: print(f"[{f * 100:5.1f}%] {m}"), log=print)
+    files = sv.exportar_tablas_planas(res, a.salida)
+    if not a.sin_informes:
+        files += sv.generar_informes(res, a.salida)
+    print("\nArchivos generados:")
+    for f in files:
+        print("  ", f)
+
+
+def selftest(gui: bool = False):
+    """Autodiagnóstico: verifica que la BD, los motores y los generadores (Excel/Word/PDF/gráficos) funcionan con datos sintéticos.
+    Útil después de compilar el .exe:  SigepConsolida.exe --selftest"""
+    import tempfile
+    from pathlib import Path
+
+    import pandas as pd
+    from app.database.db import Database
+    from app.etl.merge import consolidar_ejecucion
+    from app.reports import charts, excel_out, indicadores, informe, pdf_report, word_report
+    tmp = Path(tempfile.mkdtemp(prefix="sigep_selftest_"))
+    db = Database(tmp / "t.db")
+    r1 = pd.DataFrame({"entidad": ["1"] * 3, "da": ["1"] * 3, "ue": ["1"] * 3, "cat_prg": ["000.0.001", "000.0.001", "001.0.001"], "fte": ["20", "41", "41"],
+                       "org": ["210", "113", "113"], "objeto": ["2.1.2", "3.9.5", "1.1.1"], "desc_objeto": ["Energía", "Útiles", "Haberes"],
+                       "pres_inicial": [100.0, 50, 10], "mod_aprobadas": [0.0, 0, 0], "pres_vigente": [100.0, 50, 10], "preventivo": [80.0, 40, 5], "compromiso": [70.0, 30, 5],
+                       "devengado": [60.0, 25, 5], "pagado": [50.0, 25, 5], "saldo_por_pagar": [10.0, 0, 0], "porcentaje": [60.0, 50, 50], "saldo_devengar": [40.0, 25, 5]})
+    r7 = pd.DataFrame({"cat_prg": ["000.0.001", "001.0.001"], "desc_cat_prg": ["FUNCIONAMIENTO", "CONCEJO"]})
+    ej = consolidar_ejecucion(r1, r7)
+    ind = indicadores.calcular(ej.df, None, "2026-03-31", 2026)
+    imgs = charts.generar_todos(ind, tmp / "g")
+    portada, bl = informe.construir(ind, db.get_entidad(), imgs)
+    outs = [word_report.generar_docx(tmp / "i.docx", portada, bl), pdf_report.generar_pdf(tmp / "i.pdf", portada, bl),
+            excel_out.write_flat(tmp / "p.xlsx", ej.df, excel_out.SPEC_EJECUCION), excel_out.write_anexos(tmp / "a.xlsx", ind, {"nombre": "Prueba"})]
+    assert all(o.stat().st_size > 1000 for o in outs)
+    if gui:
+        from app.ui.main_window import App
+        app = App(db)
+        app.update()
+        app.destroy()
+    print("SELFTEST OK ·", ", ".join(o.name for o in outs), "· GUI" if gui else "")
+
+
+if __name__ == "__main__":
+    if "--selftest" in sys.argv:
+        selftest("--gui" in sys.argv)
+    elif "--cli" in sys.argv:
+        cli(sys.argv[1:])
+    else:
+        from app.ui.main_window import run
+        run()
