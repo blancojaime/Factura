@@ -5,17 +5,15 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass, field
-from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
 import pandas as pd
 
-from app import config
 from app.database.db import Database
 from app.etl import excel_reader
 from app.etl import r9_parser, r10_pdf
-from app.etl.columns import REPORT_FIELDS, MappingResult
+from app.etl.columns import MappingResult
 from app.etl.control_pdf import compare_with_r9, parse_control_pdf
 from app.etl.merge import Cruce, Ejecucion, consolidar_ejecucion, construir_cruce, explicar_dif_r1_r9, reparar_r9
 from app.reports import charts, excel_out, informe, pdf_report, word_report

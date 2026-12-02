@@ -16,7 +16,8 @@ from app.database.db import Database
 from app.service import Resultado, Servicio, detectar_tipo
 from app import licencia
 from app.ui.dialogs import ColumnValidationDialog, LibretaDialog, LicenseDialog
-from app.ui.widgets import (AZUL, GRIS, HAS_DND, ROJO, VERDE, Console, DropZone, StatCard, TkinterDnD, abrir_carpeta, parse_dnd_paths)
+from app.ui.widgets import (AZUL, AZUL_CLARO, BORDE, DORADO, FONDO, GRIS, GRIS_BTN, HAS_DND, PANEL, VERDE, VERDE_HOVER, Console, DropZone, StatCard, TkinterDnD,
+                            abrir_carpeta, aplicar_tema, parse_dnd_paths)
 from app.utils.numfmt import fmt_bo, fmt_pct
 
 _Base = ctk.CTk
@@ -39,6 +40,8 @@ class App(_Base):
         super().__init__()
         ctk.set_appearance_mode("light")
         ctk.set_default_color_theme("blue")
+        aplicar_tema()
+        self.configure(fg_color=FONDO)
         self.title(f"{config.APP_NAME} · v{config.APP_VERSION}")
         self.geometry("1180x800"); self.minsize(1000, 700)
         self._icono()
@@ -87,13 +90,23 @@ class App(_Base):
 
     # ------------------------------------------------------------------ construcción
     def _build(self):
-        head = ctk.CTkFrame(self, fg_color=AZUL, corner_radius=0, height=54)
-        head.pack(fill="x")
-        ctk.CTkLabel(head, text=f"  {config.APP_NAME}", font=ctk.CTkFont(size=20, weight="bold"), text_color="white").pack(side="left", padx=10, pady=10)
-        ctk.CTkLabel(head, text="Consolidación de reportes SIGEP · Presupuesto y Tesorería (offline)", text_color="#C7D2FE").pack(side="left")
-        ctk.CTkButton(head, text="Licencia…", width=90, height=26, fg_color="#334E8A", hover_color="#2F5597", command=self._abrir_licencia).pack(side="right", padx=12)
-        self.lic_lbl = ctk.CTkLabel(head, text="", text_color="#FDE68A"); self.lic_lbl.pack(side="right")
-        self.tabs = ctk.CTkTabview(self)
+        head = ctk.CTkFrame(self, fg_color=AZUL, corner_radius=0, height=64)
+        head.pack(fill="x"); head.pack_propagate(False)
+        try:
+            from PIL import Image
+            ico = ctk.CTkImage(Image.open(config.resource_path("assets/jb_icon.png")), size=(44, 44))
+            ctk.CTkLabel(head, image=ico, text="").pack(side="left", padx=(14, 6), pady=8)
+        except Exception:  # noqa: BLE001
+            pass
+        tb = ctk.CTkFrame(head, fg_color="transparent"); tb.pack(side="left")
+        ctk.CTkLabel(tb, text=config.APP_NAME, font=ctk.CTkFont(size=20, weight="bold"), text_color="white").pack(anchor="w")
+        ctk.CTkLabel(tb, text="Consolidación de reportes SIGEP · Presupuesto y Tesorería · 100 % offline", text_color="#BFD3EA", font=ctk.CTkFont(size=11)).pack(anchor="w")
+        ctk.CTkButton(head, text="Licencia…", width=96, height=28, fg_color=AZUL_CLARO, hover_color="#3B6BA8", command=self._abrir_licencia).pack(side="right", padx=14)
+        self.lic_lbl = ctk.CTkLabel(head, text="", text_color="#FDE68A", font=ctk.CTkFont(size=12)); self.lic_lbl.pack(side="right")
+        ctk.CTkFrame(self, fg_color=VERDE, corner_radius=0, height=4).pack(fill="x")          # franja verde institucional
+        self.tabs = ctk.CTkTabview(self, fg_color=PANEL, border_width=1, border_color=BORDE, segmented_button_fg_color="#D3DDE9",
+                                   segmented_button_selected_color=VERDE, segmented_button_selected_hover_color=VERDE_HOVER,
+                                   segmented_button_unselected_color="#D3DDE9", segmented_button_unselected_hover_color="#BFCEDF", text_color="#1F2937")
         self.tabs.pack(fill="both", expand=True, padx=10, pady=8)
         for t in ("1 · Institución", "2 · Libretas y Cuentas", "3 · Carga y Procesamiento", "4 · Tablas Planas", "5 · Informes", "6 · Catálogos e Historial"):
             self.tabs.add(t)
@@ -103,8 +116,9 @@ class App(_Base):
         self._tab_planas(self.tabs.tab("4 · Tablas Planas"))
         self._tab_informes(self.tabs.tab("5 · Informes"))
         self._tab_catalogos(self.tabs.tab("6 · Catálogos e Historial"))
-        self.status = ctk.CTkLabel(self, text="Listo.", anchor="w", text_color=GRIS)
-        self.status.pack(fill="x", padx=14, pady=(0, 6))
+        self.status = ctk.CTkLabel(self, text="Listo.", anchor="w", text_color=AZUL, fg_color="#DCE6F1", corner_radius=0, height=26)
+        self.status.pack(fill="x", side="bottom")
+        self.tabs.pack_configure(pady=(8, 8))
         if HAS_DND:                                     # soltar varios archivos en cualquier parte -> clasificación automática
             try:
                 self.drop_target_register("DND_Files"); self.dnd_bind("<<Drop>>", self._drop_root)
@@ -127,7 +141,7 @@ class App(_Base):
         self.logo_lbl.grid(row=r, column=1, sticky="w")
         bt = ctk.CTkFrame(tab, fg_color="transparent"); bt.grid(row=r + 1, column=1, sticky="w", pady=4)
         ctk.CTkButton(bt, text="Elegir logo…", width=120, command=self._pick_logo).pack(side="left")
-        ctk.CTkButton(bt, text="Quitar", width=70, fg_color="#9CA3AF", hover_color="#6B7280", command=lambda: self._set_logo(None)).pack(side="left", padx=6)
+        ctk.CTkButton(bt, text="Quitar", width=70, fg_color=GRIS_BTN, hover_color=GRIS, command=lambda: self._set_logo(None)).pack(side="left", padx=6)
         ctk.CTkButton(tab, text="Guardar datos de la entidad", width=220, command=self._save_entidad).grid(row=r + 2, column=1, sticky="w", pady=16)
         self.logo_path = None
 
@@ -221,7 +235,7 @@ class App(_Base):
         try:
             n, errs = self.db.import_libretas_excel(f)
             self._load_libretas()
-            messagebox.showinfo("Importación", f"{n} libretas importadas." + (f"\n\nAvisos:\n" + "\n".join(errs[:8]) if errs else ""))
+            messagebox.showinfo("Importación", f"{n} libretas importadas." + ("\n\nAvisos:\n" + "\n".join(errs[:8]) if errs else ""))
         except Exception as e:  # noqa: BLE001
             messagebox.showerror("Importación", str(e))
 
@@ -244,11 +258,12 @@ class App(_Base):
             self.zones[code] = z
         act = ctk.CTkFrame(tab, fg_color="transparent"); act.pack(fill="x", pady=4)
         self.btn_val = ctk.CTkButton(act, text="1 · Validar columnas", width=170, command=self._validar, state="disabled"); self.btn_val.pack(side="left", padx=4)
-        self.btn_run = ctk.CTkButton(act, text="2 · Procesar y consolidar", width=200, fg_color=VERDE, hover_color="#1B5E20", command=self._procesar, state="disabled"); self.btn_run.pack(side="left", padx=4)
+        self.btn_run = ctk.CTkButton(act, text="2 · Procesar y consolidar", width=200, fg_color=VERDE, hover_color=VERDE_HOVER, command=self._procesar, state="disabled"); self.btn_run.pack(side="left", padx=4)
         self.pb = ctk.CTkProgressBar(act, width=320); self.pb.pack(side="left", padx=14); self.pb.set(0)
         self.lbl_pb = ctk.CTkLabel(act, text="", text_color=GRIS); self.lbl_pb.pack(side="left")
         cards = ctk.CTkFrame(tab, fg_color="transparent"); cards.pack(fill="x", pady=4)
-        self.cards = {k: StatCard(cards, t) for k, t in (("leidos", "Registros leídos"), ("basura", "Filas basura eliminadas"), ("renom", "Columnas renombradas"),
+        acc = {"leidos": AZUL_CLARO, "basura": GRIS_BTN, "renom": DORADO, "conc": VERDE, "pend": "#C05621", "sin": "#6B46C1"}
+        self.cards = {k: StatCard(cards, t, acc[k]) for k, t in (("leidos", "Registros leídos"), ("basura", "Filas basura eliminadas"), ("renom", "Columnas renombradas"),
                                                          ("conc", "Conciliación R9–R10"), ("pend", "C-31 pendientes de pago"), ("sin", "R10 sin cruce"))}
         for i, c in enumerate(self.cards.values()):
             c.grid(row=0, column=i, padx=4, sticky="ew"); cards.grid_columnconfigure(i, weight=1, uniform="c")
@@ -304,7 +319,7 @@ class App(_Base):
                 self.console.write("   • " + s)
         else:
             self.console.write("✔ Validación de columnas: todas las cabeceras se reconocieron sin cambios.")
-        self.cards["renom"].set(str(len(resumen)), "#B45309" if resumen else VERDE)
+        self.cards["renom"].set(str(len(resumen)), DORADO if resumen else VERDE)
         return True
 
     def _procesar(self):
@@ -356,11 +371,11 @@ class App(_Base):
         c = res.cruce.stats
         self.cards["leidos"].set(fmt_bo(leidos, 0)); self.cards["basura"].set(fmt_bo(basura, 0))
         ren = sum(len(s.get(k, {}).get("columnas_renombradas", [])) for k in ("R1", "R7"))
-        self.cards["renom"].set(str(ren), "#B45309" if ren else VERDE)
+        self.cards["renom"].set(str(ren), DORADO if ren else VERDE)
         pc = c["pct_conciliacion_cantidad"]
-        self.cards["conc"].set(fmt_pct(pc), VERDE if pc >= 95 else "#B45309")
-        self.cards["pend"].set(f"{c['devengados_pendientes']} · Bs {fmt_bo(c['monto_devengado_pendiente'], 0)}", "#B45309" if c["devengados_pendientes"] else VERDE)
-        self.cards["sin"].set(f"{c['r10_sin_cruce']} (SIP {c['r10_sin_cruce_sip']})", "#B45309" if c["r10_sin_cruce_otros"] else AZUL)
+        self.cards["conc"].set(fmt_pct(pc), VERDE if pc >= 95 else DORADO)
+        self.cards["pend"].set(f"{c['devengados_pendientes']} · Bs {fmt_bo(c['monto_devengado_pendiente'], 0)}", DORADO if c["devengados_pendientes"] else VERDE)
+        self.cards["sin"].set(f"{c['r10_sin_cruce']} (SIP {c['r10_sin_cruce_sip']})", DORADO if c["r10_sin_cruce_otros"] else AZUL)
         self.console.write(f"\n✔ Proceso completado en {s['segundos']} s. Ya puede exportar las tablas planas (pestaña 4) y generar los informes (pestaña 5).")
         self._load_historial(); self._load_libretas()
         self._status(f"Proceso #{res.proceso_id} listo · fecha de corte {res.fecha_corte:%d/%m/%Y}")
@@ -375,7 +390,7 @@ class App(_Base):
         for i, txt in enumerate(("1 · Tabla Plana Consolidada de Ejecución Presupuestaria (Reporte 1 + 7)", "2 · Tabla Plana Integral Presupuesto–Tesorería (Reporte 9 + 10 + Libretas)",
                                  "3 · Tabla Plana del Reporte 10 (PDF convertido y normalizado)")):
             ctk.CTkButton(tab, text=txt, anchor="w", width=620, command=lambda i=i: self._exportar_planas(i)).pack(anchor="w", pady=4)
-        ctk.CTkButton(tab, text="Exportar las 3 tablas planas", fg_color=VERDE, hover_color="#1B5E20", width=620, command=lambda: self._exportar_planas(None)).pack(anchor="w", pady=10)
+        ctk.CTkButton(tab, text="Exportar las 3 tablas planas", fg_color=VERDE, hover_color=VERDE_HOVER, width=620, command=lambda: self._exportar_planas(None)).pack(anchor="w", pady=10)
         self.lst_planas = Console(tab, height=200); self.lst_planas.pack(fill="both", expand=True, pady=6)
 
     def _carpeta_row(self, tab, label, var):
@@ -383,7 +398,7 @@ class App(_Base):
         ctk.CTkLabel(r, text=label, width=130, anchor="w").pack(side="left")
         ctk.CTkEntry(r, textvariable=var, width=600).pack(side="left", padx=4)
         ctk.CTkButton(r, text="Cambiar…", width=90, command=lambda: var.set(filedialog.askdirectory() or var.get())).pack(side="left", padx=4)
-        ctk.CTkButton(r, text="Abrir carpeta", width=110, fg_color="#9CA3AF", hover_color="#6B7280",
+        ctk.CTkButton(r, text="Abrir carpeta", width=110, fg_color=GRIS_BTN, hover_color=GRIS,
                       command=lambda: (Path(var.get()).mkdir(parents=True, exist_ok=True), abrir_carpeta(var.get()))).pack(side="left")
 
     def _need_res(self) -> bool:
@@ -415,7 +430,7 @@ class App(_Base):
         ctk.CTkLabel(tab, text="Se redactan dinámicamente el resumen ejecutivo, los cuadros por categoría programática, fuente y grupo de gasto, el análisis SIP, los saldos por "
                                "ejecutar, la conciliación y los gráficos de alta resolución. Los datos institucionales y el logo provienen de la pestaña 1.",
                      text_color=GRIS, wraplength=1000, justify="left").pack(anchor="w", pady=6)
-        ctk.CTkButton(tab, text="Generar informes a la fecha de corte", width=320, height=38, fg_color=VERDE, hover_color="#1B5E20", command=self._informes).pack(anchor="w", pady=8)
+        ctk.CTkButton(tab, text="Generar informes a la fecha de corte", width=320, height=38, fg_color=VERDE, hover_color=VERDE_HOVER, command=self._informes).pack(anchor="w", pady=8)
         self.lst_inf = Console(tab, height=220); self.lst_inf.pack(fill="both", expand=True)
 
     def _informes(self):

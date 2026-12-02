@@ -120,18 +120,21 @@ def assign_columns(line_chars: list[dict], bounds: list[tuple[float, float]]) ->
 def detect_layout(page):
     """Lee de la cabecera de UNA página las fronteras de columna, las etiquetas y el borde inferior de la cabecera.
     El ancho de las columnas varía de una página a otra, por eso se detecta página por página.
+    Para ir rápido se analiza solo la franja superior (la tabla de cabecera); si no aparece, se busca en toda la hoja.
     Devuelve (bounds, headers, header_bottom) o None si la página no trae tabla."""
-    try:
-        for t in page.find_tables():
+    def buscar(pg):
+        for t in pg.find_tables():
             ext = t.extract()
             hdr = ext[0] if ext else None
             if hdr and len(hdr) >= 15 and t.rows:
                 cells = [c for c in t.rows[0].cells if c]
                 if len(cells) == len(hdr):
                     return [(c[0], c[2]) for c in cells], [clean_text(h) for h in hdr], t.rows[0].bbox[3]
+        return None
+    try:
+        return buscar(page.crop((0, 100, page.width, min(page.height, 220)))) or buscar(page)
     except Exception:  # noqa: BLE001
-        pass
-    return None
+        return None
 
 
 def parse_r10_pdf(path: str | Path, learned=None, overrides=None, progress=None) -> R10Result:
@@ -207,6 +210,7 @@ def parse_r10_pdf(path: str | Path, learned=None, overrides=None, progress=None)
                     for k, v in texts.items():
                         sep = "" if k in CONCAT_FIELDS else " "
                         cur[k] = (cur.get(k, "") + sep + v).strip() if cur.get(k) else v
+            page.flush_cache()                                   # libera memoria de la página ya procesada
     df = _finalize(recs)
     st["totales_pdf"] = subtot
     res = R10Result(df, st, mapping)

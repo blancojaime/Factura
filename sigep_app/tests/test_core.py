@@ -6,7 +6,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import openpyxl
 import pandas as pd
-import pytest
 
 from app.database.db import Database
 from app.etl import excel_reader

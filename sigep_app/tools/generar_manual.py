@@ -1,11 +1,10 @@
 """Genera docs/Manual_JB_Reportes_SIGEP.docx (y, con LibreOffice, el PDF):  python tools/generar_manual.py"""
 import subprocess
-import sys
 from pathlib import Path
 
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
-from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
+from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor

@@ -4,7 +4,7 @@ from __future__ import annotations
 import customtkinter as ctk
 
 from app.etl.columns import EXACT, FUZZY, MANUAL, MISSING, suggest_mapping
-from app.ui.widgets import AZUL, GRIS, ROJO, VERDE
+from app.ui.widgets import AZUL, GRIS, GRIS_BTN, ROJO, VERDE, VERDE_HOVER
 
 NINGUNA = "— (no usar) —"
 ETIQ = {"R1": "Reporte 1 · Ejecución Presupuestaria", "R7": "Reporte 7 · Catálogo Programático", "R9_DOC": "Reporte 9 · Cabecera del documento (C-31)",
@@ -31,7 +31,7 @@ class ColumnValidationDialog(ctk.CTkToplevel):
         self.body.pack(fill="both", expand=True, padx=12, pady=8)
         bt = ctk.CTkFrame(self, fg_color="transparent"); bt.pack(fill="x", padx=12, pady=(0, 12))
         self.lbl = ctk.CTkLabel(bt, text="", text_color=ROJO); self.lbl.pack(side="left")
-        ctk.CTkButton(bt, text="Cancelar", fg_color="#9CA3AF", hover_color="#6B7280", width=100, command=self._cancel).pack(side="right", padx=6)
+        ctk.CTkButton(bt, text="Cancelar", fg_color=GRIS_BTN, hover_color=GRIS, width=100, command=self._cancel).pack(side="right", padx=6)
         ctk.CTkButton(bt, text="Confirmar y continuar", width=170, command=self._ok).pack(side="right")
         self._render()
 
@@ -51,7 +51,7 @@ class ColumnValidationDialog(ctk.CTkToplevel):
             ctk.CTkLabel(self.body, text=f"{ETIQ.get(rv.seccion, rv.seccion)}  ·  {rv.archivo}", font=ctk.CTkFont(weight="bold"), text_color=AZUL, anchor="w").pack(fill="x", pady=(10, 2))
             for it in items:
                 row = ctk.CTkFrame(self.body, fg_color="transparent"); row.pack(fill="x", pady=1)
-                col = {EXACT: VERDE, FUZZY: "#B45309", MANUAL: AZUL, MISSING: ROJO if it.required else GRIS}[it.status]
+                col = {EXACT: VERDE, FUZZY: "#B7791F", MANUAL: AZUL, MISSING: ROJO if it.required else GRIS}[it.status]
                 sym = {EXACT: "✔", FUZZY: "≈", MANUAL: "✎", MISSING: "✖" if it.required else "·"}[it.status]
                 ctk.CTkLabel(row, text=f"{sym} {it.label}" + (" *" if it.required else ""), width=260, anchor="w", text_color=col).pack(side="left")
                 cb = ctk.CTkComboBox(row, values=self._choices(rv), width=420, state="readonly")
@@ -114,7 +114,7 @@ class LibretaDialog(ctk.CTkToplevel):
         self.err = ctk.CTkLabel(self, text="", text_color=ROJO); self.err.grid(row=7, column=0, columnspan=2)
         bt = ctk.CTkFrame(self, fg_color="transparent"); bt.grid(row=8, column=0, columnspan=2, pady=10)
         ctk.CTkButton(bt, text="Guardar", command=self._ok).pack(side="left", padx=6)
-        ctk.CTkButton(bt, text="Cancelar", fg_color="#9CA3AF", hover_color="#6B7280", command=self.destroy).pack(side="left")
+        ctk.CTkButton(bt, text="Cancelar", fg_color=GRIS_BTN, hover_color=GRIS, command=self.destroy).pack(side="left")
 
     def _ok(self):
         r = {k: e.get().strip() for k, e in self.e.items()}
@@ -149,15 +149,15 @@ class LicenseDialog(ctk.CTkToplevel):
         ctk.CTkLabel(self, text="2) Pegue la llave recibida (JB1-…) o cargue el archivo .jbkey:", anchor="w").pack(fill="x", padx=18, pady=(14, 2))
         self.txt = ctk.CTkTextbox(self, height=130, font=ctk.CTkFont(family="Consolas", size=11)); self.txt.pack(fill="x", padx=18)
         row = ctk.CTkFrame(self, fg_color="transparent"); row.pack(fill="x", padx=18, pady=8)
-        ctk.CTkButton(row, text="Cargar archivo .jbkey…", width=170, fg_color="#9CA3AF", hover_color="#6B7280", command=self._archivo).pack(side="left")
-        ctk.CTkButton(row, text="Activar", width=120, fg_color=VERDE, hover_color="#1B5E20", command=self._activar).pack(side="right")
+        ctk.CTkButton(row, text="Cargar archivo .jbkey…", width=170, fg_color=GRIS_BTN, hover_color=GRIS, command=self._archivo).pack(side="left")
+        ctk.CTkButton(row, text="Activar", width=120, fg_color=VERDE, hover_color=VERDE_HOVER, command=self._activar).pack(side="right")
         self.msg = ctk.CTkLabel(self, text="", wraplength=590, justify="left"); self.msg.pack(anchor="w", padx=18)
         bt = ctk.CTkFrame(self, fg_color="transparent"); bt.pack(side="bottom", fill="x", padx=18, pady=14)
         if permitir_prueba and estado.modo == "prueba" and estado.ok:
             ctk.CTkButton(bt, text=f"Continuar en modo de prueba ({estado.dias_restantes} días)", command=self._continuar).pack(side="left")
         elif estado.ok:
             ctk.CTkButton(bt, text="Cerrar", command=self._continuar).pack(side="left")
-        ctk.CTkButton(bt, text="Salir", fg_color="#9CA3AF", hover_color="#6B7280", width=90, command=self._salir).pack(side="right")
+        ctk.CTkButton(bt, text="Salir", fg_color=GRIS_BTN, hover_color=GRIS, width=90, command=self._salir).pack(side="right")
         self.estado = estado
 
     def _copiar(self):

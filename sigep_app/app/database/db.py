@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import functools
 import json
-import re
 import shutil
 import sqlite3
 import threading
@@ -156,7 +155,7 @@ class Database:
             raise ValueError("El Excel debe tener al menos las columnas 'Cuenta' y 'Libreta'.")
         for i, r in df.iterrows():
             try:
-                g = lambda k: ("" if pd.isna(r.get(k)) else str(r.get(k)).strip())    # noqa: E731
+                g = lambda k, r=r: ("" if pd.isna(r.get(k)) else str(r.get(k)).strip())    # noqa: E731
                 self.upsert_libreta(g("nro_cuenta"), g("libreta"), g("banco"), g("fuente"), g("organismo"), g("descripcion"))
                 n += 1
             except Exception as e:  # noqa: BLE001

@@ -15,10 +15,40 @@ try:                                           # arrastrar y soltar (opcional: s
 except Exception:                              # noqa: BLE001
     DND_FILES, TkinterDnD, HAS_DND = None, None, False
 
-AZUL = "#1F3864"
-VERDE = "#2E7D32"
+# Paleta institucional: azul marino + verde del icono + acentos
+AZUL = "#14305A"
+AZUL_CLARO = "#2C5282"
+VERDE = "#167A3E"
+VERDE_HOVER = "#0E5F2E"
+DORADO = "#B7791F"
 ROJO = "#C62828"
-GRIS = "#6B7280"
+GRIS = "#5B6573"
+GRIS_BTN = "#8794A6"
+FONDO = "#EAF0F6"
+PANEL = "#FFFFFF"
+BORDE = "#B8C4D2"
+ACENTO = {"R1": "#2C5282", "R7": "#6B46C1", "R9": "#0F766E", "R10": "#C05621", "CTRL": "#5B6573"}
+
+
+def aplicar_tema():
+    """Colores por defecto de todos los controles (verde institucional) y estilo de las tablas ttk."""
+    import customtkinter as _ctk
+    from tkinter import ttk as _ttk
+    t = _ctk.ThemeManager.theme
+    t["CTkButton"].update(fg_color=[VERDE, VERDE], hover_color=[VERDE_HOVER, VERDE_HOVER], text_color=["#FFFFFF", "#FFFFFF"])
+    t["CTkProgressBar"].update(progress_color=[VERDE, VERDE], fg_color=["#CBD5E1", "#CBD5E1"])
+    t["CTkCheckBox"].update(fg_color=[VERDE, VERDE], hover_color=[VERDE_HOVER, VERDE_HOVER])
+    t["CTkComboBox"].update(button_color=[AZUL_CLARO, AZUL_CLARO], button_hover_color=[AZUL, AZUL])
+    t["CTkEntry"].update(border_color=[BORDE, BORDE])
+    st = _ttk.Style()
+    try:
+        st.theme_use("clam")
+    except Exception:  # noqa: BLE001
+        pass
+    st.configure("Treeview", background=PANEL, fieldbackground=PANEL, foreground="#1F2937", rowheight=24, bordercolor=BORDE, font=("Segoe UI", 9))
+    st.configure("Treeview.Heading", background=AZUL, foreground="white", relief="flat", font=("Segoe UI", 9, "bold"), padding=5)
+    st.map("Treeview", background=[("selected", VERDE)], foreground=[("selected", "white")])
+    st.map("Treeview.Heading", background=[("active", AZUL_CLARO)])
 
 
 def parse_dnd_paths(root, data: str) -> list[str]:
@@ -43,17 +73,22 @@ class DropZone(ctk.CTkFrame):
     """Zona para arrastrar y soltar (o examinar) un archivo de un tipo de reporte."""
 
     def __init__(self, master, code: str, titulo: str, exts: tuple[str, ...], on_change, required: bool = True):
-        super().__init__(master, corner_radius=10, border_width=2, border_color="#9CA3AF", fg_color="#F9FAFB")
+        super().__init__(master, corner_radius=10, border_width=2, border_color=BORDE, fg_color=PANEL)
         self.code, self.exts, self.on_change, self.path = code, exts, on_change, None
         self.grid_columnconfigure(0, weight=1)
-        self.lbl_t = ctk.CTkLabel(self, text=titulo + ("" if required else "  (opcional)"), font=ctk.CTkFont(weight="bold"), anchor="w", text_color=AZUL)
-        self.lbl_t.grid(row=0, column=0, columnspan=2, sticky="ew", padx=10, pady=(8, 0))
+        self.acento = ACENTO.get(code, AZUL)
+        cab = ctk.CTkFrame(self, fg_color="transparent")
+        cab.grid(row=0, column=0, columnspan=2, sticky="ew", padx=10, pady=(8, 0))
+        ctk.CTkLabel(cab, text=("R" + code[1:]) if code.startswith("R") else "PDF", width=40, height=20, corner_radius=6, fg_color=self.acento, text_color="white",
+                     font=ctk.CTkFont(size=11, weight="bold")).pack(side="left")
+        self.lbl_t = ctk.CTkLabel(cab, text="  " + titulo + ("" if required else "  (opcional)"), font=ctk.CTkFont(weight="bold"), anchor="w", text_color=self.acento)
+        self.lbl_t.pack(side="left")
         self.lbl_f = ctk.CTkLabel(self, text="Arrastre aquí el archivo (" + "/".join(exts) + ")", anchor="w", text_color=GRIS, wraplength=420, justify="left")
         self.lbl_f.grid(row=1, column=0, columnspan=2, sticky="ew", padx=10, pady=2)
         bt = ctk.CTkFrame(self, fg_color="transparent")
         bt.grid(row=2, column=0, sticky="w", padx=10, pady=(2, 8))
         ctk.CTkButton(bt, text="Examinar…", width=90, height=26, command=self.browse).pack(side="left")
-        ctk.CTkButton(bt, text="Quitar", width=60, height=26, fg_color="#9CA3AF", hover_color="#6B7280", command=lambda: self.set(None)).pack(side="left", padx=6)
+        ctk.CTkButton(bt, text="Quitar", width=60, height=26, fg_color=GRIS_BTN, hover_color=GRIS, command=lambda: self.set(None)).pack(side="left", padx=6)
         self.lbl_ok = ctk.CTkLabel(self, text="", width=24)
         self.lbl_ok.grid(row=2, column=1, sticky="e", padx=10)
         if HAS_DND:
@@ -88,13 +123,13 @@ class DropZone(ctk.CTkFrame):
         else:
             self.lbl_f.configure(text="Arrastre aquí el archivo (" + "/".join(self.exts) + ")", text_color=GRIS)
             self.lbl_ok.configure(text="")
-            self.configure(border_color="#9CA3AF")
+            self.configure(border_color=BORDE)
         self.on_change()
 
 
 class Console(ctk.CTkTextbox):
     def __init__(self, master, **kw):
-        super().__init__(master, font=ctk.CTkFont(family="Consolas", size=12), wrap="word", **kw)
+        super().__init__(master, font=ctk.CTkFont(family="Consolas", size=12), wrap="word", fg_color=PANEL, border_width=1, border_color=BORDE, **kw)
         self.configure(state="disabled")
 
     def write(self, text: str):
@@ -108,10 +143,12 @@ class Console(ctk.CTkTextbox):
 
 
 class StatCard(ctk.CTkFrame):
-    def __init__(self, master, titulo: str):
-        super().__init__(master, corner_radius=8, fg_color="#EEF2FF")
-        ctk.CTkLabel(self, text=titulo, text_color=GRIS, font=ctk.CTkFont(size=11)).pack(anchor="w", padx=10, pady=(6, 0))
-        self.val = ctk.CTkLabel(self, text="—", font=ctk.CTkFont(size=18, weight="bold"), text_color=AZUL)
+    def __init__(self, master, titulo: str, acento: str = AZUL_CLARO):
+        super().__init__(master, corner_radius=8, fg_color=PANEL, border_width=1, border_color=BORDE)
+        ctk.CTkFrame(self, width=5, height=40, corner_radius=3, fg_color=acento).pack(side="left", padx=(6, 0), pady=8)
+        box = ctk.CTkFrame(self, fg_color="transparent"); box.pack(side="left", fill="both", expand=True)
+        ctk.CTkLabel(box, text=titulo, text_color=GRIS, font=ctk.CTkFont(size=11)).pack(anchor="w", padx=10, pady=(6, 0))
+        self.val = ctk.CTkLabel(box, text="—", font=ctk.CTkFont(size=18, weight="bold"), text_color=AZUL)
         self.val.pack(anchor="w", padx=10, pady=(0, 6))
 
     def set(self, text: str, color: str = AZUL):

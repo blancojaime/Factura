@@ -1,0 +1,161 @@
+name: Instalador JB Reportes SIGEP (Windows)
+
+on:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "real = programa completo · prueba = paquete mínimo para probar la mecánica del instalador"
+        default: "real"
+        type: choice
+        options: [real, prueba]
+
+permissions:
+  contents: write
+
+jobs:
+  instalador:
+    runs-on: windows-latest
+    env:
+      BRANCH: ${{ github.ref_name }}
+      MODO: ${{ inputs.modo }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        if: env.MODO == 'real'
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: sigep_app/requirements-dev.txt
+
+      - name: Pruebas y compilación del programa (PyInstaller)
+        if: env.MODO == 'real'
+        working-directory: sigep_app
+        shell: pwsh
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m pytest -q
+          pyinstaller --noconfirm --clean JBReportesSIGEP.spec
+          & dist\JBReportesSIGEP\JBReportesSIGEP.exe --selftest
+          if ($LASTEXITCODE) { throw "selftest del ejecutable falló" }
+          Copy-Item -Recurse ejemplos dist\JBReportesSIGEP\ejemplos
+          New-Item -ItemType Directory dist\JBReportesSIGEP\manual | Out-Null
+          Copy-Item docs\Manual_JB_Reportes_SIGEP.pdf, docs\Manual_JB_Reportes_SIGEP.docx dist\JBReportesSIGEP\manual\
+
+      - name: Paquete mínimo (solo modo prueba)
+        if: env.MODO == 'prueba'
+        working-directory: sigep_app
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory dist\JBReportesSIGEP | Out-Null
+          Copy-Item -Recurse ejemplos dist\JBReportesSIGEP\ejemplos
+          New-Item -ItemType Directory dist\JBReportesSIGEP\manual | Out-Null
+          Copy-Item docs\Manual_JB_Reportes_SIGEP.pdf dist\JBReportesSIGEP\manual\
+          Copy-Item C:\Windows\System32\whoami.exe dist\JBReportesSIGEP\JBReportesSIGEP.exe
+
+      - name: Empaquetar y dividir en partes (SHA-256)
+        shell: pwsh
+        run: |
+          $payloadDir = "descargas\payload" + $(if ($env:MODO -eq 'prueba') { '-prueba' } else { '' })
+          if (Test-Path $payloadDir) { Remove-Item -Recurse -Force $payloadDir }
+          New-Item -ItemType Directory -Force $payloadDir | Out-Null
+          tar -a -cf payload.zip -C sigep_app\dist\JBReportesSIGEP .
+          if ($LASTEXITCODE) { throw "tar falló" }
+          $fs = [IO.File]::OpenRead("payload.zip"); $max = 45MB; $buf = New-Object byte[] (4MB); $i = 1
+          while ($fs.Position -lt $fs.Length) {
+            $out = [IO.File]::Create(("{0}\JBReportesSIGEP.zip.{1:D3}" -f $payloadDir, $i)); $w = 0
+            while ($w -lt $max -and $fs.Position -lt $fs.Length) {
+              $n = $fs.Read($buf, 0, [Math]::Min($buf.Length, $max - $w)); $out.Write($buf, 0, $n); $w += $n
+            }
+            $out.Close(); $i++
+          }
+          $fs.Close()
+          $parts = Get-ChildItem $payloadDir | Sort-Object Name
+          "Partes: $($parts.Count) · total {0:N1} MB" -f (($parts | Measure-Object Length -Sum).Sum / 1MB)
+          $parts | ForEach-Object { "{0}  {1:N1} MB" -f $_.Name, ($_.Length / 1MB) }
+          $hashes = $parts | ForEach-Object { (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower() }
+          Set-Content payload_dir.txt $payloadDir
+          $hashes | Set-Content payload_hashes.txt
+
+      - name: Publicar las partes en el repositorio
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          $payloadDir = (Get-Content payload_dir.txt)
+          git add -f $payloadDir
+          git commit -m "Paquete del instalador ($env:MODO) [skip ci]"
+          git push origin "HEAD:$env:BRANCH"
+          if ($LASTEXITCODE) { throw "push falló" }
+          (git rev-parse HEAD) | Set-Content payload_sha.txt
+
+      - name: Generar parts.inc y compilar el instalador (Inno Setup)
+        shell: pwsh
+        run: |
+          $sha = (Get-Content payload_sha.txt).Trim()
+          $payloadDir = (Get-Content payload_dir.txt).Trim().Replace('\', '/')
+          $hashes = Get-Content payload_hashes.txt
+          $url = "https://github.com/${{ github.repository }}/raw/$sha/$payloadDir"
+          $sb = New-Object System.Text.StringBuilder
+          [void]$sb.AppendLine("const"); [void]$sb.AppendLine("  PayloadUrl = '$url';"); [void]$sb.AppendLine("  PartCount = $($hashes.Count);"); [void]$sb.AppendLine("")
+          [void]$sb.AppendLine("function PartName(I: Integer): String;"); [void]$sb.AppendLine("begin"); [void]$sb.AppendLine("  Result := Format('JBReportesSIGEP.zip.%.3d', [I]);"); [void]$sb.AppendLine("end;"); [void]$sb.AppendLine("")
+          [void]$sb.AppendLine("function PartSha(I: Integer): String;"); [void]$sb.AppendLine("begin"); [void]$sb.AppendLine("  case I of")
+          for ($k = 0; $k -lt $hashes.Count; $k++) { [void]$sb.AppendLine("    $($k + 1): Result := '$($hashes[$k])';") }
+          [void]$sb.AppendLine("  else Result := '';"); [void]$sb.AppendLine("  end;"); [void]$sb.AppendLine("end;")
+          Set-Content sigep_app\installer\parts.inc $sb.ToString()
+          Get-Content sigep_app\installer\parts.inc | Select-Object -First 12
+          choco install innosetup -y --no-progress | Out-Null
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /Q sigep_app\installer\JBReportesSIGEP.iss
+          if ($LASTEXITCODE) { throw "ISCC falló" }
+          Get-ChildItem sigep_app\installer\Output
+
+      - name: "VERIFICACIÓN: instalar en silencio"
+        shell: pwsh
+        run: |
+          $exe = "sigep_app\installer\Output\JB_Reportes_SIGEP_Instalador.exe"
+          $p = Start-Process -FilePath $exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/DIR=C:\JBTest','/LOG=C:\inst.log' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content C:\inst.log -Tail 40; throw "instalación falló, código $($p.ExitCode)" }
+          foreach ($f in 'JBReportesSIGEP.exe','unins000.exe','ejemplos\1_Ejecucion_Presupuestaria.xlsx','manual\Manual_JB_Reportes_SIGEP.pdf') { if (!(Test-Path "C:\JBTest\$f")) { throw "falta $f" } }
+          $k = Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall' -ErrorAction SilentlyContinue | Get-ItemProperty | Where-Object { $_.DisplayName -eq 'JB Reportes SIGEP' }
+          if (!$k) { throw "no figura en Programas y características" }
+          "Registrado en Windows: $($k.DisplayName) $($k.DisplayVersion)"
+          $lnk = Get-ChildItem "$env:ProgramData\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter "JB Reportes SIGEP.lnk" -ErrorAction SilentlyContinue
+          if (!$lnk) { throw "sin acceso directo en el menú Inicio" }
+
+      - name: "VERIFICACIÓN: programa instalado (autodiagnóstico y ejemplos)"
+        if: env.MODO == 'real'
+        shell: pwsh
+        run: |
+          & C:\JBTest\JBReportesSIGEP.exe --selftest
+          if ($LASTEXITCODE) { throw "selftest instalado falló" }
+          $e = "C:\JBTest\ejemplos"
+          & C:\JBTest\JBReportesSIGEP.exe --cli --r1 "$e\1_Ejecucion_Presupuestaria.xlsx" --r7 "$e\7_Estructura_Programatica.xlsx" --r9 "$e\9_Ejecucion_Prev_Com_Dev_Pag.xlsx" --r10 "$e\10_Pago_Beneficiarios.pdf" --ctrl "$e\Devengado_por_CatProg.pdf" --corte 2026-06-30 --salida "$env:RUNNER_TEMP\salida"
+          if ($LASTEXITCODE) { throw "procesar ejemplos falló" }
+          if ((Get-ChildItem "$env:RUNNER_TEMP\salida" -File).Count -lt 8) { throw "faltan archivos de salida" }
+          "Ejemplos procesados OK"
+
+      - name: "VERIFICACIÓN: desinstalar"
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath C:\JBTest\unins000.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          for ($i = 0; $i -lt 30 -and (Test-Path C:\JBTest); $i++) { Start-Sleep 2 }
+          if (Test-Path C:\JBTest\JBReportesSIGEP.exe) { throw "quedó el programa" }
+          $k = Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall' -ErrorAction SilentlyContinue | Get-ItemProperty | Where-Object { $_.DisplayName -eq 'JB Reportes SIGEP' }
+          if ($k) { throw "quedó el registro" }
+          "Desinstalación limpia OK"
+
+      - name: Publicar el instalador en el repositorio
+        if: env.MODO == 'real'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force descargas | Out-Null
+          Copy-Item sigep_app\installer\Output\JB_Reportes_SIGEP_Instalador.exe descargas\JB_Reportes_SIGEP_Instalador.exe -Force
+          git add -f descargas\JB_Reportes_SIGEP_Instalador.exe
+          git commit -m "Instalador JB_Reportes_SIGEP_Instalador.exe verificado [skip ci]"
+          git pull --rebase origin $env:BRANCH
+          git push origin "HEAD:$env:BRANCH"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JB_Reportes_SIGEP_Instalador
+          path: sigep_app/installer/Output/JB_Reportes_SIGEP_Instalador.exe

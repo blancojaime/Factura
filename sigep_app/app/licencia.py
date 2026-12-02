@@ -12,11 +12,10 @@ import base64
 import hashlib
 import hmac
 import json
-import os
 import sys
 import uuid
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from pathlib import Path
 
 from app import config

@@ -1,9 +1,13 @@
-; Instalador de JB Reportes SIGEP  ·  compilar con Inno Setup 6:  iscc installer\JBReportesSIGEP.iss
-; Requiere haber generado antes dist\JBReportesSIGEP (pyinstaller --noconfirm --clean JBReportesSIGEP.spec)
+; =====================================================================================
+;  Instalador de JB Reportes SIGEP  (Inno Setup 6.1+)
+;  Es un instalador LIGERO: el programa ya compilado (PyInstaller) se descarga de GitHub en
+;  partes, se verifica con SHA-256, se une y se extrae en la carpeta de instalación.
+;  parts.inc lo genera el flujo de GitHub Actions (.github/workflows/instalador.yml).
+; =====================================================================================
 #define AppName "JB Reportes SIGEP"
 #define AppExe  "JBReportesSIGEP.exe"
 #ifndef AppVersion
-  #define AppVersion "1.1.0"
+  #define AppVersion "1.2.0"
 #endif
 
 [Setup]
@@ -11,14 +15,16 @@ AppId={{6B1F2D4E-7A3C-4C58-9E21-5167E0C0DE01}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher=JB Consultor Administrativo Financiero
+VersionInfoVersion={#AppVersion}
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 OutputDir=Output
-OutputBaseFilename=JBReportesSIGEP_Setup_{#AppVersion}
+OutputBaseFilename=JB_Reportes_SIGEP_Instalador
 SetupIconFile=..\assets\jb_icon.ico
 UninstallDisplayIcon={app}\{#AppExe}
-Compression=lzma2/max
+UninstallDisplayName={#AppName}
+Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 ArchitecturesAllowed=x64compatible
@@ -26,18 +32,17 @@ ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=admin
 PrivilegesRequiredOverridesAllowed=dialog
 CloseApplications=yes
+ExtraDiskSpaceRequired=600000000
+DisableWelcomePage=no
 
 [Languages]
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 
+[Messages]
+spanish.WelcomeLabel2=Este asistente instalará [name/ver] en su equipo.%n%nSe necesita conexión a internet durante la instalación (se descargan unos 150 MB). Después la aplicación funciona sin conexión.%n%nSe recomienda cerrar los demás programas antes de continuar.
+
 [Tasks]
 Name: "desktopicon"; Description: "Crear un acceso directo en el &Escritorio"; GroupDescription: "Accesos directos:"
-
-[Files]
-Source: "..\dist\JBReportesSIGEP\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "..\ejemplos\*"; DestDir: "{app}\ejemplos"; Flags: ignoreversion recursesubdirs
-Source: "..\docs\Manual_JB_Reportes_SIGEP.pdf"; DestDir: "{app}\manual"; Flags: ignoreversion
-Source: "..\docs\Manual_JB_Reportes_SIGEP.docx"; DestDir: "{app}\manual"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"; IconFilename: "{app}\{#AppExe}"
@@ -49,4 +54,47 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopico
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "Abrir {#AppName}"; Flags: nowait postinstall skipifsilent
 
+[UninstallDelete]
+Type: filesandordirs; Name: "{app}"
 ; Los datos del usuario (base de datos, respaldos, licencia) están en %APPDATA%\JBReportesSIGEP y se CONSERVAN al desinstalar.
+
+[Code]
+#include "parts.inc"
+
+function OnDownloadProgress(const Url, FileName: String; const Progress, ProgressMax: Int64): Boolean;
+begin
+  if ProgressMax > 0 then
+    WizardForm.StatusLabel.Caption := Format('Descargando componentes: %d de %d MB', [Progress div 1048576, ProgressMax div 1048576]);
+  Result := True;
+end;
+
+procedure InstalarComponentes;
+var
+  I, Rc: Integer;
+  Lista, Tmp, App: String;
+begin
+  Tmp := ExpandConstant('{tmp}');
+  App := ExpandConstant('{app}');
+  Lista := '';
+  for I := 1 to PartCount do
+  begin
+    WizardForm.StatusLabel.Caption := Format('Descargando componentes (parte %d de %d)...', [I, PartCount]);
+    DownloadTemporaryFile(PayloadUrl + '/' + PartName(I), PartName(I), PartSha(I), @OnDownloadProgress);
+    if Lista <> '' then Lista := Lista + '+';
+    Lista := Lista + '"' + Tmp + '\' + PartName(I) + '"';
+  end;
+  WizardForm.StatusLabel.Caption := 'Preparando archivos...';
+  if (not Exec(ExpandConstant('{cmd}'), '/C copy /b ' + Lista + ' "' + Tmp + '\payload.zip"', Tmp, SW_HIDE, ewWaitUntilTerminated, Rc)) or (Rc <> 0) then
+    RaiseException('No se pudieron unir los archivos descargados.');
+  ForceDirectories(App);
+  WizardForm.StatusLabel.Caption := 'Instalando archivos...';
+  if (not Exec(ExpandConstant('{sys}\tar.exe'), '-xf "' + Tmp + '\payload.zip" -C "' + App + '"', Tmp, SW_HIDE, ewWaitUntilTerminated, Rc)) or (Rc <> 0) then
+    RaiseException('No se pudieron extraer los archivos (tar.exe).');
+  DeleteFile(Tmp + '\payload.zip');
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssInstall then
+    InstalarComponentes;
+end;
