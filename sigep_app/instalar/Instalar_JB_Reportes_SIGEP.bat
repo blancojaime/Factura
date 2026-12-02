@@ -16,7 +16,7 @@ if not exist "%BASE%" mkdir "%BASE%"
 echo.
 echo [1/6] Cerrando JB Reportes SIGEP si esta abierto...
 powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Process | Where-Object { $_.Path -and $_.Path -like '%BASE%*' } | Stop-Process -Force -ErrorAction SilentlyContinue"
-timeout /t 2 /nobreak >nul
+ping -n 3 127.0.0.1 >nul
 
 echo [2/6] Buscando Python 3.12...
 set "PY="

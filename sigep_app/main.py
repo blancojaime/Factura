@@ -10,6 +10,11 @@ import sys
 
 
 def cli(argv):
+    for st in (sys.stdout, sys.stderr):                       # consolas Windows sin UTF-8: no fallar por tildes/flechas
+        try:
+            st.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:  # noqa: BLE001
+            pass
     ap = argparse.ArgumentParser(prog="JBReportesSIGEP --cli")
     ap.add_argument("--cli", action="store_true")
     ap.add_argument("--r1", required=True); ap.add_argument("--r7"); ap.add_argument("--r9", required=True)
