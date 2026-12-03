@@ -2,6 +2,9 @@ name: Emisor de licencias JB (Windows .exe)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [claude/laughing-hawking-alkk7l]
+    paths: ['.github/workflows/emisor.yml']
 
 jobs:
   emisor:
