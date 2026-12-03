@@ -23,6 +23,20 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 def b64e(b): return base64.urlsafe_b64encode(b).decode().rstrip("=")
 
 
+def comprobar_llave(privada: str) -> str | None:
+    """Devuelve None si la llave privada corresponde a la aplicación (su pública coincide con la incluida en el programa);
+    si no, un texto explicando el problema. Evita emitir licencias que luego la aplicación rechazaría."""
+    try:
+        k = Ed25519PrivateKey.from_private_bytes(base64.b64decode(Path(privada).read_text().strip()))
+    except Exception:  # noqa: BLE001
+        return "El archivo no es una llave privada válida de JB Reportes SIGEP."
+    from app import licencia
+    pub = base64.b64encode(k.public_key().public_bytes(ser.Encoding.Raw, ser.PublicFormat.Raw)).decode()
+    if pub != licencia.PUBLIC_KEY_B64:
+        return "Esta llave privada NO corresponde a la versión de la aplicación (las licencias emitidas serían rechazadas). Use la llave original JB_clave_privada."
+    return None
+
+
 def emitir_licencia(privada: str, cliente: str, maquina: str, vence: str | None = None, entidad: str | None = None, salida: str | None = None) -> tuple[str, Path]:
     """Firma una licencia y la guarda en un archivo .jbkey; además la anota en 'licencias_emitidas.csv' junto a la llave privada."""
     import csv

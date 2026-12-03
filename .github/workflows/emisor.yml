@@ -1,0 +1,37 @@
+name: Emisor de licencias JB (Windows .exe)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  emisor:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compilar EmisorLicenciasJB.exe
+        shell: pwsh
+        run: |
+          python -m pip install cryptography pyinstaller
+          pyinstaller --noconfirm --onefile --windowed --name EmisorLicenciasJB --icon sigep_app\assets\jb_icon.ico --paths sigep_app --paths sigep_app\tools --add-data "sigep_app\assets\jb_icon.ico;assets" sigep_app\tools\emisor_licencias_gui.py
+          Get-Item dist\EmisorLicenciasJB.exe | Select-Object Name, Length
+      - name: Autoprueba del programa
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath dist\EmisorLicenciasJB.exe -ArgumentList '--autoprueba' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "autoprueba falló ($($p.ExitCode))" }
+          "Autoprueba OK: emite y valida una licencia, rechaza llaves ajenas"
+      - name: Abrir la ventana (arranque)
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath dist\EmisorLicenciasJB.exe -PassThru
+          Start-Sleep 6
+          if ($p.HasExited) { throw "la ventana no se mantuvo abierta" }
+          Stop-Process -Id $p.Id -Force
+          "La ventana abre correctamente"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EmisorLicenciasJB
+          path: dist/EmisorLicenciasJB.exe
