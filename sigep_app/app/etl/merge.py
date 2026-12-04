@@ -77,6 +77,7 @@ class Cruce:
     cruce_r10: pd.DataFrame           # una fila por registro R10 con su resultado de cruce
     pendientes: pd.DataFrame          # devengados con saldo pendiente de pago
     stats: dict = field(default_factory=dict)
+    cheques: pd.DataFrame | None = None   # tabla plana del Reporte 8 (cheques) con su relación con el gasto
 
 
 def _digits(x) -> str:
@@ -85,7 +86,8 @@ def _digits(x) -> str:
 
 def construir_cruce(docs: pd.DataFrame, det: pd.DataFrame, r10: pd.DataFrame, libretas: pd.DataFrame | None = None,
                     r7: pd.DataFrame | None = None, r1: pd.DataFrame | None = None, tol: float = 0.01,
-                    programas: dict | None = None, fuentes: dict | None = None, organismos: dict | None = None) -> Cruce:
+                    programas: dict | None = None, fuentes: dict | None = None, organismos: dict | None = None,
+                    r8: pd.DataFrame | None = None) -> Cruce:
     docs = docs.copy()
     r10 = r10.reset_index(drop=True).copy()
     docs["nro_pago_n"] = docs["nro_pago"].map(norm_id)
@@ -114,7 +116,9 @@ def construir_cruce(docs: pd.DataFrame, det: pd.DataFrame, r10: pd.DataFrame, li
         rows.append(dict(r10_idx=i, doc_seq=seq, metodo=metodo, motivo=motivo))
     cz = pd.DataFrame(rows)
     cz = cz.merge(docs[["doc_seq", "total_autorizado"]].rename(columns={"total_autorizado": "_ta9"}), on="doc_seq", how="left")
-    cz["dif_monto"] = (cz["r10_idx"].map(r10["total_autorizado"]) - cz["_ta9"]).round(2)
+    # varios pagos del R10 pueden corresponder a un mismo documento (planilla: un pago por empleado): se compara la SUMA con el total del R9
+    suma10 = cz.assign(_t=cz["r10_idx"].map(r10["total_autorizado"])).groupby("doc_seq")["_t"].sum()
+    cz["dif_monto"] = (cz["doc_seq"].map(suma10) - cz["_ta9"]).round(2)
     cz = cz.drop(columns="_ta9")
     r10c = pd.concat([r10, cz.drop(columns="r10_idx")], axis=1)
 
@@ -132,7 +136,19 @@ def construir_cruce(docs: pd.DataFrame, det: pd.DataFrame, r10: pd.DataFrame, li
 
     # ---- 3) tabla integral (una fila por línea R9) + R10 ----
     base = det.merge(docs.drop(columns=["nro_pago_n"]), on=["doc_seq", "clave_c31"], how="left", suffixes=("", "_doc"))
-    tes = r10c[r10c["doc_seq"].notna()].drop_duplicates("doc_seq")
+    tes_all = r10c[r10c["doc_seq"].notna()]
+    tes = tes_all.drop_duplicates("doc_seq").copy()
+    multi = tes_all.groupby("doc_seq").size()
+    multi = multi[multi > 1]
+    if len(multi):                                           # pago colectivo (planilla): una fila por documento con los totales y «VARIOS»
+        sm = tes_all[tes_all["doc_seq"].isin(multi.index)].groupby("doc_seq").agg(
+            _ta=("total_autorizado", "sum"), _tl=("total_liquido", "sum"), _n=("beneficiario", "nunique"))
+        m = tes["doc_seq"].isin(multi.index)
+        tes.loc[m, "total_autorizado"] = tes.loc[m, "doc_seq"].map(sm["_ta"])
+        tes.loc[m, "total_liquido"] = tes.loc[m, "doc_seq"].map(sm["_tl"])
+        tes.loc[m, "beneficiario"] = tes.loc[m, "doc_seq"].map(lambda q: f"VARIOS BENEFICIARIOS ({int(sm.loc[q, '_n'])}) · PAGO COLECTIVO / PLANILLA")
+        tes.loc[m, "documento"] = None
+        tes.loc[m, "cta_acreditar"] = None
     tes = tes.rename(columns={
         "nro_cbte_norm": "tes_nro_cbte", "nro_pago": "tes_nro_pago", "correlativo": "tes_correlativo", "tipo_doc_id": "tes_tipo_doc_id",
         "documento": "tes_documento", "beneficiario": "tes_beneficiario", "cta_acreditar": "tes_cta_acreditar", "cod_banco": "tes_cod_banco",
@@ -188,6 +204,17 @@ def construir_cruce(docs: pd.DataFrame, det: pd.DataFrame, r10: pd.DataFrame, li
         base["libreta_descripcion"] = None
         base["libreta_banco"] = None
 
+    # ---- 4b) Reporte 8 (cheques): se relaciona por la clave C-31 de gasto (grupo EGA) ----
+    ck_cols = ["ck_nro_cheque", "ck_nro_recibo", "ck_fecha_entregado", "ck_fecha_conciliacion", "ck_estado"]
+    r8_resumen = None
+    if r8 is not None and len(r8):
+        from app.etl.r8_cheques import resumen_por_clave
+        r8_resumen = resumen_por_clave(r8)
+        base = base.merge(r8_resumen[["clave_c31"] + ck_cols], on="clave_c31", how="left")
+    else:
+        for c in ck_cols:
+            base[c] = None
+
     # ---- 5) descripciones programática / partida ----
     if r7 is not None and len(r7):
         base = base.merge(r7.drop_duplicates("cat_prg")[["cat_prg", "desc_cat_prg"]], on="cat_prg", how="left")
@@ -211,6 +238,9 @@ def construir_cruce(docs: pd.DataFrame, det: pd.DataFrame, r10: pd.DataFrame, li
     base["medio_pago"] = np.where(es_tr, "Transferencia", np.where(base["sist"].eq("PAG"), "Cheque / otro medio", ""))
     base["nro_transferencia"] = base["tes_nro_pago"].where(es_tr)
     base["nro_cheque"] = base["nro_pago"].where(~es_tr & base["sist"].eq("PAG"))
+    con_ck = base["ck_nro_cheque"].notna()
+    base["nro_cheque"] = base["ck_nro_cheque"].where(con_ck, base["nro_cheque"])           # el Nº de cheque del Reporte 8 tiene prioridad
+    base["medio_pago"] = np.where(con_ck & ~es_tr, "Cheque", base["medio_pago"])
 
     # ---- 6) estadísticas de conciliación ----
     pag = docs[(docs["sist"] == "PAG") & (docs["tipo_mov"] == "Original")]
@@ -237,7 +267,7 @@ def construir_cruce(docs: pd.DataFrame, det: pd.DataFrame, r10: pd.DataFrame, li
 
     cols = ["origen_registro", "estado_conciliacion", "tipo_mov", "regularizacion", "clave_c31", "n_prev", "n_com", "n_dev", "n_pag", "n_sec", "n_sip",
             "sist", "estado", "tipo_doc", "nro_doc", "nro_pago", "fecha_aprobacion", "fecha_firma", "resumen",
-            "fte", "org", "banco", "cuenta", "libreta", "libreta_descripcion", "ue", "prg", "desc_programa", "pry", "act", "cat_prg", "desc_cat_prg", "pry_r9", "cat_prg_origen", "desc_fte", "desc_org", "medio_pago", "nro_cheque", "nro_transferencia",
+            "fte", "org", "banco", "cuenta", "libreta", "libreta_descripcion", "ue", "prg", "desc_programa", "pry", "act", "cat_prg", "desc_cat_prg", "pry_r9", "cat_prg_origen", "desc_fte", "desc_org", "medio_pago", "nro_cheque", "nro_transferencia", "ck_nro_cheque", "ck_nro_recibo", "ck_fecha_entregado", "ck_fecha_conciliacion", "ck_estado",
             "objeto", "desc_objeto", "grupo_gasto", "ent_trans", "imp_preventivo", "imp_compromiso", "imp_devengado", "imp_pago", "total_autorizado",
             "cruce_metodo", "tes_nro_cbte", "tes_formulario", "tes_nro_pago", "tes_correlativo", "tes_beneficiario", "tes_tipo_doc_id", "tes_documento",
             "tes_cta_acreditar", "tes_cod_banco", "tes_cuenta_origen", "tes_fecha_pago", "tes_fecha_confirmacion", "tes_estado",
@@ -247,7 +277,29 @@ def construir_cruce(docs: pd.DataFrame, det: pd.DataFrame, r10: pd.DataFrame, li
             base[c] = None
     integral = base[cols].copy()
     integral = integral.rename(columns={"estado": "estado_doc"})
-    return Cruce(integral, r10c, pend, st)
+    cheques = None
+    if r8 is not None and len(r8):
+        cheques, st8 = _tabla_cheques(r8, integral)
+        st.update(st8)
+    return Cruce(integral, r10c, pend, st, cheques)
+
+
+def _tabla_cheques(r8: pd.DataFrame, integral: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
+    """Tabla plana del Reporte 8 enriquecida con la categoría programática, partida, fuente y organismo del C-31 relacionado."""
+    ig = integral[integral["origen_registro"] != "R10 (sin R9)"]
+    ref = ig[ig["clave_c31"].notna()].groupby("clave_c31").agg(
+        cat_prg=("cat_prg", "first"), desc_cat_prg=("desc_cat_prg", "first"), objeto=("objeto", "first"), fte=("fte", "first"), org=("org", "first"),
+        imp_pago_r9=("imp_pago", "sum"), glosa_r9=("resumen", "first")).reset_index()
+    x = r8.merge(ref, on="clave_c31", how="left")
+    x["relacion"] = np.where(x["grupo"] == "ACR", "ACR · acreedor (no es gasto)", np.where(x["grupo"] == "PLA", "PLA · planilla de sueldos (se relaciona por Nro. Pago)", np.where(x["cat_prg"].notna(), "RELACIONADO CON EL C-31 DEL R9", "EGA SIN C-31 EN EL R9")))
+    st = dict(r8_registros=len(r8), r8_ega=int((r8["grupo"] == "EGA").sum()), r8_acr=int((r8["grupo"] == "ACR").sum()), r8_pla=int((r8["grupo"] == "PLA").sum()),
+              r8_ega_relacionados=int((x["relacion"] == "RELACIONADO CON EL C-31 DEL R9").sum()),
+              r8_ega_sin_relacion=int((x["relacion"] == "EGA SIN C-31 EN EL R9").sum()),
+              r8_monto_ega=round(float(x.loc[x["grupo"] == "EGA", "importe"].fillna(0).sum()), 2),
+              r8_sin_conciliar=int(((x["grupo"] == "EGA") & x["fecha_conciliacion"].isna() & ~x["estado"].fillna("").str.startswith("ANULADO")).sum()),
+              r8_sin_entregar=int(((x["grupo"] == "EGA") & x["fecha_entregado"].isna() & ~x["estado"].fillna("").str.startswith("ANULADO")).sum()),
+              r8_anulados=int(x["estado"].fillna("").str.startswith("ANULADO").sum()))
+    return x, st
 
 
 # ------------------------------------------------------------------ reparación de claves truncadas por SIGEP en el R9

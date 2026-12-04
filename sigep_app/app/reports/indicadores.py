@@ -63,6 +63,10 @@ class Indicadores:
     alertas: list[str] = field(default_factory=list)
     explic: dict | None = None
     ritmo: float = 0.0            # % del año transcurrido a la fecha de corte (ejecución lineal esperada)
+    planillas: pd.DataFrame = field(default_factory=pd.DataFrame)       # R10 tipo «Planilla» (sin anulados)
+    prev_comp: pd.DataFrame = field(default_factory=pd.DataFrame)       # preventivos y compromisos por apertura programática (R9)
+    deuda_personal: pd.DataFrame = field(default_factory=pd.DataFrame)  # servicios personales: devengado vs pagado por mes (R9)
+    cheques: pd.DataFrame | None = None                                 # tabla plana del Reporte 8 (si se cargó)
 
 
 def calcular(ej: pd.DataFrame, cruce, fecha_corte, gestion: int, cat_fte: dict | None = None, cat_org: dict | None = None,
@@ -175,4 +179,15 @@ def calcular(ej: pd.DataFrame, cruce, fecha_corte, gestion: int, cat_fte: dict |
                                + (f", de los cuales Bs {fmt_bo(e['sin_explicar'])} no se explican por documentos no aprobados." if e else "."))
         if abs(r9t["imp_pago"] - t["pagado"]) > 0.01:
             alertas.append(f"El pagado del Reporte 9 difiere del Reporte 1 en Bs {fmt_bo(r9t['imp_pago'] - t['pagado'])}.")
-    return Indicadores(pd.Timestamp(fecha_corte), int(gestion), t, por_cat, pf, pfo, pg, pp, cp, pgm, cfo, det_rep, plb, sip, pend, conc, r9t, alertas, explic, ritmo_anual(fecha_corte, gestion))
+    from app.reports import extras
+    ind = Indicadores(pd.Timestamp(fecha_corte), int(gestion), t, por_cat, pf, pfo, pg, pp, cp, pgm, cfo, det_rep, plb, sip, pend, conc, r9t, alertas, explic, ritmo_anual(fecha_corte, gestion))
+    if cruce is not None:
+        ind.planillas = extras.planillas_df(cruce.cruce_r10, getattr(cruce, "cheques", None))
+        ind.prev_comp = extras.prev_comp_df(cruce.integral)
+        ind.deuda_personal = extras.deuda_personal(cruce.integral)
+        ind.cheques = getattr(cruce, "cheques", None)
+        if ind.cheques is not None and conc.get("r8_ega_sin_relacion"):
+            alertas.append(f"{conc['r8_ega_sin_relacion']} cheque(s) EGA del Reporte 8 no tienen un C-31 equivalente en el Reporte 9.")
+        if ind.cheques is not None and conc.get("r8_sin_conciliar"):
+            alertas.append(f"{conc['r8_sin_conciliar']} cheque(s) EGA del Reporte 8 aún no tienen fecha de conciliación bancaria.")
+    return ind

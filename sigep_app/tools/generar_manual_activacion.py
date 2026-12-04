@@ -7,7 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _docx_utils import Manual  # noqa: E402
 
-VERSION = "1.4.0"
+VERSION = "1.5.0"
 
 # ======================================================================================= usuario
 m = Manual("JB Reportes SIGEP · Manual de activación")

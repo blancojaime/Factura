@@ -13,7 +13,7 @@ from app.database.db import Database  # noqa: E402
 from app.service import Servicio  # noqa: E402
 from app.utils.numfmt import fmt_bo, fmt_pct  # noqa: E402
 
-VERSION = "1.4.0"
+VERSION = "1.5.0"
 EJ = ROOT / "ejemplos"
 
 
@@ -28,10 +28,15 @@ def preparar() -> dict:
                     resp_presupuesto="María Quispe Flores", resp_tesoreria="Pedro Mamani Condori", ciudad="La Paz", logo_path=str(ROOT / "assets" / "jb_icon.png"))
     sv = Servicio(db)
     files = {k: str(EJ / v) for k, v in {"R1": "1_Ejecucion_Presupuestaria.xlsx", "R7": "7_Estructura_Programatica.xlsx", "R9": "9_Ejecucion_Prev_Com_Dev_Pag.xlsx",
-                                         "R10": "10_Pago_Beneficiarios.pdf", "CTRL": "Devengado_por_CatProg.pdf"}.items()}
+                                         "R8": "8_Reporte_Cheques.xlsx", "R10": "10_Pago_Beneficiarios.pdf", "CTRL": "Devengado_por_CatProg.pdf"}.items()}
     res = sv.procesar(files, "2026-06-30")
     out = sv.generar_informes(res, tmp / "salida", excel=False)
-    pdf = pymupdf.open([p for p in out if p.suffix == ".pdf"][0])
+    pdf = pymupdf.open([p for p in out if p.suffix == ".pdf" and p.name.startswith("Informe_Ejecucion")][0])
+    plp = pymupdf.open([p for p in out if p.suffix == ".pdf" and p.name.startswith("Informe_Planillas")][0])
+    for nombre, clv in (("p01_resumen", ("Resumen general de las planillas",)), ("p02_mensual", ("Panorama mensual",)), ("p03_matriz", ("Líquido pagable por beneficiario y mes",)),
+                        ("p04_deudas", ("Identificación de deudas", "Beneficiarios con meses sin pago"))):
+        i = next((k for k, pg in enumerate(plp) if all(x in pg.get_text() for x in clv)), 0)
+        plp[i].get_pixmap(dpi=75).save(str(IMG / f"{nombre}.png"))
 
     def pagina(*claves, apaisada=False):
         for i, pg in enumerate(pdf):
@@ -44,7 +49,7 @@ def preparar() -> dict:
                         ("r06_detalle", pagina("Devengado", "Pagado", "Transf.", apaisada=True))):
         pdf[idx].get_pixmap(dpi=75).save(str(IMG / f"{nombre}.png"))
     t, c, s = res.ind.totales, res.cruce.stats, res.stats
-    return dict(res=res, t=t, c=c, s=s, ncat=len(res.ind.por_cat), programas=res.ind.por_programa, libretas=res.ind.por_libreta, paginas=len(pdf), ritmo=res.ind.ritmo,
+    return dict(res=res, plan=len(plp), t=t, c=c, s=s, ncat=len(res.ind.por_cat), programas=res.ind.por_programa, libretas=res.ind.por_libreta, paginas=len(pdf), ritmo=res.ind.ritmo,
                 rep=s["R9_reparacion"], explic=res.explic)
 
 
@@ -54,6 +59,15 @@ t, c, s, rep = V["t"], V["c"], V["s"], V["rep"]
 m = Manual("JB Reportes SIGEP · Manual de implementación y prueba")
 m.portada("JB Reportes SIGEP", "Manual de implementación y prueba", VERSION)
 
+m.H("Novedades de la versión 1.5.0")
+m.B([("Reporte 8 · Cheques (Excel): ", "nuevo reporte con tres bloques (ACR acreedores, EGA gasto y PLA planillas). Los cheques EGA se relacionan con el gasto por la clave C-31 (Nro. Doc. Origen) y aportan Nº de cheque, Nº de recibo, "
+      "fecha de entrega, fecha de conciliación y estado a la Tabla Plana Integral y a la hoja «Detalle C-31» (columna Nº Cheque). Si un C-31 tuvo un cheque anulado y reemplazado, se usa el cheque vigente. Además se genera su tabla plana (4_Tabla_Plana_Reporte8_Cheques)."),
+     ("Hoja «Planillas» en los Anexos: ", "pagos del Reporte 10 de tipo planilla agrupados por Nombre o Razón Social con subtotales (SUBTOTAL) de total aprobado, retenido y líquido pagado, con el Nº de cheque del R8 cuando existe."),
+     ("Informe de Planillas (Word y PDF): ", "de lo general a lo particular: resumen, panorama mensual, empleados por mes, líquido pagable por beneficiario y mes (con subtotal), estado de pago, identificación de deudas y pagos pendientes, conclusión y recomendación; cada cuadro y gráfico con su interpretación."),
+     ("Hoja «Prev y Compromisos» en los Anexos: ", "preventivos y compromisos por apertura programática (categoría, descripción, fecha de registro, Nº C-31, glosa, preventivo, comprometido, saldo por devengar y saldo por pagar) con subtotales por categoría."),
+     ("Planillas colectivas: ", "un C-31 de planilla que paga a varios empleados se concilia sumando sus líneas del Reporte 10 y se muestra como «VARIOS BENEFICIARIOS»."),
+     ("Versiones anteriores: ", "1.4.0 (PRG/PRY/ACT, fuentes y organismos, informe de lo general a lo específico, manual de activación), 1.3.0, 1.2.0.")])
+m.pagebreak()
 m.H("Novedades de la versión 1.4.0")
 m.B([("Reporte 1 descompuesto: ", "la categoría programática se separa en PRG (programa), PRY (proyecto) y ACT (actividad); la unión de las tres es la categoría programática."),
      ("Proyecto completo en el Reporte 9: ", "el SIGEP imprime el proyecto truncado a 6 dígitos. Con la apertura programática (R1/R7) la aplicación recupera el código completo y su denominación en la Tabla Plana Integral, "
@@ -78,6 +92,7 @@ m.P("JB Reportes SIGEP es una aplicación de escritorio para Windows que trabaja
 m.T(["Reporte SIGEP", "Formato", "Para qué se usa"], [
     ["Reporte 1 · Ejecución Presupuestaria de Gastos", "Excel", "Presupuesto inicial, modificaciones, vigente, preventivo, compromiso, devengado y pagado por categoría programática (PRG.PRY.ACT), fuente, organismo y partida."],
     ["Reporte 7 · Estructura / Catálogo Programático", "Excel", "Denominación de cada apertura programática (programa, proyecto o actividad); se agrega al Reporte 1 y al Reporte 9."],
+    ["Reporte 8 · Cheques (opcional)", "Excel", "Cheques de acreedores (ACR), de gasto (EGA) y de planillas (PLA): Nº de cheque y recibo, fechas de entrega y conciliación y estado."],
     ["Reporte 9 · Ejecución Prev-Com-Dev-Pag (C-31)", "Excel", "Detalle de cada comprobante C-31: fuente, organismo, banco, cuenta, libreta, partida e importes."],
     ["Reporte 10 · Pago a Beneficiarios por Cuenta", "PDF (Tesorería)", "Beneficiario, CI/NIT, cuenta, fecha de pago, nro. de pago y nro. de comprobante."],
     ["Devengado por Categoría Programática (opcional)", "PDF", "El mismo Reporte 9 impreso: la aplicación lo usa como testigo para verificar que la lectura del Excel es exacta."]], [4.2, 2, 8])
@@ -166,8 +181,9 @@ m.P("El instalador deja en la carpeta «ejemplos» archivos ficticios (no son da
 m.T(["Archivo", "Tipo", "Contenido"], [
     ["1_Ejecucion_Presupuestaria.xlsx", "Reporte 1", "15 partidas de 9 categorías (6 actividades y 3 proyectos con código largo); incluye una cabecera repetida y una celda combinada"],
     ["7_Estructura_Programatica.xlsx", "Reporte 7", "9 aperturas programáticas con su denominación"],
+    ["8_Reporte_Cheques.xlsx", "Reporte 8", "Cheques en el formato nativo del SIGEP (RPagListadoCheques): bloques ACR, EGA y PLA; incluye un cheque anulado y reemplazado y cheques aún no conciliados"],
     ["9_Ejecucion_Prev_Com_Dev_Pag.xlsx", "Reporte 9", f"{s['R9']['documentos']} comprobantes C-31 en estructura jerárquica; partida truncada (2.2.2.10 → 2.2.2.1) y proyectos truncados a 6 dígitos (126270), como hace el SIGEP"],
-    ["10_Pago_Beneficiarios.pdf", "Reporte 10", f"{s['R10']['registros']} pagos: transferencias, planilla, pagos SIP y un pago anulado"],
+    ["10_Pago_Beneficiarios.pdf", "Reporte 10", f"{s['R10']['registros']} pagos: transferencias, planillas de sueldos de 3 meses (6 empleados; en abril falta uno), pagos SIP y un pago anulado"],
     ["Devengado_por_CatProg.pdf", "Control", "El Reporte 9 impreso, para verificar la lectura"],
     ["Config_Libretas_Ejemplo.xlsx", "Configuración", "3 libretas: Nº y denominación (+ cuenta, banco, fuente, organismo)"],
     ["Config_Programas_Ejemplo.xlsx", "Configuración", "6 programas: código y denominación"],
@@ -177,7 +193,9 @@ m.T(["Archivo", "Tipo", "Contenido"], [
 m.H("6.1 Escenarios incluidos", 2)
 m.T(["Escenario", "Cómo debe verse en los resultados"], [
     ["Pago por transferencia con clave C-31 completa (ej. 4.1.1.1.0.0)", f"Método de cruce «C31» ({c['r10_cruce_por_c31']} pagos)"],
-    ["Pago por planilla (comprobante 5.0)", f"Método de cruce «NRO_PAGO» ({c['r10_cruce_por_nro_pago']} pagos; se vincula por el Nº de pago)"],
+    ["Pago por planilla (comprobante 5.0)", f"Método de cruce «NRO_PAGO» ({c['r10_cruce_por_nro_pago']} líneas del R10; se vincula por el Nº de pago); en la tabla integral el pago aparece como «VARIOS BENEFICIARIOS»"],
+    ["Cheque del Reporte 8 (grupo EGA)", f"Se relaciona por la clave C-31: {c['r8_ega_relacionados']} de {c['r8_ega']} cheques EGA con su Nº de cheque, recibo, fechas y estado; {c['r8_anulados']} anulados (reemplazados) no se usan; {c['r8_sin_conciliar']} sin conciliar"],
+    ["Empleado sin pago en un mes", "En el informe de planillas, FERNANDEZ LIMACHI RENE figura sin pago en abril: aparece en «Identificación de deudas» con el pendiente estimado"],
     ["Pago por cheque (en el R9, no en el R10)", f"«PAGO SIN REGISTRO EN R10»; medio de pago «Cheque / otro medio» con su Nº de cheque · Bs {fmt_bo(c['monto_pago_sin_r10'])}"],
     ["Devengado sin pago aún", f"«PENDIENTE DE PAGO»: {c['devengados_pendientes']} devengados por Bs {fmt_bo(c['monto_devengado_pendiente'])} (uno es de un documento no aprobado)"],
     ["Documento ELABORADO (no aprobado)", f"Bs {fmt_bo(V['explic']['devengado']['no_aprobados'])}: está en el R9 y no en el R1; la diferencia R9–R1 queda «explicada»"],
@@ -192,9 +210,9 @@ m.N(["Abra la pestaña «2 · Configuración» → «Libretas bancarias» → «
      "Alternativa: «Importar fuentes y organismos desde un solo Excel (4 columnas)…» con Config_Fuentes_y_Organismos_Ejemplo.xlsx (Fuentes: 2 · Organismos: 3)."])
 m.P("Paso 1 · Cargar los archivos y la fecha de corte", bold=True)
 m.N(["Vaya a la pestaña «3 · Carga y Procesamiento».",
-     "Abra la carpeta «ejemplos» (Menú Inicio → Archivos de ejemplo), seleccione los 5 reportes (1_, 7_, 9_, 10_ y Devengado_) y arrástrelos juntos sobre la ventana: se clasifican solos (o use «Examinar…» en cada recuadro).",
+     "Abra la carpeta «ejemplos» (Menú Inicio → Archivos de ejemplo), seleccione los 6 reportes (1_, 7_, 8_, 9_, 10_ y Devengado_) y arrástrelos juntos sobre la ventana: se clasifican solos (o use «Examinar…» en cada recuadro).",
      "Escriba la fecha de corte 30/06/2026 y verifique que la gestión sea 2026."])
-m.IMG("s03_carga.png", "Figura 7. Los cinco archivos de reportes cargados.", 14)
+m.IMG("s03_carga.png", "Figura 7. Los archivos de reportes cargados (el Reporte 8 se arrastra igual y se clasifica solo).", 14)
 m.P("Paso 2 · Validar columnas (cuando el SIGEP cambia un nombre)", bold=True)
 m.P("Pulse «1 · Validar columnas». Con los ejemplos todo se reconoce. Para ver el emparejamiento inteligente use, en lugar del Reporte 1, el archivo ejemplos\\demo_validacion\\1_Ejecucion_Presupuestaria_CABECERAS_CAMBIADAS.xlsx: "
     "la pantalla propone lo que cambió (≈ sugerido) y marca con ✖ lo obligatorio que no pudo emparejar; usted elige la columna y confirma. Lo confirmado se recuerda.")
@@ -206,6 +224,8 @@ m.P("Resultados esperados (compárelos con su pantalla):", bold=True)
 m.T(["Indicador", "Valor esperado"], [
     ["R1: filas leídas / válidas / descartadas", f"{s['R1']['filas_leidas']} / {s['R1']['filas_validas']} / {sum(s['R1']['descartadas'].values())} (cabecera repetida) · {s['R1']['rangos_descombinados']} rango descombinado"],
     ["R9: documentos C-31 / líneas de gasto", f"{s['R9']['documentos']} / {s['R9']['lineas_detalle']}"],
+    ["R8: cheques leídos", f"{s['R8']['filas_validas']} ({s['R8']['ega']} EGA · {s['R8']['acr']} ACR · {s['R8']['pla']} PLA); EGA relacionados con el R9: {c['r8_ega_relacionados']}"],
+    ["Planillas (R10 tipo planilla)", f"{len(V['res'].ind.planillas)} pagos · {V['res'].ind.planillas['beneficiario'].nunique()} empleados · líquido Bs {fmt_bo(V['res'].ind.planillas['liquido'].sum())} · retenido Bs {fmt_bo(V['res'].ind.planillas['retenido'].sum())}"],
     ["R10: pagos extraídos", f"{s['R10']['registros']} · Σ total autorizado Bs {fmt_bo(s['R10']['suma_total_autorizado'])} = Total General del PDF"],
     ["Control contra el PDF «Devengado por Cat. Prog.»", f"{sum(x['ok'] for x in V['res'].auditoria['checks'])} de {len(V['res'].auditoria['checks'])} controles coinciden"],
     ["Claves truncadas por SIGEP restauradas", f"{rep['objetos_reparados']} partidas · proyectos: {rep.get('cat_resueltas_fuente_partida', 0)} líneas por fuente/partida + {rep.get('cat_resueltas_montos', 0)} por montos · {rep.get('filas_cat_ambigua', 0)} sin resolver"],
@@ -233,6 +253,7 @@ m.H("7.1 Qué exportar", 2)
 m.B(["Los cinco archivos deben corresponder a la misma entidad, gestión y rango de fechas (por ejemplo, 01/01/2026 al corte).",
      "Reportes 1, 7 y 9: exporte a Excel (.xlsx/.xls) sin modificarlos; no borre filas ni cambie cabeceras (la aplicación limpia todo sola).",
      "Reporte 10: es el PDF de Tesorería «Reporte de Pago a Beneficiario por Cuenta» (transferencias electrónicas). Use el original, no escaneado.",
+     "Reporte 8 · Cheques (opcional): Excel «RPagListadoCheques» del SIGEP con los bloques ACR, EGA y PLA; la aplicación reconoce su diseño (celdas combinadas incluidas) sin modificarlo.",
      "PDF de control (recomendado): «Devengado por Categoría Programática» del mismo rango que el Reporte 9."])
 m.H("7.2 Fecha de corte", 2)
 m.P("El Reporte 1 es un acumulado y no se puede filtrar por fecha. Si la fecha de corte es anterior a la fecha con que exportó los reportes, la aplicación excluye del R9 y R10 los movimientos posteriores y le avisa; para cortes pasados conviene exportar los reportes del SIGEP a esa fecha.")
@@ -243,17 +264,19 @@ m.B([("Categoría programática = PRG.PRY.ACT: ", "en el Reporte 1 se separan pr
       "entre ellos solo si cada proyecto suma EXACTAMENTE lo que figura en el R1. Lo que no se puede asegurar queda como «ambigua» (nunca se inventa). Con datos reales, esto recuperó la gran mayoría de las líneas y cuadró al centavo con el R1."),
      ("Documentos no aprobados: ", "el R9 lista documentos ELABORADO/VERIFICADO que el R1 no cuenta; la diferencia se explica automáticamente."),
      ("Reporte 10 solo de transferencias: ", "los pagos por cheque aparecen como «sin registro en R10» y llevan su Nº de cheque."),
+     ("Reporte 8: ", "solo el grupo EGA se relaciona con el gasto (su «Nro. Doc. Origen» es la clave C-31); el grupo ACR (acreedores: aportes a la Gestora, impuestos y otros, partidas 13110, 13120, 13130…) se conserva en su tabla plana pero no se relaciona con el gasto; el grupo PLA (planillas) se relaciona con el Reporte 10 por Nº de pago y beneficiario. Un C-31 con varios cheques usa el vigente (no anulado)."),
      ("Planillas: ", "un mismo comprobante (por ejemplo 132.0) paga a muchos beneficiarios; se vinculan por el Nº de pago.")])
 
 # ------------------------------------------------------------------------------------------------------------------ 8
 m.H("8. Tablas planas (Excel)")
-m.P("Pestaña «4 · Tablas Planas»: elija la carpeta y pulse el botón de cada tabla o «Exportar las 3 tablas planas». Todas tienen encabezados en la fila 1, filtros, panel congelado, sin celdas combinadas; códigos y partidas son texto, fechas son fechas e importes son números.")
+m.P("Pestaña «4 · Tablas Planas»: elija la carpeta y pulse el botón de cada tabla o «Exportar las tablas planas» (3, y una cuarta con el Reporte 8 si se cargó). Todas tienen encabezados en la fila 1, filtros, panel congelado, sin celdas combinadas; códigos y partidas son texto, fechas son fechas e importes son números.")
 m.IMG("s07_planas.png", "Figura 10. Exportación de las tablas planas.", 14)
 m.T(["Archivo", "Contenido principal"], [
     ["1_Tabla_Plana_Ejecucion_Presupuestaria_AAAAMMDD.xlsx", "Reporte 1 + Reporte 7: PRG, denominación del programa, PRY, ACT, categoría programática, apertura programática, fuente y organismo (con denominación), partida e importes y saldos."],
     ["2_Tabla_Plana_Integral_Presupuesto_Tesoreria_AAAAMMDD.xlsx", "Una fila por línea del Reporte 9 + Tesorería + libreta: PRG, PRY completo, ACT, denominación de la apertura programática (proyecto/actividad), cómo se obtuvo el PRY completo, "
-     "fuente/organismo con denominación, medio de pago, Nº cheque, Nº transferencia SIGEP, beneficiario, CI/NIT, cuenta, fechas, estado de conciliación y clave C-31. Incluye filas «solo Tesorería» (SIP y anulados)."],
-    ["3_Tabla_Plana_Reporte10_Pagos_AAAAMMDD.xlsx", "El PDF del Reporte 10 convertido a tabla: una fila por pago, glosas en una celda, claves normalizadas y componentes de la clave C-31."]], [6.5, 9.6], 8.5)
+     "fuente/organismo con denominación, medio de pago, Nº cheque, Nº recibo, fecha entregado, fecha conciliación y estado del cheque (Reporte 8), Nº transferencia SIGEP, beneficiario, CI/NIT, cuenta, fechas, estado de conciliación y clave C-31. Incluye filas «solo Tesorería» (SIP y anulados)."],
+    ["3_Tabla_Plana_Reporte10_Pagos_AAAAMMDD.xlsx", "El PDF del Reporte 10 convertido a tabla: una fila por pago, glosas en una celda, claves normalizadas y componentes de la clave C-31."],
+    ["4_Tabla_Plana_Reporte8_Cheques_AAAAMMDD.xlsx", "Una fila por cheque del Reporte 8 (ACR, EGA y PLA): grupo, C-31 normalizado, Nº cheque, Nº recibo, beneficiario, fechas (emisión, entrega, conciliación, anulación), estado, importe y, para los EGA, la categoría programática, partida, fuente, organismo y glosa del C-31 relacionado en el Reporte 9."]], [6.5, 9.6], 8.5)
 m.BOX("Consejo:", "en Excel los importes se muestran con el separador de su configuración regional (en Bolivia: 1.250.430,50). Para tablas dinámicas use la Tabla 2 y filtre «Origen del Registro».", "E8F1FF")
 
 # ------------------------------------------------------------------------------------------------------------------ 9
@@ -281,8 +304,18 @@ m.IMG("r04_catfte.png", "Figura 13. Resumen por fuente y organismo (con denomina
 m.IMG("r05_partidas.png", "Figura 14. Ejecución por partidas con su análisis.", 10)
 m.IMG("r06_detalle.png", "Figura 15. Ejecución detallada por C-31 en hoja apaisada (programa, categoría, C-31, fecha, partida, fuente, organismo, glosa, beneficiario, cheque, transferencia, devengado y pagado).", 15)
 m.H("9.3 Anexos Excel", 2)
-m.P("Hojas con fórmulas vivas (SUMA, porcentajes y saldos): Resumen, Por Cat. Programática, Por Programa, Cat x Fte-Org, Por Fuente-Organismo, Por Grupo de Gasto, Cat.Prog x Partida, Por Partida, "
-    "Detalle C-31 (todas las filas), Pagos por Libreta, Devengados pendientes y Gastos SIP; además el Excel de auditoría contra el PDF de control.")
+m.P("Hojas con fórmulas vivas (SUMA, SUBTOTAL, porcentajes y saldos): Resumen, Por Cat. Programática, Por Programa, Cat x Fte-Org, Por Fuente-Organismo, Por Grupo de Gasto, Cat.Prog x Partida, Por Partida, "
+    "Detalle C-31 (todas las filas; con Nº Cheque, Nº Recibo, fechas y estado del cheque del Reporte 8), Planillas, Prev y Compromisos, Pagos por Libreta, Devengados pendientes y Gastos SIP; además el Excel de auditoría contra el PDF de control.")
+m.H("9.4 Hoja «Planillas» y hoja «Prev y Compromisos»", 2)
+m.P("Planillas: se filtran los pagos del Reporte 10 de tipo planilla (sin anulados) y se agrupan por Nombre o Razón Social; cada grupo termina en una fila «Subtotal» (fórmula SUBTOTAL, se recalcula al filtrar) con Total Aprobado, Retenido (= aprobado − líquido) y Líquido Pagado, y la hoja cierra con el TOTAL GENERAL. Cada línea trae mes de la planilla (tomado de la glosa «MES DE …»), fecha, Nº de pago, estado y, si se cargó el Reporte 8, el Nº de cheque con su estado y fechas.")
+m.P("Prev y Compromisos: una fila por preventivo, agrupadas por apertura programática (Cat. Programática y descripción), con fecha de registro, Nº C-31, glosa, monto preventivo, monto comprometido, devengado, pagado y los saldos por comprometer, por devengar y por pagar (fórmulas) más la situación del trámite; subtotal por categoría y total general. No incluye documentos ELABORADO/VERIFICADO.")
+m.H("9.5 Informe de Planillas (Word y PDF)", 2)
+m.P("Se genera junto con los demás informes cuando el Reporte 10 trae planillas: Informe_Planillas_AAAAMMDD.docx y .pdf. Contenido: 1) resumen general; 2) panorama mensual (aprobado, retenido, líquido, promedio y variación); 3) cantidad de empleados por mes con altas y no pagados; "
+    "4) líquido pagable por beneficiario y mes con subtotal por mes (hoja apaisada) y mapa de calor; 5) estado de pago en Tesorería y de los cheques de planilla (Reporte 8); 6) identificación de deudas: beneficiarios con meses sin pago y pendiente estimado, y devengado vs. pagado de servicios personales (Reporte 9); "
+    "7) conclusión y recomendación final. Cada tabla y gráfico lleva su interpretación; el pendiente estimado es una referencia (líquido promedio × meses sin pago) y debe confirmarse con Recursos Humanos.")
+m.IMG("p02_mensual.png", "Figura 17. Panorama mensual de las planillas con su gráfico e interpretación.", 10)
+m.IMG("p03_matriz.png", "Figura 18. Líquido pagable por beneficiario y mes.", 14)
+m.IMG("p04_deudas.png", "Figura 19. Identificación de deudas y pagos pendientes.", 10)
 m.P(f"Antes de firmar el informe: complete los nombres de responsables (pestaña 1) y las denominaciones (pestaña 2) y revise las observaciones de la sección final. (El informe de ejemplo tiene {V['paginas']} páginas.)")
 m.IMG("r01_caratula.png", "Figura 16. Carátula del informe.", 8)
 
@@ -330,9 +363,10 @@ m.T(["#", "Prueba", "Resultado esperado", "OK"], [
     ["4", "Pegar una llave alterada", "«La llave no es auténtica»", "☐"],
     ["5", "Guardar entidad y logo", "Mensaje en la barra de estado", "☐"],
     ["6", "Importar libretas, programas, fuentes y organismos de ejemplo", "3 libretas · 6 programas · 2 fuentes · 3 organismos", "☐"],
-    ["7", "Soltar los 5 reportes y procesar con corte 30/06/2026", "Valores de la tabla del capítulo 6.2", "☐"],
+    ["7", "Soltar los 6 reportes (incluido el Reporte 8) y procesar con corte 30/06/2026", "Valores de la tabla del capítulo 6.2", "☐"],
     ["8", "Tabla Plana Integral", "PRG/PRY/ACT, PRY completo, denominaciones, medio de pago, Nº cheque/transferencia", "☐"],
     ["9", "Generar informes", "Secciones de lo general a lo específico, con interpretación, conclusión y recomendaciones; detalle apaisado", "☐"],
+    ["9b", "Informe de Planillas y hojas «Planillas» y «Prev y Compromisos» de los anexos", "Informe_Planillas (Word y PDF); subtotales por beneficiario y por categoría; Nº de cheque en «Detalle C-31»", "☐"],
     ["10", "Cargar el proceso desde el historial", "Se pueden reexportar tablas e informes", "☐"],
     ["11", "Respaldar y restaurar la BD", "Archivo .db en respaldos; la restauración funciona", "☐"],
     ["12", "Desinstalar desde Aplicaciones y reinstalar", "No quedan archivos del programa; datos y licencia se conservan", "☐"]], [0.8, 5.8, 8.2, 1.2], 8.5)

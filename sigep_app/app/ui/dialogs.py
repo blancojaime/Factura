@@ -7,7 +7,7 @@ from app.etl.columns import EXACT, FUZZY, MANUAL, MISSING, suggest_mapping
 from app.ui.widgets import AZUL, GRIS, GRIS_BTN, ROJO, VERDE, VERDE_HOVER
 
 NINGUNA = "— (no usar) —"
-ETIQ = {"R1": "Reporte 1 · Ejecución Presupuestaria", "R7": "Reporte 7 · Catálogo Programático", "R9_DOC": "Reporte 9 · Cabecera del documento (C-31)",
+ETIQ = {"R1": "Reporte 1 · Ejecución Presupuestaria", "R7": "Reporte 7 · Catálogo Programático", "R8": "Reporte 8 · Cheques", "R9_DOC": "Reporte 9 · Cabecera del documento (C-31)",
         "R9_BLOQUE": "Reporte 9 · Bloque Fuente/Organismo", "R9_DET": "Reporte 9 · Detalle de gasto", "R10": "Reporte 10 (PDF) · Tabla de pagos"}
 
 

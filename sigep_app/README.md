@@ -1,8 +1,8 @@
 # JB Reportes SIGEP
 
-> **Versión 1.4.0** · PRG/PRY/ACT, proyecto completo en el R9, fuentes y organismos importables, informe de lo general a lo específico con análisis, manual de activación.
+> **Versión 1.5.0** · Reporte 8 (cheques) relacionado con el C-31, hoja «Planillas» e Informe de Planillas (Word/PDF), hoja «Prev y Compromisos» por apertura programática, folleto de distribución.
 >
-> **Descargas**: instalador de Windows, versión portable y manual en la sección **Releases** del repositorio. Manual: [`docs/Manual_JB_Reportes_SIGEP.pdf`](docs/Manual_JB_Reportes_SIGEP.pdf) · Activación: [`docs/Manual_Activacion_JB_Reportes_SIGEP.pdf`](docs/Manual_Activacion_JB_Reportes_SIGEP.pdf) · Emisión de licencias (proveedor): [`docs/Manual_Emision_Licencias_JB.pdf`](docs/Manual_Emision_Licencias_JB.pdf) · Datos de prueba ficticios: [`ejemplos/`](ejemplos).
+> **Descargas**: instalador de Windows, versión portable y manual en la sección **Releases** del repositorio. Manual: [`docs/Manual_JB_Reportes_SIGEP.pdf`](docs/Manual_JB_Reportes_SIGEP.pdf) · Activación: [`docs/Manual_Activacion_JB_Reportes_SIGEP.pdf`](docs/Manual_Activacion_JB_Reportes_SIGEP.pdf) · Emisión de licencias (proveedor): [`docs/Manual_Emision_Licencias_JB.pdf`](docs/Manual_Emision_Licencias_JB.pdf) · Folleto: [`docs/Folleto_JB_Reportes_SIGEP.pdf`](docs/Folleto_JB_Reportes_SIGEP.pdf) · Datos de prueba ficticios: [`ejemplos/`](ejemplos).
 
 Aplicación de escritorio (Windows, 100 % offline) que **limpia, relaciona y consolida los reportes nativos del SIGEP**
 (Presupuesto y Tesorería) y genera **tablas planas normalizadas** e **informes de ejecución presupuestaria y financiera**
@@ -12,6 +12,7 @@ Aplicación de escritorio (Windows, 100 % offline) que **limpia, relaciona y con
 |---|---|---|
 | **1** Ejecución Presupuestaria de Gastos | Excel | Cat. Prog. · Fte · Org · Partida · Inicial / Modif. / Vigente / Prev. / Comp. / Dev. / Pagado |
 | **7** Estructura / Catálogo Programático | Excel | Cat. Prog. + descripción literal (se inyecta en R1 y R9) |
+| **8** Cheques (opcional) | Excel | Grupos ACR (acreedores), EGA (gasto, se relaciona por C-31) y PLA (planillas): Nº cheque, Nº recibo, fecha entregado, fecha conciliación, estado |
 | **9** Ejecución Prev-Com-Dev-Pag (C-31) | Excel (jerárquico) | Detalle transaccional por documento, Fte/Org, banco, cuenta y libreta |
 | **10** Pago a Beneficiarios por Cuenta | PDF (Tesorería) | Beneficiario, CI/NIT, cuenta, fecha de pago, nro. de pago, nro. de comprobante |
 | *Devengado por Cat. Prog.* (opcional) | PDF | Mismo R9 impreso por SIGEP: **testigo independiente** para auditar la lectura del Excel |

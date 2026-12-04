@@ -31,6 +31,7 @@ if HAS_DND:
 
 ZONAS = [("R1", "Reporte 1 · Ejecución Presupuestaria de Gastos", (".xlsx", ".xls", ".xlsm"), True),
          ("R7", "Reporte 7 · Estructura / Catálogo Programático", (".xlsx", ".xls", ".xlsm"), True),
+         ("R8", "Reporte 8 · Cheques (Excel: ACR / EGA) — opcional", (".xlsx", ".xls", ".xlsm"), False),
          ("R9", "Reporte 9 · Ejecución Prev-Com-Dev-Pag (C-31)", (".xlsx", ".xls", ".xlsm"), True),
          ("R10", "Reporte 10 · Pago a Beneficiarios (PDF Tesorería)", (".pdf",), True),
          ("CTRL", "PDF de control · Devengado por Cat. Programática", (".pdf",), False)]
@@ -497,7 +498,7 @@ class App(_Base):
     def _finish(self, res: Resultado):
         self.busy = False; self.res = res; self._zones_changed()
         s = res.stats
-        leidos = sum(s.get(k, {}).get("filas_leidas", 0) for k in ("R1", "R7", "R9")) + s.get("R10", {}).get("registros", 0)
+        leidos = sum(s.get(k, {}).get("filas_leidas", 0) for k in ("R1", "R7", "R8", "R9")) + s.get("R10", {}).get("registros", 0)
         basura = sum(sum(s.get(k, {}).get("descartadas", {}).values()) for k in ("R1", "R7")) + s.get("R9", {}).get("filas_basura_eliminadas", 0)
         c = res.cruce.stats
         self.cards["leidos"].set(fmt_bo(leidos, 0)); self.cards["basura"].set(fmt_bo(basura, 0))

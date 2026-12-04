@@ -32,7 +32,9 @@ R10_COLS = ["pagina", "entidad", "da", "tipo_formulario", "formulario", "nro_cbt
             "cod_banco", "cuenta_origen", "nro_pago", "correlativo", "tipo_doc_id", "documento", "nro_acreedor", "beneficiario",
             "cta_acreditar", "glosa", "fecha_gen_pago", "fecha_anulacion", "fecha_confirmacion", "fecha_estado",
             "total_autorizado", "total_liquido", "sin", "estado", "n_prev", "n_com", "n_dev", "n_pag", "n_sec", "n_sip", "es_sip"]
-DATE_COLS = {"fecha_aprobacion", "fecha_firma", "fecha_gen_pago", "fecha_anulacion", "fecha_confirmacion", "fecha_estado"}
+R8_COLS = ["grupo", "c31_original", "clave_c31", "partida", "nro_cheque", "nro_recibo", "beneficiario", "fecha_emision", "fecha_entregado", "fecha_conciliacion", "estado", "importe",
+           "documento", "glosa", "nro_sigep", "nro_pago", "fecha_impreso", "fecha_anulado", "modalidad"]
+DATE_COLS = {"fecha_aprobacion", "fecha_firma", "fecha_gen_pago", "fecha_anulacion", "fecha_confirmacion", "fecha_estado", "fecha_emision", "fecha_entregado", "fecha_conciliacion", "fecha_impreso", "fecha_anulado"}
 
 
 def norm_codigo(x) -> str:
@@ -352,7 +354,8 @@ class Database:
     # ---------------- procesos ----------------
     def save_proceso(self, fecha_corte: str, gestion: int, archivos: dict, r1: pd.DataFrame | None, r7: pd.DataFrame | None,
                      docs: pd.DataFrame | None, det: pd.DataFrame | None, r10: pd.DataFrame | None,
-                     cruce: pd.DataFrame | None = None, resumen: dict | None = None, auditoria: list[dict] | None = None) -> int:
+                     cruce: pd.DataFrame | None = None, resumen: dict | None = None, auditoria: list[dict] | None = None,
+                     r8: pd.DataFrame | None = None) -> int:
         """Guarda todo el proceso en una transacción. Devuelve el id del proceso."""
         c = self.conn
         with c:
@@ -394,6 +397,10 @@ class Database:
                     c.execute("INSERT INTO cruce_c31 (proceso_id, r10_pago_id, r9_documento_id, metodo, motivo, dif_monto) VALUES (?,?,?,?,?,?)",
                               (pid, r10_ids[int(r["r10_idx"])], id_by_seq.get(int(seq)) if pd.notna(seq) else None, r["metodo"], r.get("motivo"),
                                None if pd.isna(r.get("dif_monto")) else float(r["dif_monto"])))
+            if r8 is not None and len(r8):
+                p = _prep(r8, R8_COLS)
+                c.executemany(f"INSERT INTO r8_cheque (proceso_id,{','.join(R8_COLS)}) VALUES ({','.join('?' * (len(R8_COLS) + 1))})",
+                              [(pid, *row) for row in p.itertuples(index=False, name=None)])
             for a in auditoria or []:
                 c.execute("INSERT INTO auditoria_control (proceso_id, control, esperado, obtenido, ok, detalle) VALUES (?,?,?,?,?,?)",
                           (pid, a["control"], str(a["pdf"]), str(a["excel"]), int(a["ok"]), a.get("detalle")))
@@ -424,7 +431,10 @@ class Database:
         for col in ("n_prev", "n_com", "n_dev", "n_pag", "n_sec", "n_sip"):
             r10[col] = r10[col].astype("Int64")
         aud = pd.read_sql_query("SELECT control, esperado AS pdf, obtenido AS excel, ok, detalle FROM auditoria_control WHERE proceso_id=?", c, params=(pid,))
-        return {"meta": meta, "r1": r1, "r7": r7, "docs": docs, "det": det, "r10": r10, "auditoria": aud,
+        r8 = pd.read_sql_query("SELECT * FROM r8_cheque WHERE proceso_id=? ORDER BY id", c, params=(pid,)).drop(columns=["id", "proceso_id"])
+        for col in ("fecha_emision", "fecha_entregado", "fecha_conciliacion", "fecha_impreso", "fecha_anulado"):
+            r8[col] = pd.to_datetime(r8[col], errors="coerce")
+        return {"meta": meta, "r1": r1, "r7": r7, "docs": docs, "det": det, "r10": r10, "r8": r8, "auditoria": aud,
                 "resumen": json.loads(meta.get("resumen_json") or "{}")}
 
 

@@ -134,6 +134,21 @@ REPORT_FIELDS: dict[str, list[Field]] = {
         F("sin", "SIN", ["SIN", "Retención SIN"]),
         F("estado", "Estado", ["Estado"], "text", True),
     ],
+    # --- Reporte 8 (Cheques): grupos ACR (acreedores) y EGA (ejecución del gasto, C-31) ---
+    "R8": [
+        F("grupo", "Grupo (ACR / EGA)", ["Grupo", "Tipo", "Tipo Cbte", "Tipo Comprobante", "Tipo Formulario", "Clase", "Form", "Formulario"]),
+        F("c31", "C-31 (Prev.Com.Dev.Pag.Sec.SIP)", ["C-31", "C31", "Nro. C-31", "Nº C-31", "Nro C31", "Clave C-31", "Nro. Cbte.", "Nro Cbte", "Nº Cbte.", "Comprobante",
+                                                     "Nro. Comprobante", "Nº Comprobante", "Cbte.", "Documento C-31"], "text", True),
+        F("partida", "Partida / Concepto", ["Partida", "Objeto", "Obj.", "Cod. Partida", "Concepto", "Cod. Acreedor", "Acreedor"]),
+        F("nro_cheque", "Nº Cheque", ["Nro Cheque", "Nro. Cheque", "Nº Cheque", "N° Cheque", "Cheque", "Numero Cheque", "Número Cheque", "No. Cheque"], "text", True),
+        F("nro_recibo", "Nº Recibo", ["Nro Recibo", "Nro. Recibo", "Nº Recibo", "N° Recibo", "Recibo", "Numero Recibo"]),
+        F("beneficiario", "Beneficiario", ["Beneficiario", "Nombre o Razón Social", "Nombre o Razon Social", "Girado a", "Pagado a", "Nombre"]),
+        F("fecha_emision", "Fecha de Emisión", ["Fecha Emisión", "Fecha Emision", "Fecha Cheque", "Fecha de Emisión", "Fecha"], "date"),
+        F("fecha_entregado", "Fecha Entregado", ["Fecha Entregado", "Fecha Entrega", "F. Entregado", "Fecha de Entrega", "Fecha Entregado Cheque"], "date"),
+        F("fecha_conciliacion", "Fecha Conciliación", ["Fecha Conciliación", "Fecha Conciliacion", "F. Conciliación", "Fecha de Conciliación", "Fecha Conciliado"], "date"),
+        F("estado", "Estado del cheque", ["Estado", "Estado Cheque", "Estado del Cheque"]),
+        F("importe", "Importe", ["Importe", "Monto", "Importe Cheque", "Monto Cheque", "Total Líquido", "Total Liquido", "Líquido Pagable", "Total Autorizado"], "num"),
+    ],
 }
 
 # Etiquetas repetidas que se distinguen por su orden de aparición en la fila

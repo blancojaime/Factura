@@ -12,7 +12,7 @@ import pandas as pd
 
 from app.database.db import Database
 from app.etl import excel_reader
-from app.etl import r9_parser, r10_pdf
+from app.etl import r8_cheques, r9_parser, r10_pdf
 from app.etl.columns import MappingResult
 from app.etl.control_pdf import compare_with_r9, parse_control_pdf
 from app.etl.merge import Cruce, Ejecucion, consolidar_ejecucion, construir_cruce, explicar_dif_r1_r9, reparar_r9
@@ -54,6 +54,7 @@ class Resultado:
     explic: dict
     stats: dict = field(default_factory=dict)
     archivos: dict = field(default_factory=dict)
+    r8: pd.DataFrame | None = None
 
 
 def _noop(*a, **k):
@@ -73,6 +74,9 @@ class Servicio:
             if archivos.get(rep):
                 an = excel_reader.analyze(archivos[rep], rep, self.db.get_aliases(rep), overrides.get(rep))
                 out.append(ColumnReview(rep, Path(archivos[rep]).name, an.headers, an.mapping))
+        if archivos.get("R8") and not r8_cheques.es_layout_sigep(archivos["R8"]):
+            _, _, h8, mp8 = r8_cheques.analizar(archivos["R8"], self.db.get_aliases("R8"), overrides.get("R8"))
+            out.append(ColumnReview("R8", Path(archivos["R8"]).name, h8, mp8))
         if archivos.get("R9"):
             pv = r9_parser.preview_mappings(archivos["R9"], self._learned_r9(), {k: overrides.get(k) for k in ("R9_DOC", "R9_BLOQUE", "R9_DET")})
             for sec, (labs, mp) in pv.items():
@@ -205,13 +209,28 @@ class Servicio:
             if pd.notna(maxd) and maxd.normalize() < corte:
                 log(f"   ℹ El último movimiento del R9 es del {maxd:%d/%m/%Y}, anterior a la fecha de corte indicada.")
 
+        # --- R8 · Cheques (opcional) ---
+        r8 = None
+        if archivos.get("R8"):
+            progress(0.78, "Leyendo Reporte 8 (cheques)…")
+            r8r = r8_cheques.parse_r8_excel(archivos["R8"], self.db.get_aliases("R8"), overrides.get("R8"))
+            r8 = r8r.df
+            stats["R8"] = {k: v for k, v in r8r.stats.items()}
+            log(f"R8: {r8r.stats['filas_validas']} cheques ({r8r.stats['ega']} EGA de gasto · {r8r.stats['acr']} ACR acreedores · {r8r.stats.get('pla', 0)} planillas) · {r8r.stats['descartadas']} filas descartadas")
+            for h, lab in r8r.stats.get("columnas_renombradas", []):
+                log(f"   ⚠ R8: columna «{h}» tratada como «{lab}»")
+            for w in r8r.advertencias:
+                log(f"   ⚠ R8: {w}")
+        else:
+            log("R8 no cargado: la tabla integral no incluirá datos de cheques.")
+
         # --- libretas y cruce ---
         progress(0.82, "Cruzando Reporte 9 y Reporte 10 por clave C-31…")
         nl = self.db.libretas_desde_r9(det)
         if nl:
             log(f"Libretas: se dieron de alta {nl} libretas detectadas en el Reporte 9 (complete su denominación en Configuración → Libretas).")
         libretas = self.db.list_libretas(True)
-        cruce = construir_cruce(docs, det, r10, libretas, r7, r1, programas=programas, fuentes=fuentes, organismos=organismos)
+        cruce = construir_cruce(docs, det, r10, libretas, r7, r1, programas=programas, fuentes=fuentes, organismos=organismos, r8=r8)
         con_den = int((libretas['descripcion'].fillna('').str.startswith('(detectada') == False).sum()) if len(libretas) else 0   # noqa: E712
         log(f"Libretas: {len(libretas)} registradas · {con_den} con denominación")
         c = cruce.stats
@@ -238,12 +257,12 @@ class Servicio:
             cols_ind = {k: (round(v, 2) if isinstance(v, float) else v) for k, v in ind.totales.items()}
             pid = self.db.save_proceso(str(corte.date()), gestion, {k: Path(v).name for k, v in archivos.items() if v}, r1, r7, docs, det, r10, cz,
                                        {"totales": cols_ind, "conciliacion": c, "explicacion_r1_r9": explic},
-                                       auditoria["checks"] if auditoria else None)
+                                       auditoria["checks"] if auditoria else None, r8=r8)
             self.db.auto_backup()
             log(f"Proceso #{pid} guardado en la base de datos.")
         stats["segundos"] = round(time.time() - t0, 1)
         progress(1.0, "Listo")
-        return Resultado(pid, corte, gestion, r1, r7, docs, det, r10, ej, cruce, ind, auditoria, explic, stats, {k: str(v) for k, v in archivos.items() if v})
+        return Resultado(pid, corte, gestion, r1, r7, docs, det, r10, ej, cruce, ind, auditoria, explic, stats, {k: str(v) for k, v in archivos.items() if v}, r8)
 
     def cargar_proceso(self, pid: int) -> Resultado:
         """Reconstruye un proceso guardado (para regenerar informes sin volver a leer los archivos)."""
@@ -253,24 +272,28 @@ class Servicio:
         programas = self.db.get_programas()
         fuentes, organismos = self.db.get_catalogo("catalogo_fuente"), self.db.get_catalogo("catalogo_organismo")
         ej = consolidar_ejecucion(d["r1"], d["r7"] if len(d["r7"]) else None, programas, fuentes, organismos)
-        cruce = construir_cruce(d["docs"].drop(columns=["_db_id"]), d["det"], d["r10"], self.db.list_libretas(True), d["r7"] if len(d["r7"]) else None, d["r1"], programas=programas, fuentes=fuentes, organismos=organismos)
+        r8 = d.get("r8") if d.get("r8") is not None and len(d.get("r8")) else None
+        cruce = construir_cruce(d["docs"].drop(columns=["_db_id"]), d["det"], d["r10"], self.db.list_libretas(True), d["r7"] if len(d["r7"]) else None, d["r1"], programas=programas, fuentes=fuentes, organismos=organismos, r8=r8)
         tot = {k: float(ej.df[k].sum()) for k in ("preventivo", "compromiso", "devengado", "pagado")}
         explic = explicar_dif_r1_r9(tot, d["det"], d["docs"])
         ind = calcular(ej.df, cruce, corte, meta["gestion"] or corte.year, self.db.get_catalogo("catalogo_fuente"), self.db.get_catalogo("catalogo_organismo"), d["det"], explic)
         aud = d["auditoria"]
         auditoria = {"checks": [dict(control=r.control, pdf=r.pdf, excel=r.excel, ok=bool(r.ok), detalle=r.detalle) for r in aud.itertuples()], "ok": bool(aud["ok"].all())} if len(aud) else None
         return Resultado(pid, corte, meta["gestion"], d["r1"], d["r7"], d["docs"].drop(columns=["_db_id"]), d["det"], d["r10"], ej, cruce, ind, auditoria, explic,
-                         d["resumen"], {})
+                         d["resumen"], {}, r8)
 
     # ------------------------------------------------------------------ 3. exportaciones
     def exportar_tablas_planas(self, res: Resultado, carpeta: str | Path) -> list[Path]:
         carpeta = Path(carpeta); carpeta.mkdir(parents=True, exist_ok=True)
         tag = f"{res.fecha_corte:%Y%m%d}"
-        return [
+        out = [
             excel_out.write_flat(carpeta / f"1_Tabla_Plana_Ejecucion_Presupuestaria_{tag}.xlsx", res.ej.df, excel_out.SPEC_EJECUCION, "Ejecución R1+R7"),
             excel_out.write_flat(carpeta / f"2_Tabla_Plana_Integral_Presupuesto_Tesoreria_{tag}.xlsx", res.cruce.integral, excel_out.SPEC_INTEGRAL, "Integral R9+R10"),
             excel_out.write_flat(carpeta / f"3_Tabla_Plana_Reporte10_Pagos_{tag}.xlsx", res.r10, excel_out.SPEC_R10, "Reporte 10"),
         ]
+        if len(res.cruce.cheques):
+            out.append(excel_out.write_flat(carpeta / f"4_Tabla_Plana_Reporte8_Cheques_{tag}.xlsx", res.cruce.cheques, excel_out.SPEC_CHEQUES, "Reporte 8 Cheques"))
+        return out
 
     def generar_informes(self, res: Resultado, carpeta: str | Path, word=True, pdf=True, excel=True, completo: bool = False) -> list[Path]:
         carpeta = Path(carpeta); carpeta.mkdir(parents=True, exist_ok=True)
@@ -283,6 +306,10 @@ class Servicio:
             out.append(word_report.generar_docx(carpeta / f"Informe_Ejecucion_{tag}.docx", portada, bloques))
         if pdf:
             out.append(pdf_report.generar_pdf(carpeta / f"Informe_Ejecucion_{tag}.pdf", portada, bloques))
+        if len(res.ind.planillas) and (word or pdf):
+            from app.reports import informe_planillas
+            pi = informe_planillas.generar(res.ind, ent, carpeta, tag, word=word, pdf=pdf)
+            out.extend(pi)
         if excel:
             out.append(excel_out.write_anexos(carpeta / f"Anexos_Ejecucion_{tag}.xlsx", res.ind, ent))
             if res.auditoria:
@@ -303,7 +330,7 @@ def _st(s) -> dict:
 
 
 def detectar_tipo(path: str | Path) -> str | None:
-    """Clasifica un archivo SIGEP soltado en la ventana: R1 | R7 | R9 | R10 | CTRL (o None si no se reconoce)."""
+    """Clasifica un archivo SIGEP soltado en la ventana: R1 | R7 | R8 | R9 | R10 | CTRL (o None si no se reconoce)."""
     p = Path(path)
     ext = p.suffix.lower()
     try:
@@ -327,6 +354,8 @@ def detectar_tipo(path: str | Path) -> str | None:
                 rows = [list(r) for _, r in zip(range(60), wb.worksheets[0].iter_rows(values_only=True))]
                 wb.close()
             keys = {norm_key(c) for r in rows for c in r if isinstance(c, str)}
+            if keys & {"nrocheque", "nrodecheque", "ncheque", "nocheque", "numerocheque"}:
+                return "R8"
             if {"importepreventivo", "importedevengado"} <= keys or "importepago" in keys:
                 return "R9"
             if "descripcionobjetodelgasto" in keys or ("objeto" in keys and "devengado" in keys):

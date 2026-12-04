@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 import xlsxwriter
 
+from app.reports.extras import etiqueta_mes
 from app.reports.indicadores import Indicadores, fecha_larga
 
 # (columna_df, encabezado, tipo, ancho)   tipo: text | int | money | date | datetime | pct
@@ -50,6 +51,9 @@ SPEC_INTEGRAL = [
     ("imp_devengado", "Importe Devengado", "money", 16), ("imp_pago", "Importe Pago", "money", 16),
     ("total_autorizado", "Total Autorizado Doc.", "money", 16),
     ("medio_pago", "Medio de Pago", "text", 18), ("nro_cheque", "Nº Cheque / otro medio (R9)", "text", 14), ("nro_transferencia", "Nº Transferencia SIGEP (R10)", "text", 16),
+    ("ck_nro_cheque", "Cheque · Nº Cheque (R8)", "text", 16), ("ck_nro_recibo", "Cheque · Nº Recibo (R8)", "text", 14),
+    ("ck_fecha_entregado", "Cheque · Fecha Entregado (R8)", "date", 14), ("ck_fecha_conciliacion", "Cheque · Fecha Conciliación (R8)", "date", 14),
+    ("ck_estado", "Cheque · Estado (R8)", "text", 14),
     ("cruce_metodo", "Método de Cruce", "text", 11), ("tes_nro_cbte", "Tesorería · Nro. Cbte.", "text", 16),
     ("tes_formulario", "Tesorería · Form", "text", 7), ("tes_nro_pago", "Tesorería · Nro. Pago (Transf. SIGEP)", "text", 14),
     ("tes_correlativo", "Tesorería · Correlativo", "text", 12), ("tes_beneficiario", "Beneficiario", "text", 36),
@@ -74,6 +78,18 @@ SPEC_R10 = [
     ("fecha_confirmacion", "Fecha Confirmación", "date", 12), ("fecha_estado", "Fecha Estado", "date", 12),
     ("total_autorizado", "Total Autorizado", "money", 16), ("total_liquido", "Total Líquido", "money", 16),
     ("sin", "SIN", "text", 5), ("estado", "Estado", "text", 14)]
+
+
+SPEC_CHEQUES = [
+    ("grupo", "Grupo (ACR / EGA / PLA)", "text", 10), ("c31_original", "Nro. Doc. Origen / C-31 (R8)", "text", 22), ("clave_c31", "Clave C-31 normalizada", "text", 20),
+    ("partida", "Partida / Concepto", "text", 12), ("nro_cheque", "Nº Cheque", "text", 14), ("nro_recibo", "Nº Recibo", "text", 14),
+    ("beneficiario", "Beneficiario", "text", 36), ("fecha_emision", "Fecha de Emisión", "date", 12), ("fecha_entregado", "Fecha Entregado", "date", 12),
+    ("fecha_conciliacion", "Fecha Conciliación", "date", 12), ("estado", "Estado del Cheque", "text", 16), ("importe", "Importe", "money", 16),
+    ("documento", "CI / NIT", "text", 12), ("nro_sigep", "Nro SIGEP", "text", 10), ("nro_pago", "Nro Pago (planillas)", "text", 12), ("modalidad", "Tipo planilla / modalidad", "text", 30),
+    ("fecha_impreso", "Fecha Impreso", "date", 12), ("fecha_anulado", "Fecha Anulado/Cancelado", "date", 12), ("glosa", "Glosa (R8)", "text", 50),
+    ("relacion", "Relación con el Reporte 9", "text", 32), ("cat_prg", "Cat. Prog. (PRG.PRY.ACT)", "text", 22), ("desc_cat_prg", "Apertura Programática", "text", 44),
+    ("objeto", "Partida (R9)", "text", 10), ("fte", "Fte.", "text", 6), ("org", "Org.", "text", 6), ("imp_pago_r9", "Importe Pago R9", "money", 16),
+    ("glosa_r9", "Glosa del C-31 (R9)", "text", 60)]
 
 
 def _formats(wb):
@@ -228,6 +244,69 @@ def _hoja_lista(wb, fm, nombre, titulo, df, cols, sumas=()):
     return ws
 
 
+def _hoja_agrupada(wb, fm, nombre, titulo, df, grupo, cols, sumas=(), nota=""):
+    """Tabla plana con SUBTOTALES por grupo (=SUBTOTAL(9,…)) y TOTAL GENERAL. Las columnas de tipo «retenido»/«saldo_*» son fórmulas vivas.
+    cols: (campo, encabezado, tipo, ancho)  tipo: text | date | money | retenido | saldo_comprometer | saldo_devengar | saldo_pagar"""
+    ws = wb.add_worksheet(nombre[:31])
+    ws.write_string(0, 0, titulo, fm["titulo"])
+    if nota:
+        ws.write_string(1, 0, nota, fm["sub"])
+    ws.set_row(3, 32)
+    for j, (f, h_, k, w) in enumerate(cols):
+        ws.write_string(3, j, h_, fm["head"]); ws.set_column(j, j, w)
+    idx = {c[0]: j for j, c in enumerate(cols)}
+    L = xlsxwriter.utility.xl_col_to_name
+
+    def formula(kind, r):
+        c = lambda f: f"{L(idx[f])}{r}"                      # noqa: E731
+        if kind == "retenido":
+            return f"={c('total_autorizado')}-{c('liquido')}"
+        if kind == "saldo_comprometer":
+            return f"={c('preventivo')}-{c('comprometido')}"
+        if kind == "saldo_devengar":
+            return f"=IF({c('comprometido')}<>0,{c('comprometido')},{c('preventivo')})-{c('devengado')}"
+        if kind == "saldo_pagar":
+            return f"={c('devengado')}-{c('pagado')}"
+        return None
+    fila = 4
+    d = df.reset_index(drop=True)
+    text_cols = [j for j, c in enumerate(cols) if c[2] not in ("money", "retenido", "saldo_comprometer", "saldo_devengar", "saldo_pagar")]
+    for gval, g in d.groupby(grupo, sort=False):
+        ini = fila
+        for rec in g.to_dict("records"):
+            for j, (f, _, k, _) in enumerate(cols):
+                v = rec.get(f)
+                if k in ("retenido", "saldo_comprometer", "saldo_devengar", "saldo_pagar"):
+                    ws.write_formula(fila, j, formula(k, fila + 1), fm["money"], float(v or 0.0))
+                elif v is None or (isinstance(v, float) and np.isnan(v)) or v is pd.NaT:
+                    ws.write_blank(fila, j, None, fm["text"])
+                elif k == "money":
+                    ws.write_number(fila, j, float(v), fm["money"])
+                elif k == "date":
+                    ws.write_datetime(fila, j, pd.Timestamp(v).to_pydatetime(), fm["date"])
+                else:
+                    ws.write_string(fila, j, str(v), fm["text"])
+            fila += 1
+        fin = fila - 1
+        ws.write_string(fila, 0, f"Subtotal · {gval}"[:80], fm["sub_text"])
+        for j in range(1, len(cols)):
+            if cols[j][0] in sumas:
+                ws.write_formula(fila, j, f"=SUBTOTAL(9,{L(j)}{ini + 1}:{L(j)}{fin + 1})", fm["sub_money"], float(g[cols[j][0]].fillna(0).sum()))
+            else:
+                ws.write_blank(fila, j, None, fm["sub_text"])
+        fila += 1
+    if len(d):
+        ws.write_string(fila, 0, "TOTAL GENERAL", fm["tot_text"])
+        for j in range(1, len(cols)):
+            if cols[j][0] in sumas:
+                ws.write_formula(fila, j, f"=SUBTOTAL(9,{L(j)}5:{L(j)}{fila})", fm["tot_money"], float(d[cols[j][0]].fillna(0).sum()))
+            else:
+                ws.write_blank(fila, j, None, fm["tot_text"])
+    ws.autofilter(3, 0, max(fila - 1, 3), len(cols) - 1)
+    ws.freeze_panes(4, 1)
+    return ws
+
+
 def write_anexos(path: str | Path, ind: Indicadores, entidad: dict) -> Path:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -238,6 +317,8 @@ def write_anexos(path: str | Path, ind: Indicadores, entidad: dict) -> Path:
     fm["sub"] = wb.add_format({**b, "italic": True, "font_color": "#555555"})
     fm["tot_text"] = wb.add_format({**b, "bold": True, "bg_color": "#D9E1F2", "top": 1})
     fm["tot_money"] = wb.add_format({**b, "bold": True, "bg_color": "#D9E1F2", "top": 1, "num_format": "#,##0.00"})
+    fm["sub_text"] = wb.add_format({**b, "bold": True, "bg_color": "#EEF3FA", "top": 1, "italic": True})
+    fm["sub_money"] = wb.add_format({**b, "bold": True, "bg_color": "#EEF3FA", "top": 1, "italic": True, "num_format": "#,##0.00"})
     fm["tot_pct"] = wb.add_format({**b, "bold": True, "bg_color": "#D9E1F2", "top": 1, "num_format": "0.00"})
 
     def hoja(nombre, titulo, df, cols, extra=None):
@@ -295,8 +376,35 @@ def write_anexos(path: str | Path, ind: Indicadores, entidad: dict) -> Path:
                     [("prg", "PRG", "text", 7), ("desc_programa", "Denominación del Programa", "text", 30), ("cat_prg", "PRG.PRY.ACT", "text", 22), ("desc_cat_prg", "Apertura programática", "text", 36),
                      ("clave_c31", "C-31 (Prev.Com.Dev.Pag.Sec.SIP)", "text", 18), ("fecha", "Fecha", "date", 11), ("objeto", "Partida", "text", 9), ("desc_objeto", "Descripción Partida", "text", 28),
                      ("fte", "Fte.", "text", 6), ("org", "Org.", "text", 6), ("glosa", "Glosa", "text", 60), ("tes_beneficiario", "Beneficiario", "text", 30), ("medio_pago", "Medio de pago", "text", 16),
-                     ("nro_cheque", "Nº Cheque", "text", 10), ("nro_transferencia", "Nº Transferencia", "text", 14), ("imp_devengado", "Devengado", "money", 15), ("imp_pago", "Pagado", "money", 15)],
+                     ("nro_cheque", "Nº Cheque", "text", 12), ("ck_nro_recibo", "Nº Recibo", "text", 12), ("ck_fecha_entregado", "Fecha Entregado", "date", 12),
+                     ("ck_fecha_conciliacion", "Fecha Conciliación", "date", 12), ("ck_estado", "Estado Cheque", "text", 13),
+                     ("nro_transferencia", "Nº Transferencia", "text", 14), ("imp_devengado", "Devengado", "money", 15), ("imp_pago", "Pagado", "money", 15)],
                     sumas=("imp_devengado", "imp_pago"))
+
+    # --- Planillas (R10 tipo Planilla) agrupadas por Nombre o Razón Social, con subtotales
+    if len(ind.planillas):
+        pl = ind.planillas.copy()
+        pl["mes_txt"] = pl["mes_planilla"].map(etiqueta_mes)
+        _hoja_agrupada(wb, fm, "Planillas", f"Planillas de pago (Reporte 10, Tipo «Planilla») por Nombre o Razón Social · al {fecha_larga(ind.fecha_corte)}", pl, "beneficiario",
+                       [("beneficiario", "Nombre o Razón Social", "text", 38), ("documento", "CI / NIT", "text", 13), ("mes_txt", "Mes de la planilla", "text", 16),
+                        ("fecha_pago", "Fecha de pago", "date", 12), ("nro_pago", "Nro. Pago", "text", 12), ("nro_cbte", "Nro. Cbte.", "text", 11), ("estado", "Estado", "text", 13),
+                        ("glosa", "Glosa", "text", 60), ("total_autorizado", "Total Aprobado", "money", 16), ("retenido", "Retenido", "retenido", 16), ("liquido", "Líquido Pagado", "money", 16),
+                        ("nro_cheque", "Nº Cheque (R8)", "text", 12), ("ck_estado", "Estado Cheque", "text", 13), ("ck_fecha_entregado", "Fecha Entregado", "date", 12),
+                        ("ck_fecha_conciliacion", "Fecha Conciliación", "date", 12)],
+                       sumas=("total_autorizado", "retenido", "liquido"), nota="Retenido = Total Aprobado − Líquido Pagado (fórmula). Subtotales con SUBTOTAL(9): se recalculan al filtrar. No incluye pagos anulados.")
+
+    # --- Preventivos y compromisos por apertura programática (R9), con subtotales por categoría programática
+    if len(ind.prev_comp):
+        pc = ind.prev_comp.copy()
+        pc["cat_txt"] = pc["cat_prg"] + "  " + pc["desc_cat_prg"].fillna("").astype(str).str.strip()
+        _hoja_agrupada(wb, fm, "Prev y Compromisos", f"Preventivos y compromisos por apertura programática (Reporte 9) · al {fecha_larga(ind.fecha_corte)}", pc, "cat_txt",
+                       [("cat_prg", "Cat. Programática", "text", 14), ("desc_cat_prg", "Descripción Cat. Programática", "text", 44), ("fecha_registro", "Fecha de Registro", "date", 12),
+                        ("clave_c31", "Nº C-31", "text", 16), ("glosa", "Glosa", "text", 60), ("preventivo", "Monto Preventivo", "money", 16), ("comprometido", "Monto Comprometido", "money", 16),
+                        ("devengado", "Devengado", "money", 15), ("pagado", "Pagado", "money", 15), ("saldo_comprometer", "Saldo por Comprometer", "saldo_comprometer", 16),
+                        ("saldo_devengar", "Saldo por Devengar", "saldo_devengar", 16), ("saldo_pagar", "Saldo por Pagar", "saldo_pagar", 16), ("situacion", "Situación", "text", 30)],
+                       sumas=("preventivo", "comprometido", "devengado", "pagado", "saldo_comprometer", "saldo_devengar", "saldo_pagar"),
+                       nota="Saldo por Comprometer = Preventivo − Comprometido · Saldo por Devengar = (Comprometido, o el Preventivo si aún no se comprometió) − Devengado · "
+                            "Saldo por Pagar = Devengado − Pagado (fórmulas vivas). No incluye documentos ELABORADO/VERIFICADO.")
 
     # --- Pagos por libreta
     if len(ind.por_libreta):

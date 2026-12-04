@@ -27,7 +27,7 @@ GRIS_BTN = "#8794A6"
 FONDO = "#EAF0F6"
 PANEL = "#FFFFFF"
 BORDE = "#B8C4D2"
-ACENTO = {"R1": "#2C5282", "R7": "#6B46C1", "R9": "#0F766E", "R10": "#C05621", "CTRL": "#5B6573"}
+ACENTO = {"R1": "#2C5282", "R7": "#6B46C1", "R8": "#B7791F", "R9": "#0F766E", "R10": "#C05621", "CTRL": "#5B6573"}
 
 
 def aplicar_tema():

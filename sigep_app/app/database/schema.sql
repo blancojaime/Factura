@@ -120,6 +120,14 @@ CREATE TABLE IF NOT EXISTS r10_pago (                              -- 1 fila por
     es_sip INTEGER NOT NULL DEFAULT 0
 );
 
+CREATE TABLE IF NOT EXISTS r8_cheque (                             -- 1 fila por cheque del Reporte 8 (grupos ACR y EGA)
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    proceso_id    INTEGER NOT NULL REFERENCES proceso(id) ON DELETE CASCADE,
+    grupo TEXT, c31_original TEXT, clave_c31 TEXT, partida TEXT, nro_cheque TEXT, nro_recibo TEXT, beneficiario TEXT,
+    fecha_emision TEXT, fecha_entregado TEXT, fecha_conciliacion TEXT, estado TEXT, importe REAL,
+    documento TEXT, glosa TEXT, nro_sigep TEXT, nro_pago TEXT, fecha_impreso TEXT, fecha_anulado TEXT, modalidad TEXT
+);
+
 -- resultado del cruce R9 <-> R10 (clave C-31, con respaldo por Nro. Pago)
 CREATE TABLE IF NOT EXISTS cruce_c31 (
     id               INTEGER PRIMARY KEY AUTOINCREMENT,

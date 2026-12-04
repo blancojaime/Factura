@@ -17,7 +17,7 @@ def cli(argv):
             pass
     ap = argparse.ArgumentParser(prog="JBReportesSIGEP --cli")
     ap.add_argument("--cli", action="store_true")
-    ap.add_argument("--r1", required=True); ap.add_argument("--r7"); ap.add_argument("--r9", required=True)
+    ap.add_argument("--r1", required=True); ap.add_argument("--r7"); ap.add_argument("--r8", help="Reporte 8 Cheques (Excel, opcional)"); ap.add_argument("--r9", required=True)
     ap.add_argument("--r10", required=True); ap.add_argument("--ctrl")
     ap.add_argument("--corte", required=True, help="Fecha de corte AAAA-MM-DD")
     ap.add_argument("--salida", required=True); ap.add_argument("--db")
@@ -50,7 +50,7 @@ def cli(argv):
         print("Fuentes y organismos importados:", db.import_fuentes_organismos_excel(a.fuentes_organismos))
     if a.programas:
         n, errs = db.import_programas_excel(a.programas); print(f"Programas importados: {n}", errs or "")
-    res = sv.procesar({"R1": a.r1, "R7": a.r7, "R9": a.r9, "R10": a.r10, "CTRL": a.ctrl}, a.corte,
+    res = sv.procesar({"R1": a.r1, "R7": a.r7, "R8": a.r8, "R9": a.r9, "R10": a.r10, "CTRL": a.ctrl}, a.corte,
                       progress=lambda f, m: print(f"[{f * 100:5.1f}%] {m}"), log=print)
     files = sv.exportar_tablas_planas(res, a.salida)
     if not a.sin_informes:

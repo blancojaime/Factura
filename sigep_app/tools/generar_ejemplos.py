@@ -50,6 +50,10 @@ NOMBRES = ["PEREZ MAMANI JUAN CARLOS", "QUISPE FLORES MARIA ELENA", "MAMANI COND
            "RAMOS HUANCA OSCAR", "COPA LUQUE ESTHER", "EMPRESA FERRETERIA EL PROGRESO S.R.L.", "LIBRERIA Y PAPELERIA LA PAZ S.R.L."]
 
 
+EMPLEADOS = ["ALANOCA QUISPE MIRIAM", "BLANCO TORREZ HUGO", "CABRERA MAMANI ELIZABETH", "DELGADO APAZA FREDDY", "ESPINOZA CHOQUE LAURA", "FERNANDEZ LIMACHI RENE"]
+PESOS = [30, 25, 20, 15, 10, 8]
+
+
 def fmt_us(v):
     return f"({abs(v):,.2f})" if v < 0 else f"{v:,.2f}"
 
@@ -73,7 +77,18 @@ def construir():
             nro_pago += 1; corr += 1
             docs.append(dict(base, tipo="Original", com=1, dev=1, pag=1, sec=0, sist="PAG", nropago=str(nro_pago) if modo != "cheque" else str(10 + i),
                              estado="CONCILIADO" if modo != "cheque" else "ENTREGADO", fecha=f + timedelta(days=6), lines=L(0, 0, 0, m)))
-            if modo != "cheque":
+            if modo == "planilla":
+                kpl = sum(1 for e in EXP[:i - 1] if e[5] == "planilla")            # 0,1,2 -> marzo, abril, mayo
+                mes = ["MARZO", "ABRIL", "MAYO"][kpl % 3]
+                emps = EMPLEADOS if kpl != 1 else EMPLEADOS[:-1]                    # en abril falta un empleado (sin pago): permite mostrar deuda/omisión
+                pesos = [PESOS[EMPLEADOS.index(e)] for e in emps]
+                montos = [round(m * w / sum(pesos), 2) for w in pesos]; montos[-1] = round(m - sum(montos[:-1]), 2)
+                for j, (nom, mm_) in enumerate(zip(emps, montos)):
+                    corr += 1
+                    r10.append(dict(form="", cbte="5.0", nro_pago=str(nro_pago), corr=str(corr), tdoc="CI", doc=str(4000000 + EMPLEADOS.index(nom) * 31337), nombre=nom,
+                                    cta=str(10000050000000 + EMPLEADOS.index(nom) * 53), glosa=f"REGISTRO DE PAGO DE SUELDOS MES DE {mes}/2026 AL PERSONAL, SEGUN PLANILLA DE PAGO (EJEMPLO)",
+                                    fgen=f + timedelta(days=6), fconf=f + timedelta(days=9), fest=f + timedelta(days=10), total=mm_, liq=round(mm_ * 0.93, 2), estado="CONCILIADO"))
+            elif modo != "cheque":
                 nom = NOMBRES[(i * 5) % len(NOMBRES)]
                 emp = nom.startswith(("EMPRESA", "LIBRERIA"))
                 r10.append(dict(form="C" if modo == "trb" else "", cbte=f"{i}.1.1.1.0.0" if modo == "trb" else "5.0", nro_pago=str(nro_pago), corr=str(corr),
@@ -298,10 +313,77 @@ def catalogos_fuentes(d):
     wb.save(d / "Config_Fuentes_y_Organismos_Ejemplo.xlsx")
 
 
+def r8_cheques(docs, d):
+    """Reporte 8 · Cheques en el formato nativo de SIGEP (RPagListadoCheques): bloques ACR, EGA y PLA en una sola hoja."""
+    import openpyxl
+    wb = openpyxl.Workbook(); ws = wb.active; ws.title = "RPagListadoCheques"
+    H1 = {0: "Nro. Doc. Origen Acr/Ega", 4: "Tipo Doc.", 9: "Documento", 13: "Nombre o Razon Social", 24: "Nro CHEQUE", 27: "Nro RECIBO", 29: "Nro SIGEP", 31: "Nro GRUPO",
+          32: "ACR", 38: "GLOSA", 45: "Fecha Generado", 50: "Fecha Impreso", 55: "Fecha Entregado", 59: "Fecha Anulado o Cancelad", 62: "Fecha Conciliación", 64: "Monto", 67: "Estado"}
+    H2 = {1: "Tipo Planilla", 2: "Modalidad", 12: "Nro. Formulario", 16: "Tipo Doc.", 20: "Documento", 22: "Nombre o Razon Social", 30: "Nro CHEQUE", 34: "Nro RECIBO", 40: "Nro PAGO",
+          41: "Nro GRUPO", 42: "GLOSA", 47: "Fecha Generado", 53: "Fecha Impreso", 57: "Fecha Entregado", 61: "Fecha Anulado o Cancelado", 64: "Monto", 67: "Estado"}
+    B1 = dict(c31=1, tdoc=5, doc=10, nom=14, chq=24, rec=26, sig=29, grp=31, par=33, glo=38, gen=44, imp=49, ent=54, anu=58, con=63, mon=66, est=69)
+    B2 = dict(tipo=1, mod=3, tdoc=15, doc=21, nom=23, chq=30, rec=33, pago=40, glo=42, gen=46, imp=52, ent=56, anu=60, mon=66, est=69)
+
+    def put(r, cols, val):
+        for k, v in val.items():
+            if v is not None:
+                ws.cell(row=r, column=cols[k] + 1, value=v)
+    for c, t in H1.items():
+        ws.cell(row=1, column=c + 1, value=t)
+    ws.cell(row=2, column=8, value="Gobierno Autónomo Municipal de Ejemplo (DATOS FICTICIOS)")
+    ws.cell(row=3, column=9, value="DIRECCION ADMINISTRATIVA Y FINANCIERA.")
+    r = 4; ws.cell(row=r, column=2, value="ACR")
+    ch = 10890
+    f0 = datetime(2026, 3, 12, 13, 41, 42)
+    acr = [("ADMINISTRACION CENTRAL - CNS", "ENT", "1327", 34277.5, None), ("GESTORA PUBLICA DE LA SEGURIDAD SOCIAL DE LARGO PLAZO", "NIT", "310630029", 20877.76, "401"),
+           ("GESTORA PUBLICA DE LA SEGURIDAD SOCIAL DE LARGO PLAZO", "NIT", "310630029", 6855.5, "79")]
+    for n, (nom, td, dc, mo, par) in enumerate(acr, start=1):
+        r += 1; ch += 1
+        put(r, B1, dict(c31=f"{n}.1", tdoc=td, doc=dc, nom=nom, chq=str(ch), rec=str(40 + n), sig=40 + n, grp=n, par=par, glo=f"PAGO GENERADO CORRESPONDIENTE AL COMPROBANTE A01-{n}.",
+                        gen=f0 + timedelta(days=n), imp=f0 + timedelta(days=n, hours=1), ent=f0 + timedelta(days=n, hours=2), con=f0 + timedelta(days=n + 6), mon=mo, est="CONCILIADO"))
+    r += 1; ws.cell(row=r, column=2, value="EGA")
+    r8recs = {d_["prev"]: d_ for d_ in docs if d_["pag"] == 1}                       # C-31 de pago por expediente
+    for i, (cat, fte, org, obj, m, modo) in enumerate(EXP, start=1):
+        if modo not in ("trb", "cheque"):
+            continue
+        dc_ = r8recs.get(i)
+        if not dc_:
+            continue
+        f = dc_["fecha"]
+        nom = NOMBRES[(i * 5) % len(NOMBRES)]
+        key = f"{i}.1.1.1.0.0"
+        if i % 7 == 3:                                                           # cheque anulado y reemplazado por otro vigente
+            r += 1; ch += 1
+            put(r, B1, dict(c31=key, tdoc="CI", doc=str(3000000 + i * 12345), nom=nom, chq=str(ch), rec=str(ch - 10800), sig=ch - 10800, grp=1, glo="REGISTRO DE PAGO (EJEMPLO)",
+                            gen=f, imp=f + timedelta(hours=1), anu=f + timedelta(days=1), mon=m, est="ANULADO"))
+        r += 1; ch += 1
+        entregado = None if modo == "cheque" and i % 2 == 0 else f + timedelta(days=1)
+        put(r, B1, dict(c31=key, tdoc="CI", doc=str(3000000 + i * 12345), nom=nom, chq=str(ch), rec=str(ch - 10800), sig=ch - 10800, grp=1, glo="REGISTRO DE PAGO (EJEMPLO)",
+                        gen=f, imp=f + timedelta(hours=1), ent=entregado, con=(f + timedelta(days=5) if modo == "trb" else None), mon=m,
+                        est="CONCILIADO" if modo == "trb" else ("ENTREGADO" if entregado else "IMPRESO")))
+    r += 1; ws.cell(row=r, column=2, value="PLA")
+    r += 1
+    for c, t in H2.items():
+        ws.cell(row=r, column=c + 1, value=t)
+    r += 1; ws.cell(row=r, column=8, value="URH - ")
+    for rr in _R10_CACHE:                                                         # cada empleado de planilla = un cheque (cheque por beneficiario)
+        if rr["cbte"] != "5.0":
+            continue
+        r += 1; ch += 1
+        put(r, B2, dict(tipo="Extraordinaria", mod="PERSONAL DE PLANTA", tdoc=rr["tdoc"], doc=rr["doc"], nom=rr["nombre"], chq=str(ch), rec=str(ch - 10800), pago=rr["nro_pago"],
+                        glo=rr["glosa"], gen=rr["fgen"], imp=rr["fgen"] + timedelta(hours=1), ent=rr["fgen"] + timedelta(days=1), mon=rr["liq"], est="CONCILIADO"))
+    wb.save(d / "8_Reporte_Cheques.xlsx")
+
+
+_R10_CACHE: list = []
+
+
 def main(out="ejemplos"):
     d = Path(out); d.mkdir(parents=True, exist_ok=True)
     docs, r10 = construir()
+    _R10_CACHE[:] = r10
     r1_r7(docs, d)
+    r8_cheques(docs, d)
     G = r9(docs, d)
     tot = r10_pdf(r10, d)
     control_pdf(docs, G, d)
