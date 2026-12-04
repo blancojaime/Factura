@@ -77,3 +77,17 @@ def test_persistencia_r8(corrida):
     sv, res, out = corrida
     r2 = sv.cargar_proceso(res.proceso_id)
     assert len(r2.cruce.cheques) == len(res.cruce.cheques) and len(r2.ind.planillas) == len(res.ind.planillas)
+
+
+def test_sin_r8_no_falla(tmp_path):
+    """El Reporte 8 es opcional: sin él todo funciona (3 tablas planas, sin hojas de cheque)."""
+    from app.database.db import Database
+    from app.service import Servicio, detectar_tipo
+    files = {detectar_tipo(f): str(f) for f in EJ.iterdir() if detectar_tipo(f)}
+    files.pop("R8")
+    sv = Servicio(Database(tmp_path / "t.db"))
+    res = sv.procesar(files, "2026-06-30")
+    assert res.r8 is None and res.cruce.cheques is None
+    assert len(sv.exportar_tablas_planas(res, tmp_path)) == 3
+    assert len(sv.generar_informes(res, tmp_path)) >= 5
+    assert res.cruce.integral["ck_nro_cheque"].isna().all()

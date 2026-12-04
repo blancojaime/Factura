@@ -291,7 +291,7 @@ class Servicio:
             excel_out.write_flat(carpeta / f"2_Tabla_Plana_Integral_Presupuesto_Tesoreria_{tag}.xlsx", res.cruce.integral, excel_out.SPEC_INTEGRAL, "Integral R9+R10"),
             excel_out.write_flat(carpeta / f"3_Tabla_Plana_Reporte10_Pagos_{tag}.xlsx", res.r10, excel_out.SPEC_R10, "Reporte 10"),
         ]
-        if len(res.cruce.cheques):
+        if res.cruce.cheques is not None and len(res.cruce.cheques):
             out.append(excel_out.write_flat(carpeta / f"4_Tabla_Plana_Reporte8_Cheques_{tag}.xlsx", res.cruce.cheques, excel_out.SPEC_CHEQUES, "Reporte 8 Cheques"))
         return out
 

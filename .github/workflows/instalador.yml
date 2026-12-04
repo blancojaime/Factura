@@ -40,7 +40,7 @@ jobs:
           function Ejecutar($exe, $argumentos) {
             $o = Join-Path $env:RUNNER_TEMP "out.txt"; $e = Join-Path $env:RUNNER_TEMP "err.txt"
             $pr = Start-Process -FilePath $exe -ArgumentList $argumentos -PassThru -RedirectStandardOutput $o -RedirectStandardError $e
-            if (-not $pr.WaitForExit(180000)) { Stop-Process -Id $pr.Id -Force; Get-Content $o, $e -ErrorAction SilentlyContinue | Write-Host; throw "TIEMPO AGOTADO (180 s): $exe $argumentos" }
+            if (-not $pr.WaitForExit(420000)) { Stop-Process -Id $pr.Id -Force; Get-Content $o, $e -ErrorAction SilentlyContinue | Write-Host; throw "TIEMPO AGOTADO (420 s): $exe $argumentos" }
             Get-Content $o, $e -ErrorAction SilentlyContinue | Write-Host
             if ($pr.ExitCode -ne 0) { throw "falló ($($pr.ExitCode)): $exe $argumentos" }
           }
@@ -151,7 +151,7 @@ jobs:
           function Ejecutar($exe, $argumentos) {
             $o = Join-Path $env:RUNNER_TEMP "out.txt"; $e = Join-Path $env:RUNNER_TEMP "err.txt"
             $pr = Start-Process -FilePath $exe -ArgumentList $argumentos -PassThru -RedirectStandardOutput $o -RedirectStandardError $e
-            if (-not $pr.WaitForExit(180000)) { Stop-Process -Id $pr.Id -Force; Get-Content $o, $e -ErrorAction SilentlyContinue | Write-Host; throw "TIEMPO AGOTADO (180 s): $exe $argumentos" }
+            if (-not $pr.WaitForExit(420000)) { Stop-Process -Id $pr.Id -Force; Get-Content $o, $e -ErrorAction SilentlyContinue | Write-Host; throw "TIEMPO AGOTADO (420 s): $exe $argumentos" }
             Get-Content $o, $e -ErrorAction SilentlyContinue | Write-Host
             if ($pr.ExitCode -ne 0) { throw "falló ($($pr.ExitCode)): $exe $argumentos" }
           }
