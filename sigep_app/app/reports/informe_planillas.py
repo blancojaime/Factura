@@ -56,10 +56,10 @@ def g_mensual(res: dict, path: Path) -> Path:
     return path
 
 
-def g_matriz(res: dict, path: Path, top: int = 30) -> Path:
+def g_matriz(res: dict, path: Path, top: int = 25) -> Path:
     mat = res["matriz"]; per = res["periodos"]
     d = mat[per].head(top)
-    fig, ax = plt.subplots(figsize=(10, 0.28 * len(d) + 2.2))
+    fig, ax = plt.subplots(figsize=(10, min(0.26 * len(d) + 2.0, 7.5)))
     vals = d.to_numpy(dtype=float)
     im = ax.imshow(np.where(np.isnan(vals), np.nan, vals), aspect="auto", cmap="Greens")
     for i in range(vals.shape[0]):

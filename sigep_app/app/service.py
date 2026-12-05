@@ -300,16 +300,13 @@ class Servicio:
         ent = self.db.get_entidad()
         tag = f"{res.fecha_corte:%Y%m%d}"
         out: list[Path] = []
+        self.advertencias_informes = []
         imgs = charts.generar_todos(res.ind, carpeta / "graficos")
         portada, bloques = informe.construir(res.ind, ent, imgs, res.auditoria, res.explic, res.ej.stats, detalle_max=None if completo else 400)
         if word:
             out.append(word_report.generar_docx(carpeta / f"Informe_Ejecucion_{tag}.docx", portada, bloques))
         if pdf:
             out.append(pdf_report.generar_pdf(carpeta / f"Informe_Ejecucion_{tag}.pdf", portada, bloques))
-        if len(res.ind.planillas) and (word or pdf):
-            from app.reports import informe_planillas
-            pi = informe_planillas.generar(res.ind, ent, carpeta, tag, word=word, pdf=pdf)
-            out.extend(pi)
         if excel:
             out.append(excel_out.write_anexos(carpeta / f"Anexos_Ejecucion_{tag}.xlsx", res.ind, ent))
             if res.auditoria:
@@ -317,6 +314,14 @@ class Servicio:
                 out.append(excel_out.write_auditoria(carpeta / f"Auditoria_vs_PDF_{tag}.xlsx", res.auditoria["checks"], extra))
             if res.ej.control is not None:
                 out.append(self._guardar_control_r1_r7(res, carpeta / f"Control_R1_vs_R7_{tag}.xlsx"))
+        if len(res.ind.planillas) and (word or pdf):
+            try:
+                from app.reports import informe_planillas
+                out.extend(informe_planillas.generar(res.ind, ent, carpeta, tag, word=word, pdf=pdf))
+            except Exception as e:  # noqa: BLE001  el informe de planillas no debe impedir los demás entregables
+                import traceback
+                (carpeta / "error_informe_planillas.txt").write_text(traceback.format_exc(), encoding="utf-8")
+                self.advertencias_informes = [f"No se pudo generar el Informe de Planillas: {e}"]
         return out
 
     def _guardar_control_r1_r7(self, res: Resultado, path: Path) -> Path:

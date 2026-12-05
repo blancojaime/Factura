@@ -95,7 +95,10 @@ def generar_pdf(path: str | Path, portada: dict, bloques: list) -> Path:
         elif k == "img":
             _, img, w_cm, caption = b
             im = Image(str(img)); r = im.imageHeight / im.imageWidth
-            w = min(w_cm * cm, W); im.drawWidth = w; im.drawHeight = w * r; im.hAlign = "CENTER"
+            w = min(w_cm * cm, W); h = w * r
+            if h > 14.0 * cm:                                  # nunca más alto que el marco de la página (también apaisada)
+                h = 14.0 * cm; w = h / r
+            im.drawWidth = w; im.drawHeight = h; im.hAlign = "CENTER"
             S.append(KeepTogether([im, Paragraph(escape(caption), cap), Spacer(1, 6)]))
         elif k == "table":
             S.append(_tabla(b[1], Wcur)); S.append(Spacer(1, 8))

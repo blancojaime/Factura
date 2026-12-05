@@ -104,7 +104,13 @@ def generar_docx(path: str | Path, portada: dict, bloques: list) -> Path:
         elif kind == "img":
             _, img, w_cm, cap = b
             p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            p.add_run().add_picture(str(img), width=Cm(min(w_cm, avail[0])))
+            from PIL import Image as _PI
+            with _PI.open(str(img)) as _im:
+                _r = _im.height / _im.width
+            _w = min(w_cm, avail[0])
+            if _w * _r > 14.0:                                  # no más alto que la página (también apaisada)
+                _w = 14.0 / _r
+            p.add_run().add_picture(str(img), width=Cm(_w))
             c = doc.add_paragraph(); c.alignment = WD_ALIGN_PARAGRAPH.CENTER
             rr = c.add_run(cap); rr.italic = True; rr.font.size = Pt(8)
         elif kind == "table":

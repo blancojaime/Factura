@@ -91,3 +91,26 @@ def test_sin_r8_no_falla(tmp_path):
     assert len(sv.exportar_tablas_planas(res, tmp_path)) == 3
     assert len(sv.generar_informes(res, tmp_path)) >= 5
     assert res.cruce.integral["ck_nro_cheque"].isna().all()
+
+
+def test_informe_planillas_muchos_beneficiarios(tmp_path):
+    """Con decenas de empleados el mapa de calor no debe desbordar la página (error real de reportlab 'too large on page')."""
+    import numpy as np
+    import pandas as pd
+    from app.reports import informe_planillas
+    from app.reports.indicadores import Indicadores
+    rng = np.random.default_rng(1)
+    rows = []
+    for k in range(90):
+        for m in ("2026-01", "2026-02", "2026-03", "2026-04", "2026-05"):
+            if rng.random() < 0.05:
+                continue
+            ap = float(rng.integers(3000, 9000))
+            rows.append(dict(beneficiario=f"EMPLEADO NUMERO {k:03d} CON NOMBRE LARGO", documento=str(1000 + k), nro_pago=str(k), nro_cbte="5.0",
+                             fecha_pago=pd.Timestamp(m + "-28"), mes_pago=m, mes_planilla=m, mes_origen="glosa", glosa="SUELDOS", estado="CONCILIADO",
+                             total_autorizado=ap, retenido=round(ap * .13, 2), liquido=round(ap * .87, 2), nro_cheque=None, ck_estado=None,
+                             ck_fecha_entregado=pd.NaT, ck_fecha_conciliacion=pd.NaT))
+    ind = Indicadores.__new__(Indicadores)
+    ind.planillas = pd.DataFrame(rows); ind.deuda_personal = pd.DataFrame(); ind.gestion = 2026; ind.fecha_corte = pd.Timestamp("2026-06-30")
+    fs = informe_planillas.generar(ind, {"nombre": "X"}, tmp_path, "t")
+    assert len(fs) == 2 and all(f.stat().st_size > 10000 for f in fs)

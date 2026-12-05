@@ -578,6 +578,9 @@ class App(_Base):
             messagebox.showerror("Informes", f"{e}\n\n{traceback.format_exc()[-800:]}"); return
         for f in files:
             self.lst_inf.write("✔ " + str(f))
+        for w in getattr(self.sv, "advertencias_informes", []):
+            self.lst_inf.write("⚠ " + w + " (detalle en error_informe_planillas.txt)")
+        self.sv.advertencias_informes = []
         self._status(f"{len(files)} archivo(s) generados en {out}")
 
     # ---- 6. Catálogos e historial ----
