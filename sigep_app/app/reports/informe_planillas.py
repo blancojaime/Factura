@@ -56,20 +56,30 @@ def g_mensual(res: dict, path: Path) -> Path:
     return path
 
 
-def g_matriz(res: dict, path: Path, top: int = 25) -> Path:
-    mat = res["matriz"]; per = res["periodos"]
-    d = mat[per].head(top)
-    fig, ax = plt.subplots(figsize=(10, min(0.26 * len(d) + 2.0, 7.5)))
-    vals = d.to_numpy(dtype=float)
-    im = ax.imshow(np.where(np.isnan(vals), np.nan, vals), aspect="auto", cmap="Greens")
-    for i in range(vals.shape[0]):
-        for j in range(vals.shape[1]):
-            if np.isnan(vals[i, j]):
-                ax.text(j, i, "SIN PAGO", ha="center", va="center", fontsize=6.5, color="#C00000", fontweight="bold")
-    ax.set_xticks(range(len(per))); ax.set_xticklabels([etiqueta_mes(m) for m in per])
-    ax.set_yticks(range(len(d))); ax.set_yticklabels([_short(i, 36) for i in d.index], fontsize=7)
-    ax.set_title(f"Líquido pagado por beneficiario y mes (primeros {len(d)}; «SIN PAGO» = sin pago registrado)", fontsize=10, loc="left")
-    fig.colorbar(im, ax=ax, format=FuncFormatter(_millones), shrink=.7)
+def g_matriz(res: dict, path: Path, top: int = 0) -> Path:
+    """Mapa de calor MENSUAL: una fila por mes y una columna por indicador (color normalizado por columna, con el valor en cada celda)."""
+    pm, mat, per = res["por_mes"], res["matriz"], res["periodos"]
+    total_emp = int(mat.shape[0])
+    d = pd.DataFrame({"Empleados\npagados": pm["empleados"].to_numpy(dtype=float),
+                      "Empleados\nsin pago": (total_emp - pm["empleados"]).to_numpy(dtype=float),
+                      "Total\naprobado": pm["aprobado"].to_numpy(dtype=float), "Retenido": pm["retenido"].to_numpy(dtype=float),
+                      "Líquido\npagado": pm["liquido"].to_numpy(dtype=float), "Líquido prom.\npor empleado": pm["promedio"].to_numpy(dtype=float)},
+                     index=[etiqueta_mes(m) for m in pm["mes_planilla"]])
+    norm = (d - d.min()) / (d.max() - d.min()).replace(0, 1)
+    fig, ax = plt.subplots(figsize=(10, 0.6 * len(d) + 2.0))
+    ax.imshow(norm.to_numpy(), aspect="auto", cmap="Greens", vmin=0, vmax=1.15)
+    for i in range(d.shape[0]):
+        for j, c in enumerate(d.columns):
+            v = d.iloc[i, j]
+            txt = str(int(v)) if "Empleados" in c else fmt_bo(v, 0)
+            rojo = c.startswith("Empleados\nsin") and v > 0
+            ax.text(j, i, txt, ha="center", va="center", fontsize=8.5, fontweight="bold" if rojo else None,
+                    color="#C00000" if rojo else ("white" if norm.iloc[i, j] > 0.7 else "#222"))
+    ax.set_xticks(range(d.shape[1])); ax.set_xticklabels(d.columns, fontsize=8.5); ax.xaxis.tick_top()
+    ax.set_yticks(range(d.shape[0])); ax.set_yticklabels(d.index, fontsize=9)
+    for sp in ax.spines.values():
+        sp.set_visible(False)
+    ax.set_title("Mapa de calor mensual de las planillas (color más intenso = mayor valor del indicador en la columna)", fontsize=9.5, loc="left", pad=34)
     fig.tight_layout(); fig.savefig(path, dpi=200); plt.close(fig)
     return path
 
@@ -220,10 +230,11 @@ def construir(ind: Indicadores, entidad: dict, imgs: dict) -> tuple[dict, list]:
         conclusion=(f"{len(om)} beneficiario(s) tienen meses sin pago dentro del período." if len(om) else "Todos los beneficiarios tienen pago en todos los meses en que figuran."),
         recomendacion=["Revisar las celdas vacías una por una: confirmar baja, licencia sin goce o pago pendiente.", "Verificar los montos atípicos (muy altos o muy bajos) contra la planilla aprobada."])))
     if "matriz" in imgs:
-        B.append(("img", imgs["matriz"], 20.0, "Gráfico 2. Mapa de calor del líquido pagado por beneficiario y mes."))
-        B.append(("analisis", dict(interpretacion="Los tonos más intensos indican mayor líquido pagado; las celdas rojas «SIN PAGO» señalan meses sin registro de pago para ese beneficiario.",
-                                   conclusion="El mapa permite ver de un vistazo patrones de omisión (un mes aislado o todos los meses finales).",
-                                   recomendacion=["Priorizar la regularización de los beneficiarios con más meses sin pago."])))
+        B.append(("img", imgs["matriz"], 18.0, "Gráfico 2. Mapa de calor mensual: empleados pagados y sin pago, aprobado, retenido y líquido por mes."))
+        B.append(("analisis", dict(interpretacion="Cada fila es un mes y cada columna un indicador; el color más intenso señala el mayor valor de esa columna. "
+                                                  "En «Empleados sin pago» los números en rojo son empleados que figuran en otros meses pero no fueron pagados en ese mes.",
+                                   conclusion="El mapa permite ubicar de un vistazo los meses con menor cobertura de pago o con variaciones fuertes de monto.",
+                                   recomendacion=["Revisar primero los meses con empleados sin pago y luego la lista nominal de beneficiarios con meses sin pago (sección de deudas)."])))
     B.append(("orient", "portrait"))
 
     # 5 estado de pago ----------------------------------------------------------------------------------------------------
