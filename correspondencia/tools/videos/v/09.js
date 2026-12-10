@@ -7,7 +7,7 @@ module.exports = { id: '09-archivar-y-agrupar', titulo: 'Archivar y agrupar', su
  { di: 'Elija cuál será la hoja principal. Las demás quedarán unidas a ella.', haz: async v => { await v.mostrar('label.radio'); await v.p.check('label.radio input >> nth=0'); } },
  { di: 'Pulse el botón para confirmar.', haz: async v => { await v.clic('button.btn.primary'); } },
  { di: 'El sistema muestra la carátula de la agrupación. Desde ahí puede imprimirla.', haz: async v => { await v.mostrar('.caratula, main'); } },
- { di: 'Ahora vamos a archivar. Regrese a Pendientes y marque el trámite que ya terminó.', haz: async v => { await v.ir('bandeja/pendientes'); await v.p.locator('article.item', { hasText: 'ejecución' }).locator('input[type=checkbox]').check(); await v.mostrar('article.item', 'ejecución'); } },
+ { di: 'Ahora vamos a archivar. Regrese a Pendientes y marque el trámite que ya terminó.', haz: async v => { await v.ir('bandeja/pendientes'); await v.p.locator('article.item', { hasText: 'trimestre 4' }).locator('input[type=checkbox]').check(); await v.mostrar('article.item', 'trimestre 4'); } },
  { di: 'Pulse Archivar.', haz: async v => { await v.clic('button', 'Archivar'); } },
  { di: 'Escriba el nombre de una carpeta nueva, por ejemplo, Correspondencia dos mil veintiséis, y una observación.', haz: async v => { await v.escribir('[name=nueva_carpeta]', 'Correspondencia 2026'); await v.escribir('[name=observacion]', 'Atendida y concluida.'); } },
  { di: 'Pulse Guardar. El trámite sale de Pendientes y queda guardado en su carpeta.', haz: async v => { await v.clic('button.btn.primary'); } },
