@@ -1,6 +1,6 @@
 // Preparación (sin grabar) de datos para cada video
 const { login, BASE } = require('./rec.js'); const { execSync } = require('child_process');
-const sql = q => execSync(`mariadb -uroot correspondencia -N -e "${q}"`).toString().trim();
+const sql = q => execSync(`mariadb -uroot --default-character-set=utf8mb4 correspondencia -N -e "${q}"`).toString().trim();
 async function como(browser, usuario, fn) { const st = await login(browser, usuario); const c = await browser.newContext({ viewport: { width: 1600, height: 900 }, storageState: st }); await c.route(/cdnjs/, x => x.abort()); const p = await c.newPage(); p.setDefaultTimeout(15000); p.on('dialog', d => d.accept()); try { return await fn(p); } finally { await c.close(); } }
 const go = (p, r) => p.goto(`${BASE}/index.php?r=${r}`, { waitUntil: 'domcontentloaded' });
 const lab = async (p, sel, t) => p.locator(`${sel} option`, { hasText: t }).first().getAttribute('value');
