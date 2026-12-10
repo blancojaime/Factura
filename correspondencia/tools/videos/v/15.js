@@ -1,0 +1,13 @@
+const { registrarExterno } = require('../prep.js');
+module.exports = { id: '15-sello-qr-con-escudo', titulo: 'Sello QR con escudo sobre la copia', subtitulo: 'Elija dónde imprimir el sello', usuario: 'u435', prep: async b => { await registrarExterno(b, 'Pedro Quispe Lima', 'Solicitud de apoyo para la feria agrícola'); }, pasos: [
+ { di: 'Cuando el vecino trae su nota y una copia, usted puede sellar la copia con el escudo y un código QR. En este video aprenderá cómo.', titulo: true },
+ { di: 'Entre a Ventanilla. En el registro, pulse Sello QR.', haz: async v => { await v.clic('nav.main a', 'Ventanilla'); await v.p.evaluate(() => document.querySelectorAll('a[target=_blank]').forEach(a => a.removeAttribute('target'))); await v.clic('a.sello'); } },
+ { di: 'Esta pantalla le permite elegir dónde se imprimirá el sello. Mire la copia de la nota y busque un espacio en blanco.', haz: async v => { await v.mostrar('fieldset'); } },
+ { di: 'Marque con una casilla la posición. Por ejemplo, Superior derecha.', haz: async v => { await v.p.evaluate(() => { document.querySelectorAll('input[name="pos[]"]').forEach(c => c.setAttribute('onchange', '')); }); await v.mover('input[name="pos[]"][value=sd]'); await v.mostrar('label.sb-chk'); } },
+ { di: 'La vista previa muestra la hoja carta con el sello arriba a la derecha: el escudo, el número de trámite, el QR y la fecha.', haz: async v => { await v.mostrar('.sello-hoja'); } },
+ { di: 'Si el espacio libre está en el medio de la hoja, marque Media derecha.', haz: async v => { await v.p.goto(v.p.url().replace(/&pos.*$/, '') + '&f=1&pos[]=md&tam=m', { waitUntil: 'domcontentloaded' }); await v.mostrar('.sello-hoja'); } },
+ { di: 'Y si está abajo, marque Inferior derecha. Puede marcar varias posiciones a la vez.', haz: async v => { await v.p.goto(v.p.url().replace(/&pos.*$/, '') + '&f=1&pos[]=id&tam=m', { waitUntil: 'domcontentloaded' }); await v.mostrar('.sello-hoja'); } },
+ { di: 'También puede elegir el tamaño del sello: pequeño, mediano o grande.', haz: async v => { await v.mostrar('select[name=tam]'); } },
+ { di: 'Si al probar el sello sale un poco corrido, use el ajuste horizontal y vertical, en milímetros.', haz: async v => { await v.mostrar('input[name=dx]'); } },
+ { di: 'Para imprimir, ponga la copia de la nota en la bandeja de la impresora, y pulse Imprimir sello, tamaño carta vertical. Solo se imprime el sello; el resto de la hoja queda en blanco.', haz: async v => { await v.mostrar('button.btn.primary'); } },
+ { di: 'Consejo: haga primero una prueba en una hoja común. Cada impresión queda registrada en la auditoría del sistema. Gracias por acompañarnos.', titulo: true }] };
