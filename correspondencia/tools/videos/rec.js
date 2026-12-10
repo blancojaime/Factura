@@ -30,7 +30,7 @@ async function grabar(video, opts = {}) {
   await ctx.addInitScript(init); const t0 = Date.now(); const p = await ctx.newPage(); p.on('dialog', d => d.accept()); const v = new V(p); const tl = [];
   await p.setContent(tarjeta(video.titulo, video.subtitulo || ''));
   await sleep(600);
-  for (let i = 0; i < video.pasos.length; i++) { const s = video.pasos[i]; const [f, dur] = aud[s.di]; const ini = (Date.now() - t0) / 1000; tl.push({ ini, f, dur, txt: s.di });
+  for (let i = 0; i < video.pasos.length; i++) { const s = video.pasos[i]; if (i === 1 && video.usuario && !video.sinInicio) await v.ir('dashboard/index'); const [f, dur] = aud[s.di]; const ini = (Date.now() - t0) / 1000; tl.push({ ini, f, dur, txt: s.di });
     if (!s.titulo) await v.sub(s.di); const a = Date.now(); try { if (s.haz) await s.haz(v); } catch (e) { console.log('  ⚠ paso', i, e.message.split('\n')[0]); }
     const falta = dur * 1000 + 700 - (Date.now() - a); if (falta > 0) await sleep(falta); await v.nohl(); }
   await v.sub(''); await sleep(800); const dur = (Date.now() - t0) / 1000; const webm = await p.video().path(); await ctx.close(); await browser.close();
