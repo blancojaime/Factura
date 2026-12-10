@@ -1,0 +1,35 @@
+1
+00:00:00,980 --> 00:00:06,321
+En este video aprenderá a leer su bandeja de Pendientes, que es lo que usted debe atender.
+
+2
+00:00:07,555 --> 00:00:10,214
+Entre a Bandeja, y pulse Pendientes.
+
+3
+00:00:10,920 --> 00:00:15,390
+Aquí están los trámites que ya recibió y que todavía no terminó.
+
+4
+00:00:16,092 --> 00:00:22,292
+Cada trámite tiene un semáforo. El color verde significa que llegó hace pocos días.
+
+5
+00:00:22,997 --> 00:00:29,232
+El amarillo significa que ya lleva varios días, de cuatro a siete. Conviene atenderlo pronto.
+
+6
+00:00:29,937 --> 00:00:35,777
+Y el rojo indica un retraso de más de siete días. Es lo primero que debe atender.
+
+7
+00:00:36,481 --> 00:00:42,832
+Con el buscador de esta lista puede filtrar por palabra, por ejemplo, el nombre de una comunidad.
+
+8
+00:00:43,535 --> 00:00:53,171
+Para cada trámite tiene dos opciones principales: Derivar, para enviarlo a otra persona, o Generar respuesta, que veremos en el siguiente video.
+
+9
+00:00:53,875 --> 00:00:55,663
+Gracias por acompañarnos.

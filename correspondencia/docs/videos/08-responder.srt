@@ -1,0 +1,43 @@
+1
+00:00:00,980 --> 00:00:05,067
+En este video aprenderá a responder un trámite que le enviaron.
+
+2
+00:00:06,304 --> 00:00:07,709
+Vamos a Pendientes.
+
+3
+00:00:09,242 --> 00:00:13,201
+Busque el trámite que quiere responder y pulse Generar respuesta.
+
+4
+00:00:13,909 --> 00:00:20,898
+Elija el tipo de documento de su respuesta. Por ejemplo, una nota interna, que es de color turquesa.
+
+5
+00:00:21,605 --> 00:00:29,233
+Observe que el NUR ya viene escrito: la respuesta conserva el mismo número de trámite, para que todo quede unido.
+
+6
+00:00:29,939 --> 00:00:31,727
+Elija a quién responde.
+
+7
+00:00:32,429 --> 00:00:33,973
+Escriba la referencia.
+
+8
+00:00:34,695 --> 00:00:37,098
+Y escriba el texto de su respuesta.
+
+9
+00:00:38,307 --> 00:00:39,387
+Pulse Guardar.
+
+10
+00:00:40,093 --> 00:00:48,661
+La respuesta quedó creada con su propio CITE. Ahora toca enviarla: pulse Derivar y elija a la persona que debe recibirla.
+
+11
+00:00:49,371 --> 00:00:51,159
+Gracias por acompañarnos.

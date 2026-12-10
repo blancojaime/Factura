@@ -1,0 +1,17 @@
+Administrador: instalar e importar
+
+Este video es para la persona administradora del sistema. Veremos la instalación, y cómo cargar las oficinas y los cargos.
+
+La instalación en una sola computadora se hace con el archivo INSTALAR punto bat. Haga doble clic y responda las preguntas: el nombre de su entidad, su sigla, y la clave del administrador. Esta es una ilustración de la pantalla.
+
+Atención: este instalador todavía no fue probado en Windows real. Si algo falla, anote el mensaje y use la alternativa con XAMPP del manual.
+
+Ingresamos como administrador. En el menú de administración, abrimos Importar.
+
+Aquí se sube el archivo Excel con las oficinas y los cargos de la entidad. El sistema crea una oficina por cada una y un usuario por cada cargo.
+
+Después, en Credenciales, está la lista de usuarios con su clave temporal. Imprímala y entregue cada clave, en sobre cerrado, a su dueño.
+
+El Excel trae cargos, no personas. En Nombres, escriba el nombre real de quien ocupa cada cargo.
+
+Cuando las personas ingresen por primera vez, el sistema les pedirá cambiar su clave. Gracias por acompañarnos.

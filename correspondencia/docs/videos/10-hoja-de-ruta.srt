@@ -1,0 +1,39 @@
+1
+00:00:00,987 --> 00:00:05,538
+En este video aprenderá a imprimir la hoja de ruta de un trámite.
+
+2
+00:00:06,772 --> 00:00:08,676
+Entre al menú Hojas de Ruta.
+
+3
+00:00:09,383 --> 00:00:14,120
+Aquí está la lista de sus hojas de ruta. Abra la que quiere imprimir.
+
+4
+00:00:14,825 --> 00:00:20,514
+Se muestra la hoja de ruta en tamaño carta vertical, lista para imprimir.
+
+5
+00:00:21,220 --> 00:00:28,581
+Arriba a la izquierda está el escudo de la entidad, y al centro un código QR que contiene los datos del trámite.
+
+6
+00:00:29,288 --> 00:00:38,657
+A la derecha está el NUR, y justo debajo el código de control. Este código, junto con el NUR, permite al ciudadano consultar su trámite.
+
+7
+00:00:39,368 --> 00:00:48,250
+Más abajo, cada recuadro es una derivación: a quién se envió, la fecha, la acción marcada y el proveído.
+
+8
+00:00:48,957 --> 00:00:54,356
+Arriba puede elegir el contenido: con las derivaciones registradas, o en blanco.
+
+9
+00:00:55,060 --> 00:01:01,411
+Y puede pedir hojas anexas, que llevan el NUR arriba, para seguir anotando derivaciones a mano.
+
+10
+00:01:02,119 --> 00:01:11,268
+Cuando esté lista, pulse Imprimir. Elija tamaño carta, y desactive encabezados y pies de página. Gracias por acompañarnos.

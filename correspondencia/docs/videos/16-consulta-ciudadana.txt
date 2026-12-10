@@ -1,0 +1,21 @@
+Consulta de trámite
+
+Este video es para el ciudadano y para el personal que lo atiende. Aprenderá a consultar un trámite sin necesidad de usuario ni contraseña.
+
+Cuando el vecino deja su carta en ventanilla, recibe un comprobante con dos datos: el NUR y el código de control.
+
+Para consultar, abra la página del sistema. En la pantalla de ingreso, pulse Consulta de trámite.
+
+Escriba el NUR tal como aparece en el comprobante.
+
+Y escriba el código de control. Si se equivoca, el sistema no muestra ningún dato, para proteger la información.
+
+Pulse Consultar.
+
+Arriba aparecen el número de trámite, la fecha de registro, y el tiempo transcurrido.
+
+El recuadro verde indica dónde se encuentra ahora el documento: qué oficina y qué cargo lo tiene, desde cuándo, y cuántos días lleva ahí.
+
+Y la tabla muestra toda la trazabilidad: por qué oficinas pasó el trámite, en qué fechas, y cuánto tiempo estuvo en cada una.
+
+Por privacidad, solo se muestran oficinas y cargos. Nunca los nombres de las personas ni el contenido del documento. Gracias por acompañarnos.

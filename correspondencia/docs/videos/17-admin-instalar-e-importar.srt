@@ -1,0 +1,31 @@
+1
+00:00:00,993 --> 00:00:09,364
+Este video es para la persona administradora del sistema. Veremos la instalación, y cómo cargar las oficinas y los cargos.
+
+2
+00:00:10,591 --> 00:00:26,578
+La instalación en una sola computadora se hace con el archivo INSTALAR punto bat. Haga doble clic y responda las preguntas: el nombre de su entidad, su sigla, y la clave del administrador. Esta es una ilustración de la pantalla.
+
+3
+00:00:27,297 --> 00:00:38,338
+Atención: este instalador todavía no fue probado en Windows real. Si algo falla, anote el mensaje y use la alternativa con XAMPP del manual.
+
+4
+00:00:39,050 --> 00:00:44,460
+Ingresamos como administrador. En el menú de administración, abrimos Importar.
+
+5
+00:00:45,165 --> 00:00:55,335
+Aquí se sube el archivo Excel con las oficinas y los cargos de la entidad. El sistema crea una oficina por cada una y un usuario por cada cargo.
+
+6
+00:00:56,038 --> 00:01:05,883
+Después, en Credenciales, está la lista de usuarios con su clave temporal. Imprímala y entregue cada clave, en sobre cerrado, a su dueño.
+
+7
+00:01:06,588 --> 00:01:13,264
+El Excel trae cargos, no personas. En Nombres, escriba el nombre real de quien ocupa cada cargo.
+
+8
+00:01:13,967 --> 00:01:21,467
+Cuando las personas ingresen por primera vez, el sistema les pedirá cambiar su clave. Gracias por acompañarnos.

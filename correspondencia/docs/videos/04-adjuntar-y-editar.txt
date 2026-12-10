@@ -1,0 +1,19 @@
+Adjuntar archivos y editar un documento
+
+En este video aprenderá a buscar los documentos que usted creó, a adjuntarles archivos y a corregirlos antes de enviarlos.
+
+Entre al menú Documentos y pulse Documentos creados.
+
+Aquí están todos sus documentos. Cada uno lleva la etiqueta de su tipo, con el color que ya conocemos.
+
+Para abrir uno, pulse sobre su número oficial.
+
+Mientras el documento no se haya enviado, puede corregir cualquier dato y pulsar Guardar.
+
+Si necesita adjuntar un archivo, como un PDF, una foto o un documento de Word, pulse la pestaña Adjuntos.
+
+Pulse el botón para elegir el archivo en su computadora.
+
+Y pulse Subir.
+
+El archivo quedó guardado junto al documento. Puede descargarlo cuando quiera. Gracias por acompañarnos.

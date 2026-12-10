@@ -1,0 +1,19 @@
+Entrada: recibir la correspondencia
+
+En este video aprenderá a recibir la correspondencia que le envían. Ahora trabajamos como Beto Flores, secretario administrativo financiero.
+
+Entre al menú Bandeja. La primera opción es Entrada.
+
+Aquí llega todo lo que le envían. Cada tarjeta muestra quién lo envió, el asunto y el proveído.
+
+Fíjese en la etiqueta roja Urgente: indica que ese trámite debe atenderse primero.
+
+Un trámite en la Entrada todavía no es suyo. Para aceptarlo, pulse Recepcionar.
+
+El sistema anota la fecha y la hora de recepción, y el trámite pasa a su bandeja de Pendientes.
+
+Si le llegaron muchos, no necesita recibirlos uno por uno: marque la casilla Seleccionar todo.
+
+Y pulse Recepcionar seleccionadas.
+
+Listo. En el siguiente video veremos cómo atender lo que está pendiente. Gracias por acompañarnos.

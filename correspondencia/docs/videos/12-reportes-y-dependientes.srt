@@ -1,0 +1,31 @@
+1
+00:00:00,990 --> 00:00:07,910
+Este video es para jefes y autoridades. Aprenderá a ver el trabajo de su equipo y a sacar reportes.
+
+2
+00:00:09,150 --> 00:00:17,776
+En la pantalla de Inicio, abajo, están los usuarios dependientes: las personas que trabajan en su oficina o bajo su cargo.
+
+3
+00:00:18,486 --> 00:00:24,779
+Cada tarjeta muestra cuántos trámites pendientes tiene esa persona. Así sabe quién está atrasado.
+
+4
+00:00:25,486 --> 00:00:27,019
+Entre al menú Reportes.
+
+5
+00:00:27,724 --> 00:00:35,247
+El reporte de la oficina muestra los pendientes y archivados de cada persona, en un gráfico y en una tabla.
+
+6
+00:00:35,955 --> 00:00:42,178
+El reporte de correspondencia recibida y enviada se puede filtrar por fechas y por persona.
+
+7
+00:00:42,882 --> 00:00:48,095
+Y con el botón CSV puede descargar el reporte para abrirlo en una hoja de cálculo.
+
+8
+00:00:48,802 --> 00:00:57,277
+El reporte personalizado permite elegir el estado del trámite, por ejemplo, solo los que están en proceso. Gracias por acompañarnos.

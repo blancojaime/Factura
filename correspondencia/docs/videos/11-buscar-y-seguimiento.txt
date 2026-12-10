@@ -1,0 +1,19 @@
+Buscar y seguir un trámite
+
+En este video aprenderá a encontrar un trámite y a saber dónde está en este momento.
+
+Para buscar, use el cuadro de arriba. Puede escribir el NUR, el CITE o una palabra de la referencia.
+
+Escribamos la palabra presupuesto, y pulsemos Buscar.
+
+Aparecen todos los documentos y trámites que coinciden. Los filtros de arriba ayudan a precisar la búsqueda.
+
+Ahora, para saber dónde está un trámite, entre al menú Seguimiento.
+
+Abra el trámite que le interesa.
+
+Arriba están los datos del trámite, incluido el código de control.
+
+El paso resaltado es donde se encuentra ahora el trámite, y en qué persona está.
+
+Y más abajo ve todo el historial: quién lo envió, quién lo recibió y cuántos días estuvo en cada lugar. Gracias por acompañarnos.

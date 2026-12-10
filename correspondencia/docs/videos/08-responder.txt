@@ -1,0 +1,23 @@
+Responder un trámite
+
+En este video aprenderá a responder un trámite que le enviaron.
+
+Vamos a Pendientes.
+
+Busque el trámite que quiere responder y pulse Generar respuesta.
+
+Elija el tipo de documento de su respuesta. Por ejemplo, una nota interna, que es de color turquesa.
+
+Observe que el NUR ya viene escrito: la respuesta conserva el mismo número de trámite, para que todo quede unido.
+
+Elija a quién responde.
+
+Escriba la referencia.
+
+Y escriba el texto de su respuesta.
+
+Pulse Guardar.
+
+La respuesta quedó creada con su propio CITE. Ahora toca enviarla: pulse Derivar y elija a la persona que debe recibirla.
+
+Gracias por acompañarnos.

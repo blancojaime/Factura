@@ -1,0 +1,43 @@
+1
+00:00:00,978 --> 00:00:06,934
+En este video aprenderá a enviar un documento a otra persona. A eso se le llama derivar.
+
+2
+00:00:08,168 --> 00:00:14,960
+Primero abrimos Hojas de Ruta. Cada documento tiene su hoja de ruta, y desde ella se deriva.
+
+3
+00:00:15,667 --> 00:00:18,767
+Busque su trámite y pulse el botón Derivar.
+
+4
+00:00:19,473 --> 00:00:22,271
+En Destinatario elija a quién se lo envía.
+
+5
+00:00:22,975 --> 00:00:28,141
+En el proveído escriba, con pocas palabras, qué debe hacer esa persona.
+
+6
+00:00:28,845 --> 00:00:36,194
+Si el trámite es muy importante, marque la casilla Urgente. El destinatario lo verá con una etiqueta roja.
+
+7
+00:00:36,902 --> 00:00:41,244
+Pulse Enviar como oficial para la persona que debe atenderlo.
+
+8
+00:00:41,950 --> 00:00:49,682
+También puede enviar copias a quienes solo necesitan enterarse. Elija otra persona, y pulse Enviar como copia.
+
+9
+00:00:50,391 --> 00:00:56,289
+En la tabla de abajo ve todas las derivaciones hechas: una oficial y una copia.
+
+10
+00:00:56,995 --> 00:01:01,326
+Para revisar lo que envió, entre a Bandeja y pulse Enviados.
+
+11
+00:01:02,032 --> 00:01:09,904
+Si se equivocó, y la otra persona todavía no lo recibió, puede pulsar Cancelar derivación. Gracias por acompañarnos.

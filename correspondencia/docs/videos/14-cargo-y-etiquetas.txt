@@ -1,0 +1,17 @@
+El cargo de recepción y las etiquetas
+
+En este video aprenderá a imprimir el cargo de recepción y las etiquetas del trámite.
+
+Entre a Ventanilla. Cada registro tiene tres botones a la derecha.
+
+Pulse Cargo más etiquetas.
+
+Esta es una sola página, tamaño carta. Arriba está el cargo de recepción, que se entrega al vecino como comprobante.
+
+Lleva el escudo de la entidad, el NUR, los datos del remitente, y el código de control, que le servirá para consultar su trámite.
+
+A la derecha hay un código QR. Si lo escanea con el celular, aparecen los datos de la recepción.
+
+Abajo están dos etiquetas con el NUR y un QR. Se pegan en la carta original para identificarla.
+
+Para imprimir, pulse el botón de arriba, elija tamaño carta, y listo. Si solo necesita más etiquetas, use el botón Etiquetas de la lista. Gracias por acompañarnos.

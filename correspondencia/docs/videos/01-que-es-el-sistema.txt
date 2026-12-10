@@ -1,0 +1,19 @@
+Qué es el Sistema de Correspondencia
+
+Bienvenida o bienvenido al curso del Sistema de Correspondencia. En este primer video conocerá para qué sirve y las palabras que más vamos a usar.
+
+La correspondencia son las cartas, informes y notas que circulan en una oficina pública. Antes se anotaban en un cuaderno. Ahora el sistema las anota, les pone un número, y nos dice dónde está cada una.
+
+La primera palabra es NUR, que significa número único de trámite. Es como la cédula del trámite: no cambia nunca, desde que nace hasta que se archiva.
+
+La segunda es CITE, el número oficial de cada documento. Por ejemplo, informe, diagonal, sigla de la entidad, diagonal, sigla de la oficina, número uno, del año.
+
+La hoja de ruta es la ficha del viaje del trámite: dice por qué manos pasó. Se imprime en tamaño carta, con un código QR y un código de control.
+
+Derivar significa enviar el trámite a otra persona. Puede ser oficial, para quien debe atenderlo, o en copia, solo para que se entere.
+
+Los buzones son cuatro. En Entrada llega lo que le enviaron. En Pendientes está lo que debe atender. En Enviados, lo que usted mandó. Y en Archivados, lo que ya terminó.
+
+Y la ventanilla es el puesto donde se recibe lo que traen los vecinos y las comunidades. Cada trámite recibe un código de control, con el que el ciudadano puede consultar por dónde va su trámite.
+
+Eso es todo por ahora. En el siguiente video aprenderá a ingresar al sistema y a cambiar su clave.

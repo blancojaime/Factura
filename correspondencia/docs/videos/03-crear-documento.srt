@@ -1,0 +1,47 @@
+1
+00:00:00,981 --> 00:00:07,993
+Bienvenida o bienvenido. En este video aprenderá a crear un documento oficial en el Sistema de Correspondencia.
+
+2
+00:00:08,700 --> 00:00:17,454
+Arriba a la derecha puede ver quién ha ingresado: su nombre y su cargo. Nosotros estamos trabajando como la señora alcaldesa.
+
+3
+00:00:18,161 --> 00:00:20,982
+Para empezar, pulse en el menú Documentos.
+
+4
+00:00:21,688 --> 00:00:34,505
+Aquí están todos los tipos de documento. Cada tipo tiene su propio color, para reconocerlo de un vistazo. El informe es azul marino, la carta es color vino, y la circular es verde.
+
+5
+00:00:35,220 --> 00:00:39,678
+Vamos a crear un informe. Pulse sobre la tarjeta Informe.
+
+6
+00:00:40,385 --> 00:00:48,407
+Fíjese que arriba del formulario aparece una franja con el mismo color y el nombre del tipo de documento.
+
+7
+00:00:49,119 --> 00:00:55,075
+En destinatario, elija a la persona que recibirá el documento. Elegimos a Beto Flores.
+
+8
+00:00:55,783 --> 00:01:00,915
+En referencia escriba, en pocas palabras, de qué trata el documento.
+
+9
+00:01:01,618 --> 00:01:04,950
+Y en el cuadro grande escriba el contenido del documento.
+
+10
+00:01:05,764 --> 00:01:08,283
+Cuando termine, pulse el botón Guardar.
+
+11
+00:01:08,988 --> 00:01:20,470
+Listo. El sistema creó el documento y le dio dos números muy importantes: el NUR, que identifica el trámite, y el CITE, que es el número oficial del documento.
+
+12
+00:01:21,183 --> 00:01:31,469
+Anote el NUR: lo usará para buscar este trámite en cualquier momento. Gracias por acompañarnos. En el siguiente video aprenderá a derivar el documento.

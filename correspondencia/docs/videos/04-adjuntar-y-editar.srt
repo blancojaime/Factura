@@ -1,0 +1,35 @@
+1
+00:00:00,988 --> 00:00:08,767
+En este video aprenderá a buscar los documentos que usted creó, a adjuntarles archivos y a corregirlos antes de enviarlos.
+
+2
+00:00:10,011 --> 00:00:13,297
+Entre al menú Documentos y pulse Documentos creados.
+
+3
+00:00:14,004 --> 00:00:20,912
+Aquí están todos sus documentos. Cada uno lleva la etiqueta de su tipo, con el color que ya conocemos.
+
+4
+00:00:21,616 --> 00:00:24,426
+Para abrir uno, pulse sobre su número oficial.
+
+5
+00:00:25,135 --> 00:00:30,627
+Mientras el documento no se haya enviado, puede corregir cualquier dato y pulsar Guardar.
+
+6
+00:00:31,333 --> 00:00:39,379
+Si necesita adjuntar un archivo, como un PDF, una foto o un documento de Word, pulse la pestaña Adjuntos.
+
+7
+00:00:40,085 --> 00:00:43,556
+Pulse el botón para elegir el archivo en su computadora.
+
+8
+00:00:44,260 --> 00:00:45,421
+Y pulse Subir.
+
+9
+00:00:46,124 --> 00:00:52,962
+El archivo quedó guardado junto al documento. Puede descargarlo cuando quiera. Gracias por acompañarnos.

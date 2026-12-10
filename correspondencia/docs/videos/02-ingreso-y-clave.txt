@@ -1,0 +1,25 @@
+Ingresar al sistema y cambiar mi clave
+
+En este video aprenderá a ingresar al sistema por primera vez y a elegir su propia contraseña.
+
+Abra el navegador y escriba la dirección del sistema. Verá esta pantalla de ingreso.
+
+Escriba su usuario. El administrador le entregó uno en un sobre cerrado.
+
+Luego escriba la contraseña temporal que viene en el mismo sobre.
+
+Y pulse el botón azul Ingresar.
+
+Por seguridad, el sistema le pide cambiar la clave temporal por una suya. Nadie más debe conocerla.
+
+Primero escriba la clave actual, es decir, la temporal.
+
+Después escriba su clave nueva. Debe tener al menos ocho caracteres, con letras y números.
+
+Y repítala para estar seguros de que no hubo error.
+
+Pulse el botón para guardar.
+
+Ya está dentro. Mire arriba a la derecha: allí aparece su nombre y su cargo. Siempre revíselo para saber con qué persona está trabajando.
+
+Para salir del sistema, pulse Salir. Hágalo siempre que deje la computadora. Gracias por acompañarnos.

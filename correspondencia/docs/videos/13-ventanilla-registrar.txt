@@ -1,0 +1,23 @@
+Ventanilla: registrar correspondencia externa
+
+En este video aprenderá a registrar la carta que trae un vecino o una comunidad. Trabajamos como la encargada de ventanilla.
+
+Entre al menú Ventanilla. Esta es la lista de todo lo recibido. Para registrar una carta nueva, pulse el botón de arriba.
+
+Pulse Registrar correspondencia externa.
+
+El formulario tiene cuatro secciones, cada una de un color. La primera, en azul, es para los datos de quien trae la carta.
+
+Escriba el nombre del remitente, la comunidad, y su número de celular, por si hay que llamarlo.
+
+La segunda sección, en verde, es sobre el documento: de qué tipo es, cuántas hojas tiene, y de qué trata.
+
+Escriba el tipo de entrada, el número de fojas, los anexos y la referencia.
+
+La tercera sección, en color ocre, es la derivación: a quién se envía la carta.
+
+Si es urgente, marque la casilla. Y en la última sección puede anotar observaciones.
+
+Pulse Registrar y derivar.
+
+El sistema creó el NUR del trámite y lo envió a la persona elegida. Ahora puede imprimir el cargo, las etiquetas y el sello. Lo veremos en los siguientes videos.

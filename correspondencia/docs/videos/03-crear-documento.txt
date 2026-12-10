@@ -1,0 +1,25 @@
+Crear un documento
+
+Bienvenida o bienvenido. En este video aprenderá a crear un documento oficial en el Sistema de Correspondencia.
+
+Arriba a la derecha puede ver quién ha ingresado: su nombre y su cargo. Nosotros estamos trabajando como la señora alcaldesa.
+
+Para empezar, pulse en el menú Documentos.
+
+Aquí están todos los tipos de documento. Cada tipo tiene su propio color, para reconocerlo de un vistazo. El informe es azul marino, la carta es color vino, y la circular es verde.
+
+Vamos a crear un informe. Pulse sobre la tarjeta Informe.
+
+Fíjese que arriba del formulario aparece una franja con el mismo color y el nombre del tipo de documento.
+
+En destinatario, elija a la persona que recibirá el documento. Elegimos a Beto Flores.
+
+En referencia escriba, en pocas palabras, de qué trata el documento.
+
+Y en el cuadro grande escriba el contenido del documento.
+
+Cuando termine, pulse el botón Guardar.
+
+Listo. El sistema creó el documento y le dio dos números muy importantes: el NUR, que identifica el trámite, y el CITE, que es el número oficial del documento.
+
+Anote el NUR: lo usará para buscar este trámite en cualquier momento. Gracias por acompañarnos. En el siguiente video aprenderá a derivar el documento.

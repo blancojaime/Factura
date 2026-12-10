@@ -1,0 +1,35 @@
+1
+00:00:00,986 --> 00:00:06,663
+En este video aprenderá a encontrar un trámite y a saber dónde está en este momento.
+
+2
+00:00:07,897 --> 00:00:14,677
+Para buscar, use el cuadro de arriba. Puede escribir el NUR, el CITE o una palabra de la referencia.
+
+3
+00:00:15,384 --> 00:00:19,459
+Escribamos la palabra presupuesto, y pulsemos Buscar.
+
+4
+00:00:20,165 --> 00:00:27,108
+Aparecen todos los documentos y trámites que coinciden. Los filtros de arriba ayudan a precisar la búsqueda.
+
+5
+00:00:27,811 --> 00:00:32,722
+Ahora, para saber dónde está un trámite, entre al menú Seguimiento.
+
+6
+00:00:33,431 --> 00:00:35,463
+Abra el trámite que le interesa.
+
+7
+00:00:36,169 --> 00:00:40,569
+Arriba están los datos del trámite, incluido el código de control.
+
+8
+00:00:41,275 --> 00:00:46,558
+El paso resaltado es donde se encuentra ahora el trámite, y en qué persona está.
+
+9
+00:00:47,264 --> 00:00:56,726
+Y más abajo ve todo el historial: quién lo envió, quién lo recibió y cuántos días estuvo en cada lugar. Gracias por acompañarnos.

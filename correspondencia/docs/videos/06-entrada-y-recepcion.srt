@@ -1,0 +1,35 @@
+1
+00:00:00,987 --> 00:00:10,925
+En este video aprenderá a recibir la correspondencia que le envían. Ahora trabajamos como Beto Flores, secretario administrativo financiero.
+
+2
+00:00:12,163 --> 00:00:15,623
+Entre al menú Bandeja. La primera opción es Entrada.
+
+3
+00:00:16,331 --> 00:00:23,123
+Aquí llega todo lo que le envían. Cada tarjeta muestra quién lo envió, el asunto y el proveído.
+
+4
+00:00:23,829 --> 00:00:29,843
+Fíjese en la etiqueta roja Urgente: indica que ese trámite debe atenderse primero.
+
+5
+00:00:30,548 --> 00:00:36,341
+Un trámite en la Entrada todavía no es suyo. Para aceptarlo, pulse Recepcionar.
+
+6
+00:00:37,049 --> 00:00:43,098
+El sistema anota la fecha y la hora de recepción, y el trámite pasa a su bandeja de Pendientes.
+
+7
+00:00:43,805 --> 00:00:50,376
+Si le llegaron muchos, no necesita recibirlos uno por uno: marque la casilla Seleccionar todo.
+
+8
+00:00:51,083 --> 00:00:53,393
+Y pulse Recepcionar seleccionadas.
+
+9
+00:00:54,098 --> 00:01:00,437
+Listo. En el siguiente video veremos cómo atender lo que está pendiente. Gracias por acompañarnos.

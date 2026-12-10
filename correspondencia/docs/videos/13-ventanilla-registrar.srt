@@ -1,0 +1,43 @@
+1
+00:00:00,984 --> 00:00:09,250
+En este video aprenderá a registrar la carta que trae un vecino o una comunidad. Trabajamos como la encargada de ventanilla.
+
+2
+00:00:10,480 --> 00:00:18,897
+Entre al menú Ventanilla. Esta es la lista de todo lo recibido. Para registrar una carta nueva, pulse el botón de arriba.
+
+3
+00:00:19,606 --> 00:00:22,207
+Pulse Registrar correspondencia externa.
+
+4
+00:00:22,913 --> 00:00:31,586
+El formulario tiene cuatro secciones, cada una de un color. La primera, en azul, es para los datos de quien trae la carta.
+
+5
+00:00:32,296 --> 00:00:38,949
+Escriba el nombre del remitente, la comunidad, y su número de celular, por si hay que llamarlo.
+
+6
+00:00:39,655 --> 00:00:47,677
+La segunda sección, en verde, es sobre el documento: de qué tipo es, cuántas hojas tiene, y de qué trata.
+
+7
+00:00:48,380 --> 00:00:54,092
+Escriba el tipo de entrada, el número de fojas, los anexos y la referencia.
+
+8
+00:00:54,796 --> 00:01:00,508
+La tercera sección, en color ocre, es la derivación: a quién se envía la carta.
+
+9
+00:01:01,211 --> 00:01:07,515
+Si es urgente, marque la casilla. Y en la última sección puede anotar observaciones.
+
+10
+00:01:08,220 --> 00:01:10,089
+Pulse Registrar y derivar.
+
+11
+00:01:10,794 --> 00:01:22,032
+El sistema creó el NUR del trámite y lo envió a la persona elegida. Ahora puede imprimir el cargo, las etiquetas y el sello. Lo veremos en los siguientes videos.

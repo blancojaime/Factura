@@ -1,0 +1,17 @@
+Reportes y usuarios dependientes
+
+Este video es para jefes y autoridades. Aprenderá a ver el trabajo de su equipo y a sacar reportes.
+
+En la pantalla de Inicio, abajo, están los usuarios dependientes: las personas que trabajan en su oficina o bajo su cargo.
+
+Cada tarjeta muestra cuántos trámites pendientes tiene esa persona. Así sabe quién está atrasado.
+
+Entre al menú Reportes.
+
+El reporte de la oficina muestra los pendientes y archivados de cada persona, en un gráfico y en una tabla.
+
+El reporte de correspondencia recibida y enviada se puede filtrar por fechas y por persona.
+
+Y con el botón CSV puede descargar el reporte para abrirlo en una hoja de cálculo.
+
+El reporte personalizado permite elegir el estado del trámite, por ejemplo, solo los que están en proceso. Gracias por acompañarnos.

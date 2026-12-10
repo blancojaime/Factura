@@ -1,0 +1,23 @@
+Sello QR con escudo sobre la copia
+
+Cuando el vecino trae su nota y una copia, usted puede sellar la copia con el escudo y un código QR. En este video aprenderá cómo.
+
+Entre a Ventanilla. En el registro, pulse Sello QR.
+
+Esta pantalla le permite elegir dónde se imprimirá el sello. Mire la copia de la nota y busque un espacio en blanco.
+
+Marque con una casilla la posición. Por ejemplo, Superior derecha.
+
+La vista previa muestra la hoja carta con el sello arriba a la derecha: el escudo, el número de trámite, el QR y la fecha.
+
+Si el espacio libre está en el medio de la hoja, marque Media derecha.
+
+Y si está abajo, marque Inferior derecha. Puede marcar varias posiciones a la vez.
+
+También puede elegir el tamaño del sello: pequeño, mediano o grande.
+
+Si al probar el sello sale un poco corrido, use el ajuste horizontal y vertical, en milímetros.
+
+Para imprimir, ponga la copia de la nota en la bandeja de la impresora, y pulse Imprimir sello, tamaño carta vertical. Solo se imprime el sello; el resto de la hoja queda en blanco.
+
+Consejo: haga primero una prueba en una hoja común. Cada impresión queda registrada en la auditoría del sistema. Gracias por acompañarnos.

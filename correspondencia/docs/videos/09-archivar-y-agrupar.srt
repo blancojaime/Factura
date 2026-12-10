@@ -1,0 +1,47 @@
+1
+00:00:00,980 --> 00:00:06,425
+En este video aprenderá a agrupar trámites parecidos y a archivar los que ya terminó.
+
+2
+00:00:07,653 --> 00:00:09,058
+Vamos a Pendientes.
+
+3
+00:00:10,592 --> 00:00:17,024
+Agrupar sirve cuando dos trámites tratan del mismo tema. Marque las casillas de dos trámites parecidos.
+
+4
+00:00:17,728 --> 00:00:19,423
+Y pulse el botón Agrupar.
+
+5
+00:00:20,128 --> 00:00:25,132
+Elija cuál será la hoja principal. Las demás quedarán unidas a ella.
+
+6
+00:00:25,836 --> 00:00:28,239
+Pulse el botón para confirmar.
+
+7
+00:00:28,945 --> 00:00:33,763
+El sistema muestra la carátula de la agrupación. Desde ahí puede imprimirla.
+
+8
+00:00:34,470 --> 00:00:39,509
+Ahora vamos a archivar. Regrese a Pendientes y marque el trámite que ya terminó.
+
+9
+00:00:40,212 --> 00:00:41,350
+Pulse Archivar.
+
+10
+00:00:42,053 --> 00:00:50,006
+Escriba el nombre de una carpeta nueva, por ejemplo, Correspondencia dos mil veintiséis, y una observación.
+
+11
+00:00:50,709 --> 00:00:55,678
+Pulse Guardar. El trámite sale de Pendientes y queda guardado en su carpeta.
+
+12
+00:00:56,387 --> 00:01:04,119
+Si se arrepiente, entre a Archivados, abra la carpeta y pulse Desarchivar. Gracias por acompañarnos.

@@ -1,0 +1,35 @@
+1
+00:00:00,989 --> 00:00:09,859
+Bienvenida o bienvenido al curso del Sistema de Correspondencia. En este primer video conocerá para qué sirve y las palabras que más vamos a usar.
+
+2
+00:00:10,567 --> 00:00:24,360
+La correspondencia son las cartas, informes y notas que circulan en una oficina pública. Antes se anotaban en un cuaderno. Ahora el sistema las anota, les pone un número, y nos dice dónde está cada una.
+
+3
+00:00:25,064 --> 00:00:36,082
+La primera palabra es NUR, que significa número único de trámite. Es como la cédula del trámite: no cambia nunca, desde que nace hasta que se archiva.
+
+4
+00:00:36,791 --> 00:00:49,864
+La segunda es CITE, el número oficial de cada documento. Por ejemplo, informe, diagonal, sigla de la entidad, diagonal, sigla de la oficina, número uno, del año.
+
+5
+00:00:50,578 --> 00:01:02,014
+La hoja de ruta es la ficha del viaje del trámite: dice por qué manos pasó. Se imprime en tamaño carta, con un código QR y un código de control.
+
+6
+00:01:02,727 --> 00:01:12,630
+Derivar significa enviar el trámite a otra persona. Puede ser oficial, para quien debe atenderlo, o en copia, solo para que se entere.
+
+7
+00:01:13,342 --> 00:01:24,244
+Los buzones son cuatro. En Entrada llega lo que le enviaron. En Pendientes está lo que debe atender. En Enviados, lo que usted mandó. Y en Archivados, lo que ya terminó.
+
+8
+00:01:24,955 --> 00:01:37,018
+Y la ventanilla es el puesto donde se recibe lo que traen los vecinos y las comunidades. Cada trámite recibe un código de control, con el que el ciudadano puede consultar por dónde va su trámite.
+
+9
+00:01:37,730 --> 00:01:45,009
+Eso es todo por ahora. En el siguiente video aprenderá a ingresar al sistema y a cambiar su clave.
