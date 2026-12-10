@@ -128,6 +128,13 @@ $nombres = DB::all('SELECT nombre FROM usuarios WHERE nombre<>"" LIMIT 50'); $fu
 foreach ($nombres as $n) if (mb_strlen($n['nombre']) > 6 && str_contains($json, $n['nombre'])) $fuga = true;
 ok(!$fuga, 'Consulta pública no revela nombres de personas');
 
+echo "== Numeración por gestión\n";
+$a1 = App\Services\Numerador::nur(2031); $a2 = App\Services\Numerador::nur(2031); $b1 = App\Services\Numerador::nur(2032);
+ok(str_ends_with($a1, '2031-00001') && str_ends_with($a2, '2031-00002') && str_ends_with($b1, '2032-00001'), "NUR reinicia en 1 en cada gestión: $a1, $a2, $b1");
+$t = DB::one('SELECT * FROM tipos_documento LIMIT 1'); $o = DB::one('SELECT * FROM oficinas LIMIT 1');
+$c1 = App\Services\Numerador::cite($t, $o, 2031); $c2 = App\Services\Numerador::cite($t, $o, 2032);
+ok(str_contains($c1, 'Nº 0001/2031') && str_contains($c2, 'Nº 0001/2032'), "CITE reinicia en 1 en cada gestión: $c1, $c2");
+
 echo "== Migraciones repetibles\n";
 DB::exec('DROP TABLE IF EXISTS migraciones'); DB::exec('DROP TABLE IF EXISTS ajustes');
 DB::exec('ALTER TABLE hojas_ruta DROP COLUMN ext_anexos'); DB::exec('ALTER TABLE hojas_ruta DROP COLUMN ext_celular');

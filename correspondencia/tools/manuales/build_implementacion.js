@@ -166,10 +166,12 @@ table(['Mensaje o situación', 'Qué hacer'], [['“Usuario o contraseña incorr
 
 h1('Capítulo 10. Seguridad, respaldos y mantenimiento');
 ul(['Cada persona usa **su propia cuenta** y nunca presta su clave.', 'Cambie la clave del administrador de prueba antes de usar el sistema en serio.', '**Respaldo diario:** copie la carpeta **storage** y exporte la base de datos (ACTUALIZAR.bat hace una copia de seguridad antes de actualizar).', 'Guarde el respaldo en otro disco o memoria USB, fuera de la computadora.']);
-h2('10.1 Actualizar a una nueva versión');
+h2('10.1 Cambio de gestión (año nuevo)');
+p('La numeración **reinicia sola en 1 cada gestión**: el primer trámite de 2027 será GAME/2027-00001 y el primer Informe de una oficina, INF/GAME/SIGLA Nº 0001/2027. **No hay que hacer nada el 1 de enero.** La gestión es el año calendario de la computadora o servidor, por eso conviene mantener la fecha del equipo correcta.');
+h2('10.2 Actualizar a una nueva versión');
 p('Descargue el ZIP nuevo, extráigalo y ejecute **ACTUALIZAR.bat** dentro de la carpeta ya instalada: respalda, copia los archivos nuevos y aplica los cambios de base de datos. **La versión 1.2 no requiere cambios de base de datos.**');
 img('81-consola-actualizar.jpg', 'Ilustración de ACTUALIZAR.bat (simulada: no se probó en Windows).', 520);
-h2('10.2 Dónde está cada cosa');
+h2('10.3 Dónde está cada cosa');
 table(['Carpeta', 'Contenido'], [['app', 'Programa (controladores, vistas, servicios).'], ['public', 'Lo que ve el navegador: estilos, scripts, imágenes.'], ['database', 'Estructura de la base y migraciones.'], ['storage', 'Archivos subidos, respaldos y registros. ¡Respáldela!'], ['docs', 'Estos manuales (Word y PDF).'], ['tests', 'Pruebas automáticas.']], [2400, 6960]);
 
 h1('Capítulo 11. Otras formas de instalar y paso a un servidor real');
