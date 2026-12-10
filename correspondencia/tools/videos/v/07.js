@@ -1,6 +1,6 @@
 module.exports = { id: '07-pendientes-semaforo', titulo: 'Pendientes y el semáforo', usuario: 'u402', pasos: [
  { di: 'En este video aprenderá a leer su bandeja de Pendientes, que es lo que usted debe atender.', titulo: true },
- { di: 'Entre a Bandeja, y pulse Pendientes.', haz: async v => { await v.clic('nav.main a', 'Bandeja'); await v.clic('.sub a', 'Pendientes'); } },
+ { di: 'Entre a Bandeja, y pulse Pendientes.', haz: async v => { await v.clic('nav.main a', 'Bandeja'); await v.clic('aside a', 'Pendientes'); } },
  { di: 'Aquí están los trámites que ya recibió y que todavía no terminó.', haz: async v => { await v.mostrar('article.item'); } },
  { di: 'Cada trámite tiene un semáforo. El color verde significa que llegó hace pocos días.', haz: async v => { await v.mostrar('.sem.verde'); } },
  { di: 'El amarillo significa que ya lleva varios días, de cuatro a siete. Conviene atenderlo pronto.', haz: async v => { await v.mostrar('.sem.amarillo'); } },

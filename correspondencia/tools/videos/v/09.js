@@ -1,7 +1,7 @@
 const { docDerivado, recepcionarTodo } = require('../prep.js');
 module.exports = { id: '09-archivar-y-agrupar', titulo: 'Archivar y agrupar', subtitulo: 'Mantener ordenada su bandeja', usuario: 'u402', prep: async b => { for (const r of ['Informe de ejecución trimestre 4', 'Solicitud de equipos de oficina', 'Solicitud de útiles de escritorio']) await docDerivado(b, 'u401', 'Nota Interna', 'Beto Flores', r); await recepcionarTodo(b, 'u402'); }, pasos: [
  { di: 'En este video aprenderá a agrupar trámites parecidos y a archivar los que ya terminó.', titulo: true },
- { di: 'Vamos a Pendientes.', haz: async v => { await v.clic('nav.main a', 'Bandeja'); await v.clic('.sub a', 'Pendientes'); } },
+ { di: 'Vamos a Pendientes.', haz: async v => { await v.clic('nav.main a', 'Bandeja'); await v.clic('aside a', 'Pendientes'); } },
  { di: 'Agrupar sirve cuando dos trámites tratan del mismo tema. Marque las casillas de dos trámites parecidos.', haz: async v => { await v.p.locator('article.item', { hasText: 'equipos' }).locator('input[type=checkbox]').check(); await v.p.locator('article.item', { hasText: 'útiles' }).locator('input[type=checkbox]').check(); await v.mostrar('article.item', 'equipos'); } },
  { di: 'Y pulse el botón Agrupar.', haz: async v => { await v.clic('button', 'Agrupar'); } },
  { di: 'Elija cuál será la hoja principal. Las demás quedarán unidas a ella.', haz: async v => { await v.mostrar('label.radio'); await v.p.check('label.radio input >> nth=0'); } },

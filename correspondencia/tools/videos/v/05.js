@@ -9,5 +9,5 @@ module.exports = { id: '05-derivar', titulo: 'Derivar: enviar un documento', sub
  { di: 'Pulse Enviar como oficial para la persona que debe atenderlo.', haz: async v => { await v.clic('button[value=oficial]'); } },
  { di: 'También puede enviar copias a quienes solo necesitan enterarse. Elija otra persona, y pulse Enviar como copia.', haz: async v => { await v.elegir('select[name=destino]', 'Elena Vargas'); await v.escribir('[name=proveido]', 'Para su conocimiento'); await v.clic('button[value=copia]'); } },
  { di: 'En la tabla de abajo ve todas las derivaciones hechas: una oficial y una copia.', haz: async v => { await v.mostrar('table.t'); } },
- { di: 'Para revisar lo que envió, entre a Bandeja y pulse Enviados.', haz: async v => { await v.clic('nav.main a', 'Bandeja'); await v.clic('.sub a', 'Enviados'); } },
+ { di: 'Para revisar lo que envió, entre a Bandeja y pulse Enviados.', haz: async v => { await v.clic('nav.main a', 'Bandeja'); await v.clic('aside a', 'Enviados'); } },
  { di: 'Si se equivocó, y la otra persona todavía no lo recibió, puede pulsar Cancelar derivación. Gracias por acompañarnos.', haz: async v => { await v.mostrar('button', 'Cancelar'); } }] };
