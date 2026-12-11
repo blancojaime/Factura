@@ -188,7 +188,7 @@ p('`CREATE DATABASE correspondencia CHARACTER SET utf8mb4 COLLATE utf8mb4_unicod
 p('`CREATE USER \'corruser\'@\'localhost\' IDENTIFIED BY \'CLAVE_FUERTE\';`');
 p('`GRANT ALL ON correspondencia.* TO \'corruser\'@\'localhost\'; FLUSH PRIVILEGES; EXIT;`');
 h2('12.3 Subir y desplegar');
-p('`sudo mkdir -p /var/www/correspondencia && cd /var/www/correspondencia && sudo unzip ~/sistema_correspondencia_hosting.zip && sudo mv correspondencia/* correspondencia/.htaccess . ; sudo rmdir correspondencia`');
+p('`sudo mkdir -p /var/www/correspondencia && cd /var/www/correspondencia && sudo unzip ~/sistema_correspondencia_hosting.zip && sudo cp -a correspondencia/. . && sudo rm -r correspondencia`');
 p('`sudo chown -R www-data:www-data /var/www/correspondencia && sudo chmod -R 755 /var/www/correspondencia`');
 h2('12.4 Sitio de Apache (el dominio apunta a public)');
 p('Archivo /etc/apache2/sites-available/correspondencia.conf:');
