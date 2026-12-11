@@ -2,7 +2,7 @@
 const D = require('/opt/node-tools/node_modules/docx'); const fs = require('fs'), path = require('path'); const { execSync } = require('child_process');
 const IMG = path.join(__dirname, 'img') + '/';
 const COL = { azul: '16457A', gris: '555555', claro: 'EAF1F8' };
-const runs = (t, o = {}) => String(t).split(/(\*\*[^*]+\*\*)/).filter(Boolean).map(s => s.startsWith('**') ? new D.TextRun({ text: s.slice(2, -2), bold: true, ...o }) : new D.TextRun({ text: s, ...o }));
+const runs = (t, o = {}) => String(t).split(/(\*\*[^*]+\*\*|`[^`]+`)/).filter(Boolean).map(s => s.startsWith('**') ? new D.TextRun({ text: s.slice(2, -2), bold: true, ...o }) : s.startsWith('`') ? new D.TextRun({ text: s.slice(1, -1), font: 'Courier New', size: 20, shading: { type: D.ShadingType.CLEAR, fill: 'EEF1F5' }, ...o }) : new D.TextRun({ text: s, ...o }));
 const content = []; // acumulador
 const api = {
   h1: t => content.push(['h1', t]), h2: t => content.push(['h2', t]), h3: t => content.push(['h3', t]), p: t => content.push(['p', t]),

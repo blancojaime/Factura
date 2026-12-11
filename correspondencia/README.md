@@ -39,6 +39,8 @@ Datos de ejemplo (capacitación): `php bin/demo.php` (usuarios `alcalde`, `finan
 
 Guía para quien no sabe de informática (instalación en Windows con XAMPP y pruebas): ver `GUIA-PRUEBAS.md`.
 
+**Instalar en un servidor web (hosting/VPS):** manual completo para quien no sabe de informática —qué proveedor y servicio contratar, qué enviar para cotizar y la instalación paso a paso—: `docs/Manual_Instalacion_Servidor_Web_v1.2.docx` (y `.pdf`), con anexos editables en `docs/Anexos_Contratacion_Hosting.docx`. Paquete liviano para subir: `tools/empaquetar_hosting.sh`.
+
 Requisitos PHP: `pdo_mysql`, `mbstring`, `fileinfo`, `dom` (y `zip` para el respaldo). Se recomienda HTTPS.
 
 ## Novedades v1.2

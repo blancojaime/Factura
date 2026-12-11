@@ -180,7 +180,7 @@ p('Instale en una computadora “servidor”, conéctela a la red local y abra d
 h2('11.2 Alternativa: instalar con XAMPP');
 ol(['Instale XAMPP (PHP 8 + MariaDB) y copie la carpeta **public** a *htdocs*.', 'Cree una base de datos vacía y ejecute `php bin/install.php` con las variables indicadas en el README.', 'Abra http://localhost/ en el navegador.']);
 h2('11.3 Contratar un hosting');
-p('Cualquier hosting con PHP 8 y MySQL/MariaDB sirve. Suba el sistema, cree la base, ejecute el instalador web y active HTTPS.');
+p('Cualquier hosting con PHP 8.1 o superior, MySQL/MariaDB y archivos .htaccess sirve. Todo el procedimiento —qué proveedor elegir, qué pedir y enviar para cotizar, y la instalación paso a paso— está en el documento aparte **Manual de Contratación e Instalación en Servidor Web** (carpeta docs).');
 
 h1('Capítulo 12. Puesta en marcha en el municipio');
 ol(['**Semana 1:** instalar, importar el Excel, entregar claves y capacitar a 3–5 personas piloto.', '**Semana 2:** correspondencia real en paralelo con el cuaderno actual.', '**Semana 3–4:** corregir y ampliar a todas las oficinas; usar la consulta pública.']);
