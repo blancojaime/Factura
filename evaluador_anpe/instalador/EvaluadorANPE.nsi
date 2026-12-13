@@ -54,15 +54,15 @@ Section "Instalar"
   DetailPrint "Preparando carpeta de instalación..."
   RMDir /r "$INSTDIR\app"            ; actualización limpia (no toca Python ni sus datos de usuario)
   RMDir /r "$INSTDIR\payload"
+  RMDir /r "$INSTDIR\python"
 
   DetailPrint "Copiando la aplicación..."
   SetOutPath "$INSTDIR\app"
   File /r "stage\app\*.*"
   SetOutPath "$INSTDIR\payload"
-  File "payload\python-installer.exe"
   File "payload\vc_redist.x64.exe"
-  SetOutPath "$INSTDIR\payload\wheels"
-  File "payload\wheels\*.whl"
+  SetOutPath "$INSTDIR\python"
+  File /r "stage\python\*.*"
 
   ; --- 1. Runtime de Visual C++ (lo exige Qt). Requiere permiso de administrador SOLO si falta.
   SetRegView 64
@@ -76,26 +76,7 @@ Section "Instalar"
     ${EndIf}
   ${EndIf}
 
-  ; --- 2. Python 3.12 privado (no altera el Python del equipo ni el PATH)
-  DetailPrint "Instalando Python 3.12 (componente privado)..."
-  nsExec::ExecToLog '"$INSTDIR\payload\python-installer.exe" /quiet InstallAllUsers=0 TargetDir="$INSTDIR\python" Include_launcher=0 Include_test=0 Include_doc=0 Include_tcltk=0 Include_dev=0 Include_pip=1 Shortcuts=0 PrependPath=0 AssociateFiles=0'
-  Pop $0
-  ${If} $0 != 0
-  ${AndIf} $0 != 3010
-    MessageBox MB_ICONSTOP "Falló la instalación de Python (código $0). Consulte el Manual, sección Solución de problemas."
-    Abort
-  ${EndIf}
-
-  ; --- 3. Dependencias desde el paquete local (sin Internet)
-  DetailPrint "Instalando dependencias (PyQt6, pdfplumber, python-docx, openpyxl...)"
-  nsExec::ExecToLog '"$INSTDIR\python\python.exe" -m pip install --no-index --find-links="$INSTDIR\payload\wheels" --no-warn-script-location -r "$INSTDIR\app\requirements-runtime.txt"'
-  Pop $0
-  ${If} $0 != 0
-    MessageBox MB_ICONSTOP "Falló la instalación de dependencias (código $0)."
-    Abort
-  ${EndIf}
-
-  ; --- 4. Autodiagnóstico (cifrado, PDF, motor de reglas, Word y Excel)
+  ; --- 2. Autodiagnóstico (cifrado, PDF, motor de reglas, Word y Excel)
   DetailPrint "Ejecutando autodiagnóstico..."
   SetOutPath "$TEMP"
   nsExec::ExecToLog '"$INSTDIR\python\python.exe" "$INSTDIR\app\main.py" --selftest'

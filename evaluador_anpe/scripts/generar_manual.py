@@ -247,7 +247,7 @@ NOTA("El instalador ya incluye todo lo necesario (Python 3.12 privado, dependenc
 # ───────── 3 ─────────
 H("3. Contenido del paquete y verificación de integridad")
 T(["Archivo", "Descripción"], [
-    (f"EvaluadorANPE-Setup-{VERSION}.exe", "Instalador directo (autocontenido, ≈ 160 MB): aplicación, Python 3.12, dependencias offline y VC++ Redistributable."),
+    (f"EvaluadorANPE-Setup-{VERSION}.exe", "Instalador directo (autocontenido, ≈ 70 MB): aplicación, Python 3.12 embebido, dependencias y VC++ Redistributable."),
     ("SHA256.txt", "Suma de verificación SHA-256 del instalador."),
     ("Manual_Implantacion_y_Pruebas.pdf / .docx", "Este documento (también instalado en el menú Inicio)."),
     ("ejemplos\\Bienes_CPTC\\", "DBC y tres propuestas PDF de ejemplo para las pruebas de aceptación (también copiados al instalar)."),
@@ -265,7 +265,7 @@ LI(["Copie el instalador a una carpeta local (por ejemplo, Descargas) y verifiqu
     "Haga doble clic en EvaluadorANPE-Setup-%s.exe. Si Windows pregunta «¿Desea permitir que esta aplicación…?», acepte." % VERSION,
     "Pantalla de bienvenida → Siguiente. Lea la licencia y aviso legal (incluye la advertencia sobre la clave de la base de datos) → Acepto.",
     "Mantenga la carpeta de destino propuesta (%LOCALAPPDATA%\\Programs\\EvaluadorANPE) → Instalar.",
-    "El instalador copia los archivos, instala (si falta) el runtime de Visual C++ —puede solicitar permiso de administrador—, instala Python 3.12 privado en la carpeta de la aplicación (no altera el Python del sistema ni el PATH), instala las dependencias sin conexión y ejecuta un autodiagnóstico.",
+    "El instalador copia los archivos, instala (si falta) el runtime de Visual C++ —puede solicitar permiso de administrador—, copia un Python 3.12 embebido y privado dentro de la carpeta de la aplicación (no se instala Python en Windows, no altera el Python del sistema, el registro ni el PATH, y no choca con otras versiones de Python) y ejecuta un autodiagnóstico.",
     "Al final debe mostrarse «Autodiagnóstico OK». Marque «Iniciar Evaluador ANPE» → Finalizar."], num=True)
 P("Se crean accesos directos en el Escritorio y en el menú Inicio (Evaluador ANPE, Manual de implantación y pruebas, Desinstalar; en el Escritorio, el acceso a la aplicación). La duración habitual es de 2 a 5 minutos.")
 H("4.2 Advertencias de Windows", 2)

@@ -12,7 +12,6 @@ rm -rf stage/app && mkdir -p stage/app
     --exclude='build' --exclude='dist' --exclude='*.anpedb*' --exclude='.venv' . ) | tar xf - -C stage/app
 
 echo "== 2/4 Componentes de Windows (se descargan una sola vez)"
-[ -f payload/python-installer.exe ] || curl -fsSL -o payload/python-installer.exe "https://www.python.org/ftp/python/${PY_VER}/python-${PY_VER}-amd64.exe"
 [ -f payload/vc_redist.x64.exe ]   || curl -fsSL -o payload/vc_redist.x64.exe "https://aka.ms/vs/17/release/vc_redist.x64.exe"
 if ! ls payload/wheels/*.whl >/dev/null 2>&1; then
   python3 -m pip download -q -d payload/wheels --platform win_amd64 --python-version 3.12 --only-binary=:all: --implementation cp \
@@ -21,7 +20,11 @@ fi
 # comprobación: las ruedas resuelven TODAS las dependencias sin red
 python3 -m pip download -q --no-index --find-links payload/wheels -d /tmp/anpe_chk --platform win_amd64 --python-version 3.12 \
     --only-binary=:all: --implementation cp -r ../requirements-runtime.txt
-( cd payload && sha256sum python-installer.exe vc_redist.x64.exe wheels/*.whl > SHA256SUMS.txt )
+( cd payload && sha256sum python-embed.zip vc_redist.x64.exe wheels/*.whl > SHA256SUMS.txt )
+
+echo "== 2b Python embebible + dependencias (sin instalar Python en Windows)"
+[ -f payload/python-embed.zip ] || curl -fsSL -o payload/python-embed.zip "https://www.python.org/ftp/python/${PY_VER}/python-${PY_VER}-embed-amd64.zip"
+python3 preparar_runtime.py
 
 echo "== 3/4 Compilando instalador"
 makensis -V2 EvaluadorANPE.nsi

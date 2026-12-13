@@ -1,5 +1,0 @@
-GitHub no admite archivos >100 MB, por eso el instalador esta dividido en partes (.part).
-1) Descargue TODAS las .part y UNIR_INSTALADOR.bat en la misma carpeta.
-2) Ejecute UNIR_INSTALADOR.bat (o en Linux/Mac: cat *.part > EvaluadorANPE-Setup-1.0.0.exe).
-3) Verifique que el SHA-256 sea 515e5107792d5cd112d23ea2e4434de295dbaee69207e6dc8fd7bc24ddda7ea7
-4) Ejecute EvaluadorANPE-Setup-1.0.0.exe.
