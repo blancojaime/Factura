@@ -1,0 +1,150 @@
+"""Extracción de texto y tablas de PDF (pdfplumber) con OCR (Tesseract) para páginas escaneadas,
+y detección de firmas digitales embebidas (PAdES) para alertar la validación en validar.firmadigital.bo."""
+from __future__ import annotations
+
+import hashlib
+import os
+import re
+import shutil
+from dataclasses import dataclass, field
+from pathlib import Path
+
+URL_VALIDACION = "https://validar.firmadigital.bo"
+_TESS_WIN = [r"C:\Program Files\Tesseract-OCR\tesseract.exe", r"C:\Program Files (x86)\Tesseract-OCR\tesseract.exe"]
+MIN_CHARS_PAGINA = 30  # por debajo se considera página escaneada
+
+
+@dataclass
+class PaginaPDF:
+    numero: int
+    texto: str
+    tablas: list = field(default_factory=list)  # list[list[list[str]]]
+    ocr: bool = False
+
+
+@dataclass
+class DocumentoPDF:
+    ruta: str
+    sha256: str
+    paginas: list = field(default_factory=list)
+    firmas: list = field(default_factory=list)  # [{'nombre','fecha','motivo'}]
+    advertencias: list = field(default_factory=list)
+
+    @property
+    def texto(self) -> str:
+        return "\n".join(f"\f[[PAG {p.numero}]]\n{p.texto}" for p in self.paginas)
+
+    @property
+    def texto_plano(self) -> str:
+        return "\n".join(p.texto for p in self.paginas)
+
+    @property
+    def usa_ocr(self) -> bool:
+        return any(p.ocr for p in self.paginas)
+
+    @property
+    def tiene_firma_digital(self) -> bool:
+        return bool(self.firmas)
+
+
+def sha256_archivo(ruta) -> str:
+    h = hashlib.sha256()
+    with open(ruta, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def detectar_firmas_digitales(ruta) -> list:
+    """Busca diccionarios de firma (/ByteRange) en el PDF. No valida criptográficamente:
+    la validez ante la ADSIB debe verificarse en validar.firmadigital.bo."""
+    try:
+        data = Path(ruta).read_bytes()
+    except OSError:
+        return []
+    txt = data.decode("latin-1", errors="ignore")
+    firmas = []
+    for m in re.finditer(r"/ByteRange\s*\[", txt):
+        ventana = txt[max(0, m.start() - 1500): m.start() + 600]
+        nombre = re.search(r"/Name\s*\(([^)]{2,120})\)", ventana)
+        fecha = re.search(r"/M\s*\(D:(\d{14})", ventana)
+        motivo = re.search(r"/Reason\s*\(([^)]{2,160})\)", ventana)
+        firmas.append({
+            "nombre": nombre.group(1) if nombre else "(no legible: ver certificado)",
+            "fecha": f"{fecha.group(1)[:4]}-{fecha.group(1)[4:6]}-{fecha.group(1)[6:8]}" if fecha else "",
+            "motivo": motivo.group(1) if motivo else "",
+        })
+    return firmas
+
+
+def _ocr_disponible():
+    try:
+        import pytesseract  # noqa
+    except ImportError:
+        return None, "pytesseract no está instalado"
+    cmd = os.environ.get("TESSERACT_CMD") or shutil.which("tesseract")
+    if not cmd:
+        cmd = next((c for c in _TESS_WIN if os.path.exists(c)), None)
+    if not cmd:
+        return None, "Tesseract-OCR no está instalado (instale Tesseract y el idioma «spa»)"
+    import pytesseract
+    pytesseract.pytesseract.tesseract_cmd = cmd
+    return pytesseract, ""
+
+
+def _tablas_limpias(page) -> list:
+    out = []
+    try:
+        for t in page.extract_tables() or []:
+            filas = [[(c or "").replace("\n", " ").strip() for c in fila] for fila in t if fila and any(c for c in fila)]
+            if filas:
+                out.append(filas)
+    except Exception:  # tablas mal formadas no deben abortar la lectura
+        pass
+    return out
+
+
+def extraer_pdf(ruta, ocr: str = "auto", progreso=None) -> DocumentoPDF:
+    """ocr: 'auto' (solo páginas sin texto) | 'siempre' | 'no'."""
+    import pdfplumber
+
+    ruta = str(ruta)
+    doc = DocumentoPDF(ruta, sha256_archivo(ruta))
+    doc.firmas = detectar_firmas_digitales(ruta)
+    tess, motivo_ocr = (None, "OCR desactivado") if ocr == "no" else _ocr_disponible()
+    avisado = False
+    with pdfplumber.open(ruta) as pdf:
+        total = len(pdf.pages)
+        for i, page in enumerate(pdf.pages, 1):
+            texto = (page.extract_text() or "").strip()
+            tablas = _tablas_limpias(page)
+            usado_ocr = False
+            if ocr != "no" and (ocr == "siempre" or len(texto) < MIN_CHARS_PAGINA):
+                if tess is not None:
+                    try:
+                        img = page.to_image(resolution=300).original
+                        try:
+                            texto_ocr = tess.image_to_string(img, lang="spa")
+                        except Exception:
+                            texto_ocr = tess.image_to_string(img)
+                        if len(texto_ocr.strip()) > len(texto):
+                            texto, usado_ocr = texto_ocr.strip(), True
+                    except Exception as e:  # noqa
+                        doc.advertencias.append(f"Pág. {i}: falló el OCR ({e})")
+                elif not avisado and len(texto) < MIN_CHARS_PAGINA:
+                    doc.advertencias.append(f"Hay páginas escaneadas sin texto y no se pudo aplicar OCR: {motivo_ocr}.")
+                    avisado = True
+            doc.paginas.append(PaginaPDF(i, texto, tablas, usado_ocr))
+            if progreso:
+                progreso(i, total)
+    if doc.firmas:
+        doc.advertencias.append(f"Contiene {len(doc.firmas)} firma(s) digital(es) embebida(s): valide cada una en {URL_VALIDACION}.")
+    return doc
+
+
+def pagina_de(doc: DocumentoPDF, patron: str):
+    rx = re.compile(patron, re.I)
+    for p in doc.paginas:
+        if rx.search(p.texto):
+            return p.numero
+    return None

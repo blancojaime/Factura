@@ -1,0 +1,12 @@
+PyQt6>=6.6
+pdfplumber>=0.11
+pypdfium2>=4.30
+python-docx>=1.1
+openpyxl>=3.1
+cryptography>=42
+pytesseract>=0.3.10   # OCR (requiere además instalar Tesseract-OCR + idioma "spa")
+Pillow>=10
+# --- desarrollo / empaquetado ---
+pytest>=8
+reportlab>=4        # solo para generar PDF de prueba
+pyinstaller>=6.5
