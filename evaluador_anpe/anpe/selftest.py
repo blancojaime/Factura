@@ -22,6 +22,7 @@ def _pdf_minimo(ruta: Path):
 
 
 def run() -> int:
+    from PyQt6 import QtCore, QtGui, QtWidgets  # noqa: F401  (la interfaz debe poder cargarse)
     from . import seguridad as S
     from .db.securedb import SecureDB
     from .pdf.extractor import extraer_pdf

@@ -33,12 +33,15 @@ for d in (qt / "plugins").iterdir():
     if d.name not in PLUGINS_OK:
         shutil.rmtree(d, ignore_errors=True)
 for f in (SP / "PyQt6").glob("*.pyd"):
-    if f.stem not in PYD_OK:
+    if f.name.split(".")[0] not in PYD_OK | {"sip"}:
         f.unlink()
 for f in (SP / "PyQt6").glob("*.pyi"):
     f.unlink()
 shutil.rmtree(SP / "PyQt6" / "bindings", ignore_errors=True)
 
+assert list((SP / "PyQt6").glob("sip*.pyd")), "falta PyQt6.sip"
+for m in ("QtCore", "QtGui", "QtWidgets"):
+    assert (SP / "PyQt6" / f"{m}.pyd").exists(), m
 # comprobación: toda DLL/PYD de Qt importa solo DLL presentes (o del sistema)
 presentes = {p.name.lower() for p in SP.rglob("*") if p.suffix.lower() in (".dll", ".pyd")} | {p.name.lower() for p in DEST.glob("*.dll")}
 falta = {}

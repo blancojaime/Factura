@@ -1,0 +1,1 @@
+AUTODIAGNÓSTICO OK: cifrado, PDF, motor, Word y Excel funcionan.
