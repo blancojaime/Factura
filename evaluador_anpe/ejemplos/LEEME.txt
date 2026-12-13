@@ -1,0 +1,10 @@
+DATOS DE EJEMPLO PARA PRUEBAS DE ACEPTACIÓN (ficticios)
+=======================================================
+Bienes_CPTC\DBC_Bienes_ejemplo.pdf   DBC de "Adquisición de equipos de computación" (CUCE 24-0123-00-1234567-1-1,
+                                     Bs 150.000,00, método Calidad-Propuesta Técnica y Costo, por el Total).
+Bienes_CPTC\propuestas\A_...         Cumple todo. Oferta Bs 140.000,00.
+Bienes_CPTC\propuestas\B_...         RAM 8 GB (< 16 GB exigidos)  -> debe DESCALIFICAR (NO CUMPLE técnico).
+Bienes_CPTC\propuestas\C_...         Oferta Bs 160.000,00 > Precio Referencial -> debe DESCALIFICAR.
+
+Resultado esperado: ADJUDICACIÓN a TECNOLOGÍA ANDINA S.R.L. por Bs 140.000,00 (30 pts económico + 35 + hasta 35 técnico).
+Vea el Manual de Implantación y Pruebas (carpeta docs) para el procedimiento paso a paso.

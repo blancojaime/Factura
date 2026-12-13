@@ -1,0 +1,15 @@
+EVALUADOR DE PROPUESTAS ANPE - AVISO LEGAL Y DE USO
+
+1. Herramienta de APOYO a la Comisión de Calificación / Responsable de Evaluación. Las decisiones de descalificación,
+   adjudicación o declaratoria desierta son responsabilidad de los servidores públicos que firman el informe. Verifique
+   los parámetros (formularios, márgenes de preferencia, ponderaciones) contra el DBC vigente de cada proceso.
+
+2. El software se entrega "tal cual", sin garantía de ningún tipo.
+
+3. Componentes de terceros incluidos: Python (licencia PSF), PyQt6 (GPL v3 / licencia comercial de Riverbank), pdfplumber,
+   pdfminer.six, python-docx, openpyxl, cryptography, Pillow, pypdfium2, pytesseract (licencias MIT/BSD/Apache).
+   Tesseract-OCR (opcional, Apache 2.0) se instala por separado.
+   NOTA: la redistribución de aplicaciones que enlazan PyQt6 exige cumplir la GPL v3 (ofrecer el código fuente, incluido en
+   este paquete en la carpeta "app") o adquirir licencia comercial.
+
+4. La clave de la base de datos NO puede recuperarse. Conserve respaldos y custodie la clave.

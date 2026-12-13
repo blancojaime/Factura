@@ -7,3 +7,6 @@ dist/
 *.anpedb.bak
 *.anpedb.tmp
 .venv/
+instalador/payload/
+instalador/stage/
+instalador/dist/

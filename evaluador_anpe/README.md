@@ -71,3 +71,10 @@ anpe/db/                    schema.sql, securedb.py (cifrado)     anpe/seguridad
 anpe/servicios.py           casos de uso     anpe/reports/{word,excel}.py   entregables     anpe/ui/   interfaz
 tests/  docs/  scripts/generar_matriz.py  anpe.spec  build_exe.bat
 ```
+
+## Instalador directo para Windows y manual
+
+- **Instalador:** `instalador/construir_instalador.sh` compila (NSIS) `instalador/dist/EvaluadorANPE-Setup-1.0.0.exe`, autocontenido (Python 3.12 privado, dependencias offline, runtime VC++). Instala por usuario, con `/S` para modo silencioso. Los binarios (`instalador/payload/`, `stage/`, `dist/`) no se versionan; el script los descarga/reconstruye.
+- **Manual de Implantación y Pruebas:** `docs/Manual_Implantacion_y_Pruebas.docx` y `.pdf` (generados con `scripts/generar_manual.py`; capturas con `scripts/capturas.py`). Incluye plan de pruebas IN/CP/SG, resultados de las 34 pruebas automáticas y acta de aceptación.
+- **Datos de ejemplo:** `ejemplos/Bienes_CPTC/` (resultado esperado: ADJUDICACIÓN a TECNOLOGÍA ANDINA S.R.L. por Bs 140.000,00).
+- Limitación: el instalador se compiló en Linux; su ejecución en Windows debe validarse con las pruebas IN del manual.
