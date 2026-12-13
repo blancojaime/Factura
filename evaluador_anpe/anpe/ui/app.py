@@ -10,14 +10,14 @@ from pathlib import Path
 
 from PyQt6.QtCore import QSettings, Qt
 from PyQt6.QtGui import QAction, QFont
-from PyQt6.QtWidgets import (QApplication, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout, QHBoxLayout, QInputDialog, QLabel,
+from PyQt6.QtWidgets import (QApplication, QComboBox, QCheckBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout, QHBoxLayout, QInputDialog, QLabel,
                              QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QMessageBox, QPushButton, QSplitter, QTabWidget, QVBoxLayout, QWidget)
 
 from .. import seguridad as S
 from ..db.securedb import ClaveIncorrecta, SecureDB
 from ..rules import catalogo as C
 from ..servicios import Servicio
-from .comun import ROJO, VERDE, combo, item, seguro, tabla
+from .comun import ESTILO, ROJO, VERDE, combo, item, seguro, tabla
 from .pasos import Paso1, Paso2, Paso3, Paso4, Paso5, PasoInformes
 
 APP = "Evaluador ANPE – D.S. N° 0181"
@@ -38,7 +38,7 @@ class LoginDialog(QDialog):
         self.cfg = QSettings("EvaluadorANPE", "app")
         self.db = self.us = self.usuario = None
         v = QVBoxLayout(self)
-        t = QLabel("<h2>Evaluador de Propuestas ANPE</h2><i>Apoyo Nacional a la Producción y Empleo · SICOES / RUPE</i>")
+        t = QLabel("<h2 style='color:#12304f'>Evaluador de Propuestas ANPE</h2><span style='color:#4a5b6c'>Apoyo Nacional a la Producción y Empleo · SICOES / RUPE · D.S. N° 0181 (NB-SABS)</span>")
         v.addWidget(t)
         f = QFormLayout()
         self.ruta = QLineEdit(self.cfg.value("ruta", str(datos_app() / "evaluaciones.anpedb")))
@@ -59,7 +59,7 @@ class LoginDialog(QDialog):
         f.addRow("Contraseña", self.pwd)
         v.addLayout(f)
         self.msg = QLabel()
-        self.msg.setStyleSheet("color:#a00")
+        self.msg.setStyleSheet("color:#a40000;font-weight:bold")
         self.msg.setWordWrap(True)
         v.addWidget(self.msg)
         h = QHBoxLayout()
@@ -110,6 +110,13 @@ class LoginDialog(QDialog):
         for et, w in (("Clave de la base de datos (mín. 10)", c1), ("Repita la clave", c2), ("Usuario administrador", u), ("Nombre completo", n),
                       ("Contraseña (mín. 8, letras y números)", p1), ("Repita la contraseña", p2)):
             f.addRow(et, w)
+        chk = QCheckBox("Crear también un usuario Responsable de Evaluación (necesario para registrar procesos)")
+        chk.setChecked(True)
+        ur = QLineEdit()
+        ur.setPlaceholderText("usuario del responsable (ej.: responsable)")
+        f.addRow(chk)
+        f.addRow("Usuario Responsable (misma contraseña inicial)", ur)
+        chk.toggled.connect(ur.setEnabled)
         aviso = QLabel("⚠ La clave de la base de datos cifra TODO el archivo. Si la pierde, los datos no se pueden recuperar.")
         aviso.setWordWrap(True)
         f.addRow(aviso)
@@ -125,13 +132,16 @@ class LoginDialog(QDialog):
             db = SecureDB(ruta, c1.text(), crear=True)
             us = S.Usuarios(db, S.Bitacora(db))
             us.crear(u.text(), n.text() or u.text(), "ADMIN", p1.text(), "Administrador")
+            if chk.isChecked():
+                nombre_r = ur.text().strip() or "responsable"
+                us.crear(nombre_r, n.text() or nombre_r, "RESPONSABLE", p1.text(), "Responsable de Evaluación")
             db.close()
         except (ValueError, FileExistsError) as e:
             QMessageBox.warning(self, "No se pudo crear", str(e))
             return
         self.ruta.setText(ruta)
         self.user.setText(u.text())
-        self.msg.setText("Base creada. Ingrese con la clave de la base de datos y la contraseña del administrador.")
+        self.msg.setText("Base creada. Ingrese con la clave de la base de datos y su usuario. " + ("Para registrar procesos use el usuario Responsable (misma contraseña inicial; cámbiela en Archivo → Cambiar mi contraseña)." if chk.isChecked() else "Cree un usuario Responsable en Administración → Usuarios y roles."))
 
 
 # ====================================================================== Nuevo proceso
@@ -281,11 +291,16 @@ class MainWindow(QMainWindow):
         self.b_nuevo = QPushButton("+ Nuevo proceso")
         self.b_nuevo.clicked.connect(self.nuevo)
         li.addWidget(self.b_nuevo)
+        self.b_resp = QPushButton("Crear usuario Responsable…")
+        self.b_resp.setToolTip("El Administrador no registra procesos: cree un usuario con rol Responsable de Evaluación")
+        self.b_resp.clicked.connect(self.usuarios)
+        self.b_resp.setVisible(self.usuario.puede("usuarios"))
+        li.addWidget(self.b_resp)
         sp.addWidget(izq)
         der = QWidget()
         lv = QVBoxLayout(der)
-        self.cab = QLabel("Seleccione o cree un proceso para comenzar.")
-        self.cab.setStyleSheet("font-size:13px;padding:4px")
+        self.cab = QLabel(self._texto_inicial())
+        self.cab.setStyleSheet("font-size:13px;padding:8px;background:#ffffff;border:1px solid #b8c4d2;border-left:5px solid #1f6fb2;border-radius:3px")
         self.cab.setWordWrap(True)
         lv.addWidget(self.cab)
         self.tabs = QTabWidget()
@@ -334,6 +349,15 @@ class MainWindow(QMainWindow):
     # ---- util
     def status(self, txt):
         self.statusBar().showMessage(txt, 12000)
+
+    def _texto_inicial(self):
+        if not self.usuario.puede("proceso.crear"):
+            if self.usuario.puede("usuarios"):
+                return ("<b>Sesión de Administrador.</b> Por separación de funciones, el Administrador gestiona usuarios y auditoría, pero no registra ni evalúa procesos.<br>"
+                        "Para comenzar: <b>Administración → Usuarios y roles → «+ Nuevo usuario»</b>, cree un usuario con rol <b>Responsable de Evaluación</b>, "
+                        "cierre sesión e ingrese con ese usuario.")
+            return "Seleccione un proceso de la lista para evaluarlo. Su rol no permite crear procesos."
+        return "Seleccione un proceso o pulse <b>«+ Nuevo proceso»</b> para comenzar."
 
     def cargar_lista(self, seleccionar=None):
         self.lista.blockSignals(True)
@@ -410,6 +434,8 @@ class MainWindow(QMainWindow):
 def main():
     logging.basicConfig(filename=str(datos_app() / "evaluador.log"), level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     app = QApplication(sys.argv)
+    app.setStyle("Fusion")
+    app.setStyleSheet(ESTILO)
     app.setFont(QFont("Segoe UI", 10))
     app.setApplicationName(APP)
     while True:

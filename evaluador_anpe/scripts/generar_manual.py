@@ -298,6 +298,7 @@ LI([("Contraseña de la base de datos: ", "cifra todo el contenido (AES-256-GCM,
     ("Usuario Administrador inicial: ", "nombre, contraseña (PBKDF2-SHA256, 600 000 iteraciones)."),
     ("Ubicación del archivo: ", "carpeta con respaldo periódico (7.2).")])
 NOTA("La contraseña de la base de datos NO es recuperable: no existe llave maestra ni restablecimiento. Si se pierde, el expediente es inaccesible. Registre la clave en el sobre/medio de custodia institucional.", "Crítico", "FBE4E4")
+NOTA("El Administrador solo gestiona usuarios y auditoría; NO registra procesos. Al crear la base, deje marcada la opción «Crear también un usuario Responsable de Evaluación» e ingrese con ese usuario para trabajar. En bases ya existentes, use Administración → Usuarios y roles → «+ Nuevo usuario» (rol Responsable de Evaluación) o el botón «Crear usuario Responsable…».", "Para comenzar a evaluar", "E3F3E6")
 FIG("login", "Figura 1. Ingreso a la aplicación (usuario y contraseña).", 8)
 H("5.1 Crear usuarios y roles", 2)
 P("Menú Administración → Usuarios y roles… (solo Administrador). Roles con separación de funciones:")

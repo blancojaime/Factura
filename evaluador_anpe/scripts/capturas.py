@@ -22,6 +22,9 @@ IMG = RAIZ / "docs" / "img"
 IMG.mkdir(parents=True, exist_ok=True)
 EJ = RAIZ / "ejemplos" / "Bienes_CPTC"
 app = QApplication([])
+app.setStyle("Fusion")
+from anpe.ui.comun import ESTILO  # noqa: E402
+app.setStyleSheet(ESTILO)
 for n in ("information", "warning", "critical"):
     setattr(QMessageBox, n, staticmethod(lambda *a, **k: QMessageBox.StandardButton.Ok))
 QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.StandardButton.Yes)
