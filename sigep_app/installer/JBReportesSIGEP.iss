@@ -39,7 +39,7 @@ DisableWelcomePage=no
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 
 [Messages]
-spanish.WelcomeLabel2=Este asistente instalará [name/ver] en su equipo.%n%nSe necesita conexión a internet durante la instalación (se descargan unos 150 MB). Después la aplicación funciona sin conexión.%n%nSe recomienda cerrar los demás programas antes de continuar.
+spanish.WelcomeLabel2=Este asistente instalará [name/ver] en su equipo.%n%nSe necesita conexión a internet durante la instalación (se descargan unos 150 MB; si no tiene internet, vea la instalación sin conexión en el manual). Después la aplicación funciona sin conexión.%n%nSe recomienda cerrar los demás programas antes de continuar.
 
 [Tasks]
 Name: "desktopicon"; Description: "Crear un acceso directo en el &Escritorio"; GroupDescription: "Accesos directos:"
@@ -100,20 +100,67 @@ begin
   end;
 end;
 
+function ParteLocal(I: Integer; Tmp: String): Boolean;
+var Src: String;
+begin
+  { instalación SIN conexión: si las partes .zip.00N están junto al instalador, se usan sin descargar nada }
+  Result := False;
+  Src := ExtractFilePath(ExpandConstant('{srcexe}')) + PartName(I);
+  if not FileExists(Src) then Src := ExtractFilePath(ExpandConstant('{srcexe}')) + 'payload\' + PartName(I);
+  if FileExists(Src) then
+    if SameText(GetSHA256OfFile(Src), PartSha(I)) then
+      Result := FileCopy(Src, Tmp + '\' + PartName(I), False)
+    else
+      Log('JB: ' + Src + ' existe pero su SHA-256 no coincide; se descargará');
+end;
+
+function ParteDescargada(I: Integer; Tmp: String; var Ultimo: String): Boolean;
+var Ronda, K: Integer; Base: String;
+begin
+  Result := False;
+  for Ronda := 1 to 2 do                                   { 2 rondas por los 3 espejos antes de rendirse }
+    for K := 1 to 3 do
+    begin
+      case K of
+        1: Base := PayloadUrl;
+        2: Base := PayloadUrl2;
+      else Base := PayloadUrl3;
+      end;
+      try
+        Log('JB: descargando ' + PartName(I) + ' desde ' + Base);
+        DownloadTemporaryFile(Base + '/' + PartName(I), PartName(I), PartSha(I), @OnDownloadProgress);
+        Result := True;
+        Exit;
+      except
+        Ultimo := GetExceptionMessage;
+        Log('JB: fallo la descarga (' + Base + '): ' + Ultimo);
+        DeleteFile(Tmp + '\' + PartName(I));
+      end;
+      WizardForm.StatusLabel.Caption := 'Reintentando la descarga de la parte ' + IntToStr(I) + '...';
+      Sleep(1500);
+    end;
+end;
+
 procedure InstalarComponentes;
 var
   I, Rc: Integer;
-  Lista, Tmp, App, Detalle: String;
+  Lista, Tmp, App, Detalle, Ultimo: String;
 begin
   Tmp := ExpandConstant('{tmp}');
   App := ExpandConstant('{app}');
   Lista := '';
-  Log('JB: descargando ' + IntToStr(PartCount) + ' parte(s) desde ' + PayloadUrl);
+  Log('JB: obteniendo ' + IntToStr(PartCount) + ' parte(s)');
   for I := 1 to PartCount do
   begin
-    WizardForm.StatusLabel.Caption := 'Descargando componentes (parte ' + IntToStr(I) + ' de ' + IntToStr(PartCount) + ')...';
-    Log('JB: descargando ' + PartName(I));
-    DownloadTemporaryFile(PayloadUrl + '/' + PartName(I), PartName(I), PartSha(I), @OnDownloadProgress);
+    WizardForm.StatusLabel.Caption := 'Obteniendo componentes (parte ' + IntToStr(I) + ' de ' + IntToStr(PartCount) + ')...';
+    if ParteLocal(I, Tmp) then
+      Log('JB: parte ' + IntToStr(I) + ' tomada de la carpeta del instalador (sin conexion)')
+    else if not ParteDescargada(I, Tmp, Ultimo) then
+      RaiseException('No se pudo descargar el programa (la computadora no logra conectarse a GitHub: ' + Ultimo + ').' + #13#10#13#10 +
+                     'Qué hacer:' + #13#10 +
+                     '1) Verifique que tiene internet y que su red/antivirus/proxy permite github.com, raw.githubusercontent.com y cdn.jsdelivr.net; luego repita la instalación.' + #13#10 +
+                     '2) O instale SIN conexión: con otra computadora (o desde su celular) descargue los 4 archivos JBReportesSIGEP.zip.001 a .004 de github.com/blancojaime/Factura (carpeta descargas/payload), ' +
+                     'cópielos en la MISMA carpeta de este instalador y vuelva a ejecutarlo.');
     if Lista <> '' then Lista := Lista + '+';
     Lista := Lista + '"' + Tmp + '\' + PartName(I) + '"';
   end;

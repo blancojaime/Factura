@@ -129,9 +129,14 @@ m.H("3.4 Actualizar, desinstalar y verificar", 2)
 m.B(["Actualizar: ejecute el nuevo instalador encima; conserva sus datos y su licencia. No hace falta cerrar la aplicación: el instalador cierra cualquier copia abierta.",
      "Desinstalar: Configuración de Windows → Aplicaciones → «JB Reportes SIGEP» → Desinstalar (o Menú Inicio). Para borrar también sus datos, elimine %APPDATA%\\JBReportesSIGEP.",
      "Verificar: abra «JB Reportes SIGEP» desde el Escritorio; debe aparecer la ventana de activación (capítulo 4) o la ventana principal."])
-m.H("3.5 Problemas durante la instalación", 2)
+m.H("3.5 Instalación sin conexión (si no hay internet en el equipo)", 2)
+m.N(["En una computadora con internet (o desde un celular), abra github.com/blancojaime/Factura, rama «claude/laughing-hawking-alkk7l», carpeta «descargas/payload» y descargue los 4 archivos JBReportesSIGEP.zip.001, .002, .003 y .004.",
+     "Copie en la MISMA carpeta (por ejemplo un pendrive) el instalador JB_Reportes_SIGEP_Instalador.exe y esos 4 archivos (también sirve una subcarpeta llamada «payload»).",
+     "Ejecute el instalador desde esa carpeta: detecta los archivos, verifica su integridad (SHA-256) y NO descarga nada."])
+m.H("3.6 Problemas durante la instalación", 2)
 m.T(["Síntoma", "Causa probable", "Solución"], [
-    ["Error de descarga", "Sin internet, firewall o proxy institucional", "Permita github.com y raw.githubusercontent.com y repita; verifique la fecha/hora del equipo"],
+    ["«Error sending data: (12007) No se pudo resolver el nombre de servidor»", "La computadora no resuelve el nombre de GitHub (sin internet, DNS, firewall o proxy)", "El instalador ya reintenta con tres servidores (github.com, raw.githubusercontent.com y cdn.jsdelivr.net). Si persiste, use la instalación SIN conexión (sección 3.5)"],
+    ["Error de descarga", "Sin internet, firewall o proxy institucional", "Permita github.com, raw.githubusercontent.com y cdn.jsdelivr.net y repita; verifique la fecha/hora del equipo"],
     ["Error de verificación (SHA-256)", "Descarga corrupta o interceptada", "Repita; si persiste, use otra red"],
     ["El antivirus bloquea el instalador", "Falso positivo (sin firma comercial)", "Agregue una excepción para el archivo"],
     ["«No se pudieron extraer los archivos»", "Windows muy antiguo (sin tar.exe) o disco lleno", "Use Windows 10 versión 1803 o superior y libere 1 GB"],

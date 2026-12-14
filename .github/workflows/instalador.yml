@@ -119,7 +119,8 @@ jobs:
           $hashes = @(Get-Content payload_hashes.txt)
           $url = "https://github.com/${{ github.repository }}/raw/$sha/$payloadDir"
           $sb = New-Object System.Text.StringBuilder
-          [void]$sb.AppendLine("const"); [void]$sb.AppendLine("  PayloadUrl = '$url';"); [void]$sb.AppendLine("  PartCount = $($hashes.Count);"); [void]$sb.AppendLine("")
+          $repo = "${{ github.repository }}"
+          [void]$sb.AppendLine("const"); [void]$sb.AppendLine("  PayloadUrl = '$url';"); [void]$sb.AppendLine("  PayloadUrl2 = 'https://raw.githubusercontent.com/$repo/$sha/$payloadDir';"); [void]$sb.AppendLine("  PayloadUrl3 = 'https://cdn.jsdelivr.net/gh/$repo@$sha/$payloadDir';"); [void]$sb.AppendLine("  PartCount = $($hashes.Count);"); [void]$sb.AppendLine("")
           [void]$sb.AppendLine("function PartName(I: Integer): String;"); [void]$sb.AppendLine("var S: String;"); [void]$sb.AppendLine("begin"); [void]$sb.AppendLine("  S := IntToStr(I);"); [void]$sb.AppendLine("  while Length(S) < 3 do S := '0' + S;"); [void]$sb.AppendLine("  Result := 'JBReportesSIGEP.zip.' + S;"); [void]$sb.AppendLine("end;"); [void]$sb.AppendLine("")
           [void]$sb.AppendLine("function PartSha(I: Integer): String;"); [void]$sb.AppendLine("begin"); [void]$sb.AppendLine("  case I of")
           for ($k = 0; $k -lt $hashes.Count; $k++) { [void]$sb.AppendLine("    $($k + 1): Result := '$($hashes[$k])';") }
