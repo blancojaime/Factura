@@ -1,6 +1,8 @@
 """Los pasos del asistente: 1 Proceso · 2 Propuestas/V-1 · 3 Preliminar · 4 Económica y técnica · 5 Recomendación · Informes."""
 from __future__ import annotations
 
+import os
+
 import json
 from decimal import Decimal
 
@@ -47,14 +49,28 @@ class Paso(QWidget):
 
 
 def _progreso(parent, titulo):
-    d = QProgressDialog(titulo, None, 0, 100, parent)
+    """Diálogo de avance con botón Cancelar. Devuelve (diálogo, cb_páginas, cb_mensaje)."""
+    from ..servicios import Cancelado
+    d = QProgressDialog(titulo, "Cancelar", 0, 100, parent)
     d.setWindowModality(Qt.WindowModality.WindowModal)
-    d.setMinimumDuration(300)
+    d.setMinimumDuration(0)
+    d.setMinimumWidth(520)
+    d.setAutoClose(False)
+    d.setAutoReset(False)
 
     def cb(i, n):
         d.setValue(int(i * 100 / max(n, 1)))
         QApplication.processEvents()
-    return d, cb
+        if d.wasCanceled():
+            raise Cancelado()
+
+    def msg(t):
+        d.setLabelText(t)
+        d.setValue(0)
+        QApplication.processEvents()
+        if d.wasCanceled():
+            raise Cancelado()
+    return d, cb, msg
 
 
 # =============================================================== Paso 1
@@ -371,7 +387,7 @@ class Paso1(Paso):
         ruta, _ = QFileDialog.getOpenFileName(self, "Seleccione el DBC (PDF)", "", "PDF (*.pdf)")
         if not ruta:
             return
-        dlg, cb = _progreso(self, "Leyendo el DBC (texto, tablas y OCR si es necesario)…")
+        dlg, cb, _m = _progreso(self, "Leyendo el DBC (texto, tablas y OCR si es necesario)…")
         info = self.sv.cargar_dbc(self.pid, ruta, "auto", cb)
         dlg.close()
         p = self.m.proceso
@@ -471,7 +487,7 @@ class Paso2(Paso):
         self.lista.currentRowChanged.connect(self._sel)
         li.addWidget(self.lista)
         self.btns = []
-        for txt, fn in (("+ Agregar proponente", self.agregar), ("📄 Cargar propuesta(s) PDF…", self.cargar_pdf), ("📁 Carga masiva (carpeta)…", self.carga_masiva),
+        for txt, fn in (("+ Agregar proponente", self.agregar), ("📄 Cargar propuesta(s) PDF…", self.cargar_pdf), ("📁 Carga masiva (carpeta)…", self.carga_masiva), ("📂 Cargar carpeta del proponente…", self.carga_carpeta_proponente),
                         ("🗑 Eliminar proponente", self.eliminar)):
             b = QPushButton(txt)
             b.clicked.connect(fn)
@@ -664,23 +680,68 @@ class Paso2(Paso):
             raise ValueError("Seleccione o agregue un proponente.")
         rutas, _ = QFileDialog.getOpenFileNames(self, "Propuesta(s) del proponente (PDF)", "", "PDF (*.pdf)")
         for ruta in rutas:
-            dlg, cb = _progreso(self, f"Leyendo {ruta.split('/')[-1]}…")
-            info = self.sv.importar_propuesta(self.prop_id, ruta, "auto", cb)
+            dlg, cb, _m = _progreso(self, f"Leyendo {ruta.split('/')[-1]}…")
+            try:
+                info = self.sv.importar_propuesta(self.prop_id, ruta, "auto", cb)
+            except Exception as e:
+                dlg.close()
+                if type(e).__name__ == "Cancelado":
+                    break
+                raise
             dlg.close()
             self.m.status(f"Propuesta leída: {len(info.formularios)} formularios detectados.")
         self.refrescar()
 
     @seguro
     def carga_masiva(self, *_):
-        carp = QFileDialog.getExistingDirectory(self, "Carpeta con las propuestas (una subcarpeta o un PDF por proponente)")
+        carp = QFileDialog.getExistingDirectory(self, "Carpeta que CONTIENE las carpetas de los proponentes (una subcarpeta por proponente)")
         if not carp:
             return
-        dlg, cb = _progreso(self, "Procesando propuestas…")
-        res = self.sv.importar_masivo(self.pid, [carp], "auto", cb)
-        dlg.close()
-        msg = "\n".join(f"• {n}" + ("".join(f"\n    ⚠ {a}" for a in av[:3])) for _, n, av in res) or "No se encontraron PDF."
-        QMessageBox.information(self, "Carga masiva", f"Proponentes creados: {len(res)}\n\n{msg}\n\nVerifique tipo de proponente, firmas y V-1 de cada uno.")
+        grupos = self.sv.explorar_carpeta(carp)
+        if not grupos:
+            QMessageBox.information(self, "Carga masiva", "No se encontraron PDF en subcarpetas ni sueltos en la carpeta elegida.")
+            return
+
+        def mb(rutas):
+            return sum(os.path.getsize(r) for r in rutas) / 1e6
+        det = "\n".join(f"• {n}: {len(p)} PDF ({mb(p):,.0f} MB)" + (f", {len(o)} archivo(s) no PDF" if o else "") for n, p, o in grupos)
+        if QMessageBox.question(self, "Confirmar carga masiva",
+                                f"Se crearán {len(grupos)} proponente(s), uno por subcarpeta (se leen todas las subcarpetas internas):\n\n{det}\n\n"
+                                "La lectura de PDF grandes puede tardar varios minutos. ¿Continuar?") != QMessageBox.StandardButton.Yes:
+            return
+        dlg, cb, msg = _progreso(self, "Procesando propuestas…")
+        try:
+            res = self.sv.importar_masivo(self.pid, [carp], "auto", cb, msg)
+        finally:
+            dlg.close()
+        self._informe_carga(res)
         self.refrescar()
+
+    @seguro
+    def carga_carpeta_proponente(self, *_):
+        if not self.prop_id:
+            raise ValueError("Seleccione o agregue primero el proponente al que pertenece la carpeta.")
+        carp = QFileDialog.getExistingDirectory(self, "Carpeta de UN proponente (se leen todos sus PDF y subcarpetas)")
+        if not carp:
+            return
+        dlg, cb, msg = _progreso(self, "Leyendo carpeta del proponente…")
+        try:
+            avis = self.sv.importar_carpeta_proponente(self.prop_id, carp, "auto", cb, msg)
+        finally:
+            dlg.close()
+        self._informe_carga([(self.prop_id, self.nombre.text() or "Proponente", avis)])
+        self.refrescar()
+
+    def _informe_carga(self, res):
+        cuerpo = []
+        for _, n, av in res:
+            fallos = [a for a in av if "NO SE PUDO LEER" in a]
+            cuerpo.append(f"• {n}" + (f"  —  {len(fallos)} archivo(s) con error" if fallos else "  —  OK"))
+            cuerpo += [f"      ⚠ {a}" for a in fallos[:5]]
+        cancel = any(a == "CANCELADO" for _, _, av in res for a in av)
+        QMessageBox.information(self, "Carga terminada" + (" (cancelada)" if cancel else ""),
+                                f"Proponentes procesados: {len(res)}\n\n" + "\n".join(cuerpo) +
+                                "\n\nVerifique tipo de proponente, firmas y V-1 de cada uno. Los formularios detectados solo por nombre de archivo llevan observación.")
 
     @seguro
     def guardar(self, *_):

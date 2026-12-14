@@ -342,6 +342,20 @@ LI(["Crear el proceso (botón «+ Nuevo proceso»): modelo DBC, método de selec
     "Evaluar preliminar, económica y técnica; revisar sugerencias del cruce automático.",
     "Calcular recomendación y generar Informe (.docx) y Libro (.xlsx) en el paso «Informes»."], num=True)
 FIG("nuevo_proceso", "Figura 4. Diálogo de nuevo proceso: las listas se adaptan al modelo de DBC.", 11)
+H("7.1.1 Cómo cargar las propuestas (carpetas con muchos PDF)", 2)
+P("Estructura recomendada: una carpeta raíz que CONTIENE una subcarpeta por proponente; dentro de cada una pueden existir tantas subcarpetas y PDF como se desee (se leen todas, a cualquier profundidad):")
+CODE("""PROPUESTAS\\
+  PROPONENTE 1 EMPRESA UNO\\
+     1.FormularioA-1.pdf
+     2. Formulario A-4 respaldos GERENTE\\ ...pdf
+  PROPONENTE 2 EMPRESA DOS\\ ...""")
+LI([("Carga masiva (carpeta)…: ", "elija la carpeta raíz (la que contiene las carpetas de los proponentes, NO una carpeta de proponente). La aplicación muestra cuántos proponentes, PDF y MB detectó y pide confirmación; luego crea un proponente por subcarpeta."),
+    ("Cargar carpeta del proponente…: ", "agregue o seleccione un proponente y elija SU carpeta: se cargan todos sus PDF y subcarpetas en ese proponente."),
+    ("Cargar propuesta(s) PDF…: ", "elija uno o varios PDF sueltos para el proponente seleccionado."),
+    ("Rutas largas: ", "las rutas de más de 260 caracteres (carpetas muy anidadas) se leen correctamente; aun así, se recomienda copiar el expediente a una ruta corta (por ejemplo C:\\\\Evaluacion\\\\) para facilitar el trabajo."),
+    ("Archivos defectuosos o no PDF: ", "un PDF dañado, protegido o ilegible NO detiene la carga: se informa al final y se sigue con los demás. Imágenes (JPG/PNG) y otros archivos no se analizan: revíselos manualmente."),
+    ("Tiempo y tamaño: ", "unos 200 MB por proponente pueden tardar varios minutos (más si hay OCR). El avance se muestra por archivo y puede cancelarse; lo ya cargado se conserva. Los PDF escaneados requieren Tesseract para extraer texto."),
+    ("Formularios por nombre de archivo: ", "si el nombre del archivo identifica un formulario (p. ej. «FormularioA-5 Supervisor») y el contenido no pudo leerse, el V-1 lo marca como presentado con la observación «detectado por nombre de archivo»: la Comisión debe verificarlo.")])
 H("7.2 Respaldo y restauración", 2)
 LI(["Al abrir una base se crea automáticamente una copia .bak junto al archivo.",
     "Respaldo desde la aplicación: Archivo → Respaldo de la base… (copia cifrada, requiere la misma clave). Alternativa manual: con la aplicación cerrada, copie el archivo .anpedb (y .bak) a un medio externo o carpeta de red protegida. Frecuencia mínima: diaria en períodos de evaluación.",
@@ -377,7 +391,7 @@ T(["Criterio", "Condición"], [
     ("Defecto alto", "Función principal inutilizable sin alternativa."),
 ], [3.5, 13])
 H("8.4 Honestidad sobre el alcance verificado", 2)
-NOTA("Las 34 pruebas automatizadas del capítulo 9 se ejecutaron en el entorno de desarrollo (Linux, Python 3.13, interfaz en modo offscreen). El instalador de Windows se compiló con NSIS pero su ejecución sobre Windows real corresponde a las pruebas IN y CP de los capítulos 10 y 11, que deben ejecutarse y registrarse en el equipo de destino. Las columnas «Resultado» de esos capítulos se dejan en blanco por ese motivo.", "Aclaración", "E8F0FB")
+NOTA("Las 37 pruebas automatizadas del capítulo 9 se ejecutaron en el entorno de desarrollo (Linux, Python 3.13, interfaz en modo offscreen). El instalador de Windows se compiló con NSIS pero su ejecución sobre Windows real corresponde a las pruebas IN y CP de los capítulos 10 y 11, que deben ejecutarse y registrarse en el equipo de destino. Las columnas «Resultado» de esos capítulos se dejan en blanco por ese motivo.", "Aclaración", "E8F0FB")
 
 # ───────── 9 ─────────
 H("9. Pruebas automatizadas — resultados")
@@ -428,7 +442,7 @@ CP = [
     ("CP-02", "Nuevo proceso", "«+ Nuevo proceso»: modelo Bienes, método CPTC, total, precio referencial 150000", "Proceso creado; encabezado con datos"),
     ("CP-03", "Carga del DBC", "Paso 1: cargar DBC_Bienes_ejemplo.pdf y aplicar", "Se autocompletan datos y requisitos técnicos (4 + C-2)"),
     ("CP-04", "Actividades previas", "Registrar inspección, consultas, reunión y enmiendas", "Actividades guardadas con fechas y observaciones"),
-    ("CP-05", "Carga masiva de propuestas", "Paso 2: importar la carpeta ejemplos\\Bienes_CPTC\\propuestas", "3 proponentes detectados con sus montos"),
+    ("CP-05", "Carga masiva de propuestas", "Paso 2: «Carga masiva (carpeta)…» y elegir ejemplos\\Bienes_CPTC\\propuestas; confirmar", "3 proponentes detectados con sus montos"),
     ("CP-06", "Apertura V-1", "Para cada proponente registrar formulario A-1 y firma «Escaneada»", "V-1 completo para los 3"),
     ("CP-07", "Evaluación preliminar", "Paso 3: evaluar documentos; todos cumplen", "Los 3 pasan a evaluación económica"),
     ("CP-08", "Evaluación económica", "Paso 4-A: revisar precios, errores aritméticos", "GLOBAL TECH descalificado: precio > referencial"),

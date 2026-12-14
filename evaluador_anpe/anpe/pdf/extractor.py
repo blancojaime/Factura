@@ -47,9 +47,24 @@ class DocumentoPDF:
         return bool(self.firmas)
 
 
+def ruta_larga(ruta, nt: bool | None = None) -> str:
+    """Windows limita las rutas a 260 caracteres (MAX_PATH): las carpetas de proponentes anidadas suelen superarlo.
+    El prefijo \\\\?\\ habilita rutas de hasta ~32 000 caracteres. En otros sistemas devuelve la ruta tal cual."""
+    r = str(ruta)
+    if nt is None:
+        nt = os.name == "nt"
+    if not nt or r.startswith("\\\\?\\"):
+        return r
+    import ntpath
+    r = ntpath.abspath(r)
+    if r.startswith("\\\\"):
+        return "\\\\?\\UNC\\" + r[2:]
+    return "\\\\?\\" + r
+
+
 def sha256_archivo(ruta) -> str:
     h = hashlib.sha256()
-    with open(ruta, "rb") as f:
+    with open(ruta_larga(ruta), "rb") as f:
         for b in iter(lambda: f.read(1 << 20), b""):
             h.update(b)
     return h.hexdigest()
@@ -59,13 +74,15 @@ def detectar_firmas_digitales(ruta) -> list:
     """Busca diccionarios de firma (/ByteRange) en el PDF. No valida criptográficamente:
     la validez ante la ADSIB debe verificarse en validar.firmadigital.bo."""
     try:
-        data = Path(ruta).read_bytes()
+        with open(ruta_larga(ruta), "rb") as fh:
+            data = fh.read()
     except OSError:
         return []
-    txt = data.decode("latin-1", errors="ignore")
+    if b"/ByteRange" not in data:
+        return []
     firmas = []
-    for m in re.finditer(r"/ByteRange\s*\[", txt):
-        ventana = txt[max(0, m.start() - 1500): m.start() + 600]
+    for m in re.finditer(rb"/ByteRange\s*\[", data):
+        ventana = data[max(0, m.start() - 1500): m.start() + 600].decode("latin-1", errors="ignore")
         nombre = re.search(r"/Name\s*\(([^)]{2,120})\)", ventana)
         fecha = re.search(r"/M\s*\(D:(\d{14})", ventana)
         motivo = re.search(r"/Reason\s*\(([^)]{2,160})\)", ventana)
@@ -111,13 +128,14 @@ def extraer_pdf(ruta, ocr: str = "auto", progreso=None) -> DocumentoPDF:
     ruta = str(ruta)
     doc = DocumentoPDF(ruta, sha256_archivo(ruta))
     doc.firmas = detectar_firmas_digitales(ruta)
+    fh = open(ruta_larga(ruta), "rb")
     tess, motivo_ocr = (None, "OCR desactivado") if ocr == "no" else _ocr_disponible()
     avisado = False
-    with pdfplumber.open(ruta) as pdf:
+    with fh, pdfplumber.open(fh) as pdf:
         total = len(pdf.pages)
         for i, page in enumerate(pdf.pages, 1):
             texto = (page.extract_text() or "").strip()
-            tablas = _tablas_limpias(page)
+            tablas = _tablas_limpias(page) if texto else []
             usado_ocr = False
             if ocr != "no" and (ocr == "siempre" or len(texto) < MIN_CHARS_PAGINA):
                 if tess is not None:
@@ -135,6 +153,10 @@ def extraer_pdf(ruta, ocr: str = "auto", progreso=None) -> DocumentoPDF:
                     doc.advertencias.append(f"Hay páginas escaneadas sin texto y no se pudo aplicar OCR: {motivo_ocr}.")
                     avisado = True
             doc.paginas.append(PaginaPDF(i, texto, tablas, usado_ocr))
+            try:
+                page.flush_cache()  # libera memoria en PDF grandes
+            except Exception:  # noqa
+                pass
             if progreso:
                 progreso(i, total)
     if doc.firmas:

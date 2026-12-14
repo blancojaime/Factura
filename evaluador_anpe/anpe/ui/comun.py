@@ -25,6 +25,8 @@ def seguro(fn):
         except (ValidacionError, S.AccesoDenegado, ValueError, S.AuthError) as e:
             QMessageBox.warning(self, "Atención", str(e))
         except Exception as e:  # noqa
+            if type(e).__name__ == "Cancelado":
+                return None
             log.error("Error inesperado: %s", traceback.format_exc())
             QMessageBox.critical(self, "Error inesperado", f"{type(e).__name__}: {e}\n\nSe registró el detalle en el archivo de log.")
     return w

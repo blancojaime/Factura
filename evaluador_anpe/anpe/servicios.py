@@ -3,6 +3,8 @@ Toda operación valida permisos por rol y deja huella en la bitácora."""
 from __future__ import annotations
 
 import json
+import logging
+import os
 import re
 import zlib
 from dataclasses import dataclass, field
@@ -14,13 +16,20 @@ from . import seguridad as S
 from .db.securedb import SecureDB
 from .pdf import cruce
 from .pdf.dbc_parser import DBCInfo, analizar_dbc
-from .pdf.extractor import extraer_pdf, sha256_archivo
+from .pdf.extractor import extraer_pdf, ruta_larga, sha256_archivo
 from .pdf.propuesta_parser import PropuestaInfo, analizar_propuesta
 from .rules import catalogo as C
 from .rules import engine as E
 from .util.numeros import D, literal_a_numero, r2
 
 RX_CUCE = re.compile(r"^\d{2}-\d{4}-\d{2}-\d{5,8}-\d-\d$")
+
+
+log = logging.getLogger("anpe")
+
+
+class Cancelado(Exception):
+    """El usuario canceló una carga larga."""
 
 
 class ValidacionError(ValueError):
@@ -424,6 +433,7 @@ class Servicio:
                         self.db.execute("UPDATE verificacion_v1 SET presento=1, pagina=? WHERE proponente_id=? AND codigo=?", (pag, prop_id, cod))
                         if firma:
                             self.db.execute("UPDATE verificacion_v1 SET firma='DIGITAL' WHERE proponente_id=? AND codigo=? AND firma='NINGUNA'", (prop_id, cod))
+                self._marcar_por_nombre(prop_id, Path(ruta).name)
                 if info.nit and not pr["nit"]:
                     self.db.execute("UPDATE proponentes SET nit=? WHERE id=?", (info.nit, prop_id))
                 if info.plazo and not pr["plazo_ofertado"]:
@@ -439,38 +449,103 @@ class Servicio:
             self._log("PROPUESTA_CARGADA", "proponentes", prop_id, f"{Path(ruta).name} sha256={doc.sha256[:16]}…")
         return info
 
-    def importar_masivo(self, pid, rutas: list, ocr="auto", progreso=None) -> list:
-        """rutas: archivos PDF y/o carpetas. Cada SUBCARPETA = un proponente (todos sus PDF);
-        cada PDF suelto = un proponente. Devuelve [(prop_id, nombre, [advertencias])]."""
+    _RX_FORM = re.compile(r"(?<![A-Z0-9])([ABCDE])\s*[-_.]?\s*(\d{1,2})\s*([a-d])?(?![A-Z0-9])", re.I)
+
+    def _marcar_por_nombre(self, prop_id, nombre_archivo):
+        """Si el nombre del archivo identifica un formulario (p. ej. «FormularioA-5 Supervisor») y el V-1 aún no lo
+        tiene marcado, lo marca como PRESENTADO con la observación «detectado por nombre de archivo» (la Comisión verifica)."""
+        base = re.sub(r"(?i)formulario|form\.?", " ", Path(nombre_archivo).stem)
+        for m in self._RX_FORM.finditer(base):
+            cod = f"{m.group(1).upper()}-{int(m.group(2))}" + (m.group(3).lower() if m.group(3) else "")
+            fila = self.db.one("SELECT presento FROM verificacion_v1 WHERE proponente_id=? AND codigo=?", (prop_id, cod))
+            if not fila:
+                fila = self.db.one("SELECT presento, codigo FROM verificacion_v1 WHERE proponente_id=? AND codigo LIKE ? LIMIT 1", (prop_id, cod + "%"))
+                if fila:
+                    cod = fila["codigo"]
+            if fila and not fila["presento"]:
+                self.db.execute("UPDATE verificacion_v1 SET presento=1, observacion=? WHERE proponente_id=? AND codigo=?",
+                                (f"Detectado por nombre de archivo «{nombre_archivo}»: verifique contenido y firma", prop_id, cod))
+
+    # ------------------------------------------------------------ carga por carpetas
+    @staticmethod
+    def _listar_pdfs(carpeta) -> tuple:
+        """(pdfs, otros): recorre la carpeta y TODAS sus subcarpetas con rutas largas de Windows."""
+        pdfs, otros = [], []
+        for base, dirs, files in os.walk(ruta_larga(carpeta)):
+            dirs.sort()
+            for f in sorted(files):
+                ruta = os.path.join(base, f)
+                if f.lower().endswith(".pdf"):
+                    pdfs.append(ruta)
+                elif f.lower().endswith((".jpg", ".jpeg", ".png", ".tif", ".tiff", ".docx", ".xlsx", ".doc", ".xls")):
+                    otros.append(ruta)
+        return pdfs, otros
+
+    def explorar_carpeta(self, raiz) -> list:
+        """Vista previa de la carga masiva: [(nombre_proponente, [pdfs], [otros])]. Cada SUBCARPETA de primer nivel es un proponente
+        (con todo lo que contenga, a cualquier profundidad); cada PDF suelto en la raíz es un proponente."""
+        raiz_l = ruta_larga(raiz)
+        grupos = []
+        with os.scandir(raiz_l) as it:
+            entradas = sorted(it, key=lambda e: e.name.lower())
+        for e in entradas:
+            if e.is_dir():
+                pdfs, otros = self._listar_pdfs(e.path)
+                if pdfs:
+                    grupos.append((e.name.strip(), pdfs, otros))
+            elif e.name.lower().endswith(".pdf"):
+                grupos.append((Path(e.name).stem, [e.path], []))
+        return grupos
+
+    def importar_masivo(self, pid, rutas: list, ocr="auto", progreso=None, mensaje=None) -> list:
+        """rutas: carpetas (cada subcarpeta = un proponente) y/o PDF sueltos (cada uno = un proponente).
+        Un archivo defectuoso NO detiene la carga: queda como advertencia. Devuelve [(prop_id, nombre, [advertencias])]."""
         self._editable(pid)
         grupos: list = []
-        for r in map(Path, rutas):
-            if r.is_dir():
-                subs = sorted(d for d in r.iterdir() if d.is_dir())
-                sueltos = sorted(f for f in r.iterdir() if f.suffix.lower() == ".pdf")
-                for d in subs:
-                    pdfs = sorted(d.rglob("*.pdf"))
-                    if pdfs:
-                        grupos.append((d.name, pdfs))
-                for f in sueltos:
-                    grupos.append((f.stem, [f]))
-            elif r.suffix.lower() == ".pdf":
-                grupos.append((r.stem, [r]))
+        for r in rutas:
+            if os.path.isdir(ruta_larga(r)):
+                grupos += [(n, p) for n, p, _o in self.explorar_carpeta(r)]
+            elif str(r).lower().endswith(".pdf"):
+                grupos.append((Path(r).stem, [str(r)]))
         res = []
         tipos = C.get_modelo(self._proceso(pid)["modelo"]).tipos_para(self._proceso(pid)["variante"])
         for nombre, pdfs in grupos:
             prop = self.agregar_proponente(pid, nombre, tipos[0])
-            avis, info0 = [], None
-            for f in pdfs:
-                info = self.importar_propuesta(prop, f, ocr, progreso)
-                avis += [f"{f.name}: {a}" for a in info.advertencias]
-                info0 = info0 or info
+            avis, info0 = self._cargar_archivos(prop, pdfs, ocr, progreso, mensaje, nombre)
             if info0 and info0.nombre:
                 self.actualizar_proponente(prop, nombre=info0.nombre)
             if info0 and info0.tipo_sugerido in tipos:
                 self.actualizar_proponente(prop, tipo=info0.tipo_sugerido)
             res.append((prop, info0.nombre if info0 and info0.nombre else nombre, avis))
+            if avis and avis[-1] == "CANCELADO":
+                break
         return res
+
+    def importar_carpeta_proponente(self, prop_id, carpeta, ocr="auto", progreso=None, mensaje=None) -> list:
+        """Carga TODOS los PDF de una carpeta (y sus subcarpetas) en un proponente ya existente."""
+        pdfs, otros = self._listar_pdfs(carpeta)
+        avis, _ = self._cargar_archivos(prop_id, pdfs, ocr, progreso, mensaje, self._proponente(prop_id)["nombre"])
+        avis += [f"{os.path.basename(o)}: archivo no PDF, no se analiza (revíselo manualmente)" for o in otros]
+        return avis
+
+    def _cargar_archivos(self, prop, pdfs, ocr, progreso, mensaje, etiqueta):
+        avis, info0 = [], None
+        for k, f in enumerate(pdfs, 1):
+            nombre_f = os.path.basename(f)
+            try:
+                if mensaje:
+                    mensaje(f"{etiqueta}\nArchivo {k} de {len(pdfs)}: {nombre_f}")
+                info = self.importar_propuesta(prop, f, ocr, progreso)
+            except Cancelado:
+                avis.append("CANCELADO")
+                break
+            except Exception as e:  # un PDF dañado/cifrado/ilegible no debe abortar la carga completa
+                log.warning("No se pudo leer %s: %s", f, e)
+                avis.append(f"{nombre_f}: NO SE PUDO LEER ({type(e).__name__}: {e})")
+                continue
+            avis += [f"{nombre_f}: {a}" for a in info.advertencias]
+            info0 = info0 or info
+        return avis, info0
 
     def texto_propuesta(self, prop_id) -> str:
         txt = []
