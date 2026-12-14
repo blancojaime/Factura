@@ -1,1 +1,2 @@
-7e369b62de325d4bfaaab34407cc68584f5bcca464f2c220e19cf092d2d8e6dd  dist/EvaluadorANPE-Setup-1.0.0.exe
+92c5c7eb95aa6cb6074dde2b6ec5aeadcc411e5f24d05f1300c50f6f6cccdaee  dist/EvaluadorANPE-Setup-1.0.0.exe
+fe60774a600f2ab4d3c055227a84d6a778bcd4962c145284a958ece81d51faea  dist/EvaluadorANPE-OCR-Setup-1.0.0.exe

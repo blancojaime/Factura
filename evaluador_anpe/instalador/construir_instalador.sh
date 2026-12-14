@@ -32,3 +32,10 @@ makensis -V2 EvaluadorANPE.nsi
 echo "== 4/4 Resultado"
 sha256sum dist/EvaluadorANPE-Setup-*.exe | tee dist/SHA256.txt
 ls -lh dist/
+
+echo "== OCR: complemento Tesseract (instalador aparte)"
+[ -f payload/tesseract-setup.exe ] || curl -fsSL -o payload/tesseract-setup.exe "https://digi.bib.uni-mannheim.de/tesseract/tesseract-ocr-w64-setup-v5.3.0.20221214.exe"
+[ -f payload/spa.traineddata ] || curl -fsSL -o payload/spa.traineddata "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/spa.traineddata"
+python3 preparar_ocr.py
+makensis -V2 OCR.nsi
+sha256sum dist/EvaluadorANPE-OCR-Setup-*.exe | tee -a dist/SHA256.txt

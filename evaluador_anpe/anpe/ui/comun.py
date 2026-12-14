@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import functools
+import os
 import logging
 import traceback
 
@@ -28,7 +29,9 @@ def seguro(fn):
             if type(e).__name__ == "Cancelado":
                 return None
             log.error("Error inesperado: %s", traceback.format_exc())
-            QMessageBox.critical(self, "Error inesperado", f"{type(e).__name__}: {e}\n\nSe registró el detalle en el archivo de log.")
+            tb = traceback.extract_tb(e.__traceback__)
+            donde = f"{os.path.basename(tb[-1].filename)}:{tb[-1].lineno} ({tb[-1].name})" if tb else ""
+            QMessageBox.critical(self, "Error inesperado", f"{type(e).__name__}: {e}\n\nDónde: {donde}\n\nSe registró el detalle en %APPDATA%\\EvaluadorANPE\\evaluador.log")
     return w
 
 

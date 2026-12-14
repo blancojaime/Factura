@@ -6,6 +6,7 @@ import hashlib
 import os
 import re
 import shutil
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -99,14 +100,67 @@ def _ocr_disponible():
         import pytesseract  # noqa
     except ImportError:
         return None, "pytesseract no está instalado"
-    cmd = os.environ.get("TESSERACT_CMD") or shutil.which("tesseract")
+    # 1) el complemento OCR del instalador (carpeta «tesseract» junto a «app» y «python»), 2) variable, 3) PATH, 4) rutas típicas
+    propio = Path(sys.executable).resolve().parent.parent / "tesseract" / "tesseract.exe"
+    cmd = str(propio) if propio.exists() else (os.environ.get("TESSERACT_CMD") or shutil.which("tesseract"))
     if not cmd:
         cmd = next((c for c in _TESS_WIN if os.path.exists(c)), None)
     if not cmd:
-        return None, "Tesseract-OCR no está instalado (instale Tesseract y el idioma «spa»)"
+        return None, "OCR no instalado: ejecute EvaluadorANPE-OCR-Setup (complemento) o instale Tesseract con el idioma «spa»"
     import pytesseract
     pytesseract.pytesseract.tesseract_cmd = cmd
+    td = Path(cmd).parent / "tessdata"
+    if td.is_dir():
+        os.environ["TESSDATA_PREFIX"] = str(td)
     return pytesseract, ""
+
+
+def _texto_pdfium(ruta, n: int) -> str:
+    try:
+        import pypdfium2 as pdfium
+        pdf = pdfium.PdfDocument(open(ruta_larga(ruta), "rb"))
+        try:
+            return (pdf[n - 1].get_textpage().get_text_range() or "").strip()
+        finally:
+            pdf.close()
+    except Exception:  # noqa
+        return ""
+
+
+def _imagen_pagina(page, ruta, n: int):
+    try:
+        return page.to_image(resolution=300).original
+    except Exception:  # noqa
+        import pypdfium2 as pdfium
+        pdf = pdfium.PdfDocument(open(ruta_larga(ruta), "rb"))
+        try:
+            return pdf[n - 1].render(scale=300 / 72).to_pil()
+        finally:
+            pdf.close()
+
+
+def _leer_con_pdfium(doc, ruta, ocr, tess, progreso):
+    import pypdfium2 as pdfium
+    pdf = pdfium.PdfDocument(open(ruta_larga(ruta), "rb"))
+    try:
+        total = len(pdf)
+        for i in range(total):
+            texto = (pdf[i].get_textpage().get_text_range() or "").strip()
+            usado = False
+            if tess is not None and ocr != "no" and (ocr == "siempre" or len(texto) < MIN_CHARS_PAGINA):
+                try:
+                    t2 = tess.image_to_string(pdf[i].render(scale=300 / 72).to_pil(), lang="spa").strip()
+                    if len(t2) > len(texto):
+                        texto, usado = t2, True
+                except Exception as e:  # noqa
+                    doc.advertencias.append(f"Pág. {i + 1}: falló el OCR ({e})")
+            elif tess is None and ocr != "no" and len(texto) < MIN_CHARS_PAGINA and not any("OCR" in a for a in doc.advertencias):
+                doc.advertencias.append("Hay páginas escaneadas sin texto y no se pudo aplicar OCR (instale el complemento OCR).")
+            doc.paginas.append(PaginaPDF(i + 1, texto, [], usado))
+            if progreso:
+                progreso(i + 1, total)
+    finally:
+        pdf.close()
 
 
 def _tablas_limpias(page) -> list:
@@ -131,34 +185,46 @@ def extraer_pdf(ruta, ocr: str = "auto", progreso=None) -> DocumentoPDF:
     fh = open(ruta_larga(ruta), "rb")
     tess, motivo_ocr = (None, "OCR desactivado") if ocr == "no" else _ocr_disponible()
     avisado = False
-    with fh, pdfplumber.open(fh) as pdf:
-        total = len(pdf.pages)
-        for i, page in enumerate(pdf.pages, 1):
-            texto = (page.extract_text() or "").strip()
-            tablas = _tablas_limpias(page) if texto else []
-            usado_ocr = False
-            if ocr != "no" and (ocr == "siempre" or len(texto) < MIN_CHARS_PAGINA):
-                if tess is not None:
-                    try:
-                        img = page.to_image(resolution=300).original
+    try:
+        with fh, pdfplumber.open(fh) as pdf:
+            total = len(pdf.pages)
+            for i, page in enumerate(pdf.pages, 1):
+                try:
+                    texto = (page.extract_text() or "").strip()
+                    tablas = _tablas_limpias(page) if texto else []
+                except Exception as e:  # PDF con estructura atípica: pdfplumber falla en la página; se usa pdfium
+                    texto, tablas = _texto_pdfium(ruta, i), []
+                    doc.advertencias.append(f"Pág. {i}: lectura alternativa por estructura atípica del PDF ({type(e).__name__}).")
+                usado_ocr = False
+                if ocr != "no" and (ocr == "siempre" or len(texto) < MIN_CHARS_PAGINA):
+                    if tess is not None:
                         try:
-                            texto_ocr = tess.image_to_string(img, lang="spa")
-                        except Exception:
-                            texto_ocr = tess.image_to_string(img)
-                        if len(texto_ocr.strip()) > len(texto):
-                            texto, usado_ocr = texto_ocr.strip(), True
-                    except Exception as e:  # noqa
-                        doc.advertencias.append(f"Pág. {i}: falló el OCR ({e})")
-                elif not avisado and len(texto) < MIN_CHARS_PAGINA:
-                    doc.advertencias.append(f"Hay páginas escaneadas sin texto y no se pudo aplicar OCR: {motivo_ocr}.")
-                    avisado = True
-            doc.paginas.append(PaginaPDF(i, texto, tablas, usado_ocr))
-            try:
-                page.flush_cache()  # libera memoria en PDF grandes
-            except Exception:  # noqa
-                pass
-            if progreso:
-                progreso(i, total)
+                            img = _imagen_pagina(page, ruta, i)
+                            try:
+                                texto_ocr = tess.image_to_string(img, lang="spa")
+                            except Exception:
+                                texto_ocr = tess.image_to_string(img)
+                            if len(texto_ocr.strip()) > len(texto):
+                                texto, usado_ocr = texto_ocr.strip(), True
+                        except Exception as e:  # noqa
+                            doc.advertencias.append(f"Pág. {i}: falló el OCR ({e})")
+                    elif not avisado and len(texto) < MIN_CHARS_PAGINA:
+                        doc.advertencias.append(f"Hay páginas escaneadas sin texto y no se pudo aplicar OCR: {motivo_ocr}.")
+                        avisado = True
+                doc.paginas.append(PaginaPDF(i, texto, tablas, usado_ocr))
+                try:
+                    page.flush_cache()  # libera memoria en PDF grandes
+                except Exception:  # noqa
+                    pass
+                if progreso:
+                    progreso(i, total)
+    except Exception as e:
+        if type(e).__name__ == "Cancelado":
+            raise
+        # pdfplumber/pdfminer no pudo abrir o recorrer el archivo: segundo intento completo con pdfium
+        doc.paginas.clear()
+        _leer_con_pdfium(doc, ruta, ocr, tess, progreso)
+        doc.advertencias.append(f"Se usó lectura alternativa (pdfium) porque el lector principal falló: {type(e).__name__}: {e}")
     if doc.firmas:
         doc.advertencias.append(f"Contiene {len(doc.firmas)} firma(s) digital(es) embebida(s): valide cada una en {URL_VALIDACION}.")
     return doc

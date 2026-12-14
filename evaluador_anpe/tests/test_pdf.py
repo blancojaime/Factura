@@ -72,3 +72,20 @@ def test_firma_digital_detectada(tmp_path):
     doc = extraer_pdf(p, ocr="no")
     assert doc.tiene_firma_digital and doc.firmas[0]["nombre"] == "JUAN PEREZ" and doc.firmas[0]["fecha"] == "2026-03-01"
     assert any("firmadigital.bo" in a for a in doc.advertencias)
+
+
+def test_lectura_alternativa_si_pdfplumber_falla(tmp_path, monkeypatch):
+    """Un PDF con estructura atípica (pdfplumber lanza TypeError) debe leerse con pdfium, no abortar."""
+    import pdfplumber.page
+
+    from anpe.pdf.extractor import extraer_pdf
+    from tests.pdf_fixtures import make_propuesta
+    ruta = tmp_path / "p.pdf"
+    make_propuesta(ruta)
+
+    def roto(self, *a, **k):
+        raise TypeError("float() argument must be a string or a real number, not 'NoneType'")
+    monkeypatch.setattr(pdfplumber.page.Page, "extract_text", roto)
+    doc = extraer_pdf(ruta, "no")
+    assert len(doc.paginas) >= 1 and "TECNOLOG" in doc.texto_plano.upper() or "A-1" in doc.texto_plano
+    assert any("alternativa" in a for a in doc.advertencias)

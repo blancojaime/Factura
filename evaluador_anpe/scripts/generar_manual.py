@@ -239,7 +239,7 @@ T(["Componente", "Mínimo", "Recomendado"], [
     ("Pantalla", "1366 × 768", "1920 × 1080"),
     ("Permisos", "Usuario estándar (instala por usuario). Administrador solo si falta el runtime de Visual C++ 2015-2022", "—"),
     ("Red", "No requerida para operar. Opcional para consultar la validación de firmas digitales en línea", "—"),
-    ("Opcional: OCR", "Tesseract OCR 5.x con idioma español (spa) para PDF escaneados", "Instalar antes de la primera carga"),
+    ("OCR (PDF escaneados)", "Complemento OCR incluido en el paquete (Tesseract 5 + español), instalación aparte de ≈ 35 MB", "Instalarlo antes de la primera carga de propuestas"),
     ("Opcional: Office", "Microsoft Word / Excel (o LibreOffice) para abrir Informe y Libro", "Office 2016+"),
 ], [4, 7, 5.5])
 NOTA("El instalador ya incluye todo lo necesario (Python 3.12 privado, dependencias y runtime de Visual C++): no requiere conexión a Internet ni instalar Python por separado.", "Sin dependencias previas", "E3F3E6")
@@ -248,6 +248,7 @@ NOTA("El instalador ya incluye todo lo necesario (Python 3.12 privado, dependenc
 H("3. Contenido del paquete y verificación de integridad")
 T(["Archivo", "Descripción"], [
     (f"EvaluadorANPE-Setup-{VERSION}.exe", "Instalador directo (autocontenido, ≈ 70 MB): aplicación, Python 3.12 embebido, dependencias y VC++ Redistributable."),
+    (f"EvaluadorANPE-OCR-Setup-{VERSION}.exe", "Complemento OCR (Tesseract 5.3 + idioma español, ≈ 35 MB). Necesario para leer PDF escaneados; se instala dentro de la carpeta de la aplicación, sin administrador."),
     ("SHA256.txt", "Suma de verificación SHA-256 del instalador."),
     ("Manual_Implantacion_y_Pruebas.pdf / .docx", "Este documento (también instalado en el menú Inicio)."),
     ("ejemplos\\Bienes_CPTC\\", "DBC y tres propuestas PDF de ejemplo para las pruebas de aceptación (también copiados al instalar)."),
@@ -268,6 +269,8 @@ LI(["Copie el instalador a una carpeta local (por ejemplo, Descargas) y verifiqu
     "El instalador copia los archivos, instala (si falta) el runtime de Visual C++ —puede solicitar permiso de administrador—, copia un Python 3.12 embebido y privado dentro de la carpeta de la aplicación (no se instala Python en Windows, no altera el Python del sistema, el registro ni el PATH, y no choca con otras versiones de Python) y ejecuta un autodiagnóstico.",
     "Al final debe mostrarse «Autodiagnóstico OK». Marque «Iniciar Evaluador ANPE» → Finalizar."], num=True)
 P("Se crean accesos directos en el Escritorio y en el menú Inicio (Evaluador ANPE, Manual de implantación y pruebas, Desinstalar; en el Escritorio, el acceso a la aplicación). La duración habitual es de 2 a 5 minutos.")
+H("4.1.1 Complemento OCR (PDF escaneados)", 2)
+P("Las propuestas escaneadas (imágenes) no contienen texto: sin OCR la aplicación avisa «no se pudo aplicar OCR» y no puede leer ni cruzar su contenido. Para habilitarlo, ejecute EvaluadorANPE-OCR-Setup-%s.exe DESPUÉS de instalar Evaluador ANPE: detecta la carpeta de la aplicación y copia allí Tesseract 5 con idioma español. No necesita administrador ni Internet. Reinicie la aplicación y vuelva a cargar los PDF escaneados. La lectura con OCR es mucho más lenta (varios segundos por página)." % VERSION)
 H("4.2 Advertencias de Windows", 2)
 T(["Mensaje", "Causa", "Acción"], [
     ("«Windows protegió su PC» (SmartScreen)", "Instalador sin firma de editor reconocida", "Verifique el SHA-256; luego «Más información» → «Ejecutar de todas formas»."),
@@ -365,7 +368,7 @@ P("Al generar los informes el proceso queda cerrado (solo lectura) y se registra
 H("7.4 Diagnóstico", 2)
 LI(["Ejecute  python.exe app\\main.py --selftest  desde la carpeta instalada: escribe autodiagnostico.txt con el resultado.",
     "Registro técnico: %APPDATA%\\EvaluadorANPE\\evaluador.log (adjuntar al reportar un incidente; no contiene contraseñas).",
-    "Para el OCR: instale Tesseract (https://github.com/UB-Mannheim/tesseract/wiki) con datos «Spanish» y reinicie la aplicación."])
+    "Para el OCR use el complemento EvaluadorANPE-OCR-Setup (4.1.1) y reinicie la aplicación."])
 
 # ───────── 8 ─────────
 H("8. Plan de pruebas")
@@ -424,6 +427,7 @@ IN = [
     ("IN-07", "Respaldo/restauración", "Crear base, copiar .anpedb, borrar original, restaurar y abrir", "Se abre con la misma contraseña; datos intactos"),
     ("IN-08", "Actualización sobre la instalada", "Reinstalar el mismo instalador sobre la instalación", "Conserva .anpedb; abre y muestra los procesos"),
     ("IN-09", "Desinstalación", "Desinstalar desde Configuración → Aplicaciones", "Se eliminan programa y accesos; las .anpedb se conservan"),
+    ("IN-11", "Complemento OCR", "Instalar el complemento OCR y cargar un PDF escaneado", "Aparece «se aplicó OCR» en las advertencias del proponente; sin el aviso «no se pudo aplicar OCR»"),
     ("IN-10", "Sin conexión", "Desconectar la red e instalar/operar", "Funciona sin Internet"),
 ]
 T(["ID", "Prueba", "Procedimiento", "Resultado esperado", "Resultado"], [f + ("",) for f in IN], [1.5, 3.3, 4.6, 5, 2.1], 8)
@@ -504,7 +508,8 @@ T(["Síntoma", "Causa probable", "Solución"], [
     ("Autodiagnóstico falló durante la instalación", "Dependencia no instalada correctamente", "Reinstale y revise el detalle del instalador (botón «Mostrar detalles»); si persiste, adjunte evaluador.log y autodiagnostico.txt a soporte."),
     ("La aplicación no abre al hacer doble clic", "Instalación incompleta", "Ejecute el autodiagnóstico (7.4); reinstale (las bases de datos se conservan)."),
     ("«Contraseña incorrecta» al abrir la base", "Clave errónea o archivo dañado", "Pruebe con el respaldo .bak o la última copia; la clave no es recuperable."),
-    ("Los PDF escaneados no se leen", "Tesseract no instalado", "Instale Tesseract con datos de español; reinicie."),
+    ("Los PDF escaneados no se leen / «no se pudo aplicar OCR»", "Complemento OCR no instalado", "Ejecute EvaluadorANPE-OCR-Setup (4.1.1); reinicie la aplicación y recargue el PDF."),
+    ("«Error inesperado» con «Dónde: archivo:línea»", "Defecto o dato atípico", "Anote el texto completo del mensaje y envíe %APPDATA%\\EvaluadorANPE\\evaluador.log a soporte."),
     ("No se abre el Informe/Libro", "No hay Word/Excel", "Instale LibreOffice o Microsoft Office."),
     ("Usuario bloqueado", "5 intentos fallidos", "Esperar 10 minutos o que el Administrador lo desbloquee."),
     ("Fórmulas del Libro muestran 0 al abrir", "Excel no recalculó", "Presione F9 o habilite el cálculo automático."),
@@ -526,7 +531,7 @@ T(["Nombre y cargo", "Firma", "Fecha"], [("", "", ""), ("", "", ""), ("", "", ""
 
 H("Anexo B. Licencias y avisos")
 LI(["La interfaz usa PyQt6, publicada bajo GPLv3 o licencia comercial de Riverbank. El uso interno en la entidad no implica redistribución; si la aplicación se redistribuye a terceros, debe cumplirse la GPLv3 (entregar el código fuente) o adquirir licencia comercial de PyQt.",
-    "Python (PSF License), pdfplumber/pdfminer.six (MIT), python-docx (MIT), openpyxl (MIT), cryptography (Apache-2.0/BSD), Pillow (HPND), pypdfium2 (Apache-2.0/BSD). Tesseract OCR (Apache 2.0) se instala por separado.",
+    "Python (PSF License), pdfplumber/pdfminer.six (MIT), python-docx (MIT), openpyxl (MIT), cryptography (Apache-2.0/BSD), Pillow (HPND), pypdfium2 (Apache-2.0/BSD). Tesseract OCR (Apache 2.0, build de UB-Mannheim) se distribuye en el complemento OCR.",
     "El texto completo figura en el instalador (LICENCIA_Y_AVISO.txt)."])
 H("Anexo C. Parámetros normativos a confirmar por la entidad")
 P("Estos valores se implementaron según el DBC modelo y deben confirmarse contra el DBC vigente de cada proceso (editable en el catálogo de reglas):")
