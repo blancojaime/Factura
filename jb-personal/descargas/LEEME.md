@@ -1,6 +1,6 @@
 # Descargas
 
-**`JB-Personal_v1.3.1.zip`** (47 MB) — todo en un solo comprimido:
+**`JB-Personal_v1.3.2.zip`** (47 MB) — todo en un solo comprimido:
 
 | Archivo | Contenido |
 |---|---|
@@ -9,8 +9,8 @@
 | `datos_prueba/` | Dataset ficticio y scripts de carga |
 | `SHA256SUMS.txt`, `LEEME.txt` | Sumas de verificación e instrucciones rápidas |
 
-Verifique la descarga: `sha256sum -c JB-Personal_v1.3.1.zip.sha256` (o compare con `Get-FileHash` en PowerShell).
-SHA-256 del ZIP: ver `JB-Personal_v1.3.1.zip.sha256`.
+Verifique la descarga: `sha256sum -c JB-Personal_v1.3.2.zip.sha256` (o compare con `Get-FileHash` en PowerShell).
+SHA-256 del ZIP: ver `JB-Personal_v1.3.2.zip.sha256`.
 
 El instalador no está firmado digitalmente: si Windows muestra «protegió su PC», pulse *Más información → Ejecutar de todas formas*.
 Solo se incluye el instalador de la aplicación; el **JB-Activador** (emisor de licencias, con la clave privada) **no** se publica.

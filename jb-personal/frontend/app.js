@@ -141,7 +141,8 @@ async function render() {
   const nav = h("nav", {}, h("div", { class: "marca" }, h("img", { src: "/static/img/logo.jpg", alt: "JB-Personal" })),
     VISTAS.filter((v) => !v[2] || v[2] === S.user.rol).map(([k, t]) => h("a", { tabindex: 0, class: S.view === k ? "on" : "", onclick: () => { S.view = k; render(); },
       onkeydown: (e) => { if (e.key === "Enter") { S.view = k; render(); } } }, t)),
-    h("div", { class: "u" }, S.user.username + " · " + S.user.rol, h("br"), h("a", { style: "padding:0;display:inline;text-decoration:underline", onclick: logout }, "Cerrar sesión")));
+    h("div", { class: "u" }, S.user.username + " · " + S.user.rol, h("br"), h("span", { id: "ver", style: "opacity:.7;font-size:11px" }, "JB-Personal"), h("br"), h("a", { style: "padding:0;display:inline;text-decoration:underline", onclick: logout }, "Cerrar sesión")));
+  fetch("/api/salud").then((r) => r.json()).then((d) => { const e = document.getElementById("ver"); if (e) e.textContent = "JB-Personal v" + d.version; }).catch(() => {});
   document.getElementById("app").replaceChildren(h("div", { class: "layout" }, nav, main));
   const lic = await api("/api/licencia").catch(() => null);
   S.lic = lic;

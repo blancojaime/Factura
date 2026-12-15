@@ -56,6 +56,16 @@ for m in (auth, catalogos, personal, asistencia, permisos, reportes, sistema, li
     app.include_router(m.router)
 
 
+@app.middleware("http")
+async def sin_cache_interfaz(request, call_next):
+    """La interfaz (index, app.js, estilos) no se guarda en el navegador: tras actualizar el programa se ve la versión nueva al instante."""
+    resp = await call_next(request)
+    p = request.url.path
+    if p == "/" or p.startswith("/static/"):
+        resp.headers["Cache-Control"] = "no-cache, must-revalidate"
+    return resp
+
+
 @app.get("/api/salud")
 def salud():
     return {"ok": True, "version": __version__}

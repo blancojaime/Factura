@@ -13,6 +13,10 @@ Opción global:        --datos CARPETA   (carpeta de la clave y del historial; p
 """
 from __future__ import annotations
 
+VERSION = "1.1.0"
+# Clave pública que lleva incorporada JB-Personal (backend/app/licencia_publica.py). Si la clave privada de este equipo no corresponde, las licencias NO activarán.
+CLAVE_APP = "z8KrQF3i+jnfcKV7MJlOhJL9ifHCdND5azJ+0HOgTGE="
+
 import argparse
 import base64
 import csv
@@ -129,8 +133,13 @@ def pagina(token: str, datos: Path, msg: str = "", codigo: str = "", entidad: st
                   f'JB-Personal → Licencia (o se guarda como <code>licencia.jbp</code> en la carpeta de datos).</div>'
                   f'<label>Código</label><textarea readonly onclick="this.select()">{e(codigo)}</textarea>'
                   f'<a href="/licencia.jbp?k={token}&c={e(codigo)}"><button class="s" type="button">Descargar licencia.jbp</button></a>')
+    if msg == CLAVE_APP:
+        verif = '<div class="ok">✔ La clave de este activador <b>coincide</b> con la de JB-Personal: las licencias emitidas activarán la aplicación.</div>'
+    else:
+        verif = ('<div class="mal">✘ La clave de este activador <b>NO coincide</b> con la incorporada en JB-Personal: las licencias emitidas no activarán. '
+                 'Copie su <code>clave_privada.pem</code> original a la carpeta de datos del activador (%APPDATA%\\JB-Activador) y vuelva a abrirlo.</div>')
     html_ = f"""<!doctype html><html lang="es"><meta charset="utf-8"><title>JB-Activador</title><style>{CSS}</style>
-<header>JB-Activador · emisión de licencias de JB-Personal</header><main>
+<header>JB-Activador v{VERSION} · emisión de licencias de JB-Personal</header><main>{verif}
 <div class="card"><form method="post" action="/emitir?k={token}">
 <div class="row"><div><label>Entidad (se muestra en la licencia)</label><input name="entidad" value="{e(entidad)}" required maxlength="150"></div>
 <div><label>Código de equipo (pantalla Licencia del cliente)</label><input name="equipo" value="{e(equipo)}" placeholder="JBP-XXXXX-XXXXX-XXXXX" required></div></div>

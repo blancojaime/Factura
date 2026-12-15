@@ -272,3 +272,11 @@ def test_listas_de_la_entidad_por_categoria(client):
         A.sembrar(s)
         s.commit()
         assert s.query(DocRequisito).filter_by(nombre="Requisito base obsoleto").count() == 0      # sin registros: se retira
+
+
+def test_interfaz_sin_cache_y_version(client):
+    r = client.get("/")
+    assert r.status_code == 200 and "no-cache" in r.headers.get("cache-control", "")
+    assert "no-cache" in client.get("/static/app.js").headers.get("cache-control", "")
+    from app import __version__
+    assert client.get("/api/salud").json()["version"] == __version__
