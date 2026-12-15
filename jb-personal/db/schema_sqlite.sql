@@ -29,11 +29,61 @@ CREATE TABLE backup_registro (
 );
 
 
+CREATE TABLE contrato_config (
+	id INTEGER NOT NULL, 
+	prefijo_principal VARCHAR(20) NOT NULL, 
+	prefijo_adenda VARCHAR(20) NOT NULL, 
+	dias_alerta INTEGER NOT NULL, 
+	bloquear_exceso_gestion BOOLEAN NOT NULL, 
+	PRIMARY KEY (id)
+);
+
+
+CREATE TABLE contrato_modelo (
+	id INTEGER NOT NULL, 
+	nombre VARCHAR(150) NOT NULL, 
+	tipo VARCHAR(10) NOT NULL, 
+	modalidad VARCHAR(20) NOT NULL, 
+	adenda_nro INTEGER NOT NULL, 
+	descripcion VARCHAR(300) NOT NULL, 
+	archivo BLOB NOT NULL, 
+	nombre_archivo VARCHAR(200) NOT NULL, 
+	version INTEGER NOT NULL, 
+	activo BOOLEAN NOT NULL, 
+	es_base BOOLEAN NOT NULL, 
+	sha256 VARCHAR(64) NOT NULL, 
+	creado_por VARCHAR(60) NOT NULL, 
+	creado DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL, 
+	PRIMARY KEY (id), 
+	CONSTRAINT ck_cmodelo_tipo CHECK (tipo in ('PRINCIPAL','ADENDA')), 
+	CONSTRAINT ck_cmodelo_mod CHECK (modalidad in ('EVENTUAL','CONSULTOR_LINEA','TODAS')), 
+	UNIQUE (nombre)
+);
+
+
 CREATE TABLE correlativo (
 	tipo VARCHAR(20) NOT NULL, 
 	gestion INTEGER NOT NULL, 
 	ultimo INTEGER NOT NULL, 
 	PRIMARY KEY (tipo, gestion)
+);
+
+
+CREATE TABLE doc_requisito (
+	id INTEGER NOT NULL, 
+	nombre VARCHAR(200) NOT NULL, 
+	descripcion VARCHAR(400) NOT NULL, 
+	aplica_item BOOLEAN NOT NULL, 
+	aplica_eventual BOOLEAN NOT NULL, 
+	aplica_consultor BOOLEAN NOT NULL, 
+	obligatorio BOOLEAN NOT NULL, 
+	requiere_vencimiento BOOLEAN NOT NULL, 
+	orden INTEGER NOT NULL, 
+	activo BOOLEAN NOT NULL, 
+	es_base BOOLEAN NOT NULL, 
+	clave VARCHAR(20) NOT NULL, 
+	PRIMARY KEY (id), 
+	UNIQUE (nombre)
 );
 
 
@@ -232,6 +282,12 @@ CREATE TABLE empleado (
 	nro_cua VARCHAR(20) NOT NULL, 
 	activo BOOLEAN NOT NULL, 
 	creado DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL, 
+	domicilio VARCHAR(250) DEFAULT '' NOT NULL, 
+	profesion VARCHAR(150) DEFAULT '' NOT NULL, 
+	telefono VARCHAR(40) DEFAULT '' NOT NULL, 
+	correo VARCHAR(150) DEFAULT '' NOT NULL, 
+	nacionalidad VARCHAR(60) DEFAULT 'Boliviana' NOT NULL, 
+	estado_civil VARCHAR(30) DEFAULT '' NOT NULL, 
 	PRIMARY KEY (id), 
 	UNIQUE (ci, complemento), 
 	UNIQUE (codigo), 
@@ -312,6 +368,30 @@ CREATE TABLE contrato (
 );
 
 CREATE INDEX ix_contrato_emp_inicio ON contrato (empleado_id, fecha_inicio);
+
+CREATE TABLE doc_personal (
+	id INTEGER NOT NULL, 
+	empleado_id INTEGER NOT NULL, 
+	requisito_id INTEGER NOT NULL, 
+	estado VARCHAR(10) NOT NULL, 
+	fecha_entrega DATE, 
+	folio VARCHAR(40) NOT NULL, 
+	observacion VARCHAR(300) NOT NULL, 
+	vence DATE, 
+	archivo BLOB, 
+	nombre_archivo VARCHAR(200) NOT NULL, 
+	mime VARCHAR(40) NOT NULL, 
+	tamano INTEGER NOT NULL, 
+	sha256 VARCHAR(64) NOT NULL, 
+	actualizado_por VARCHAR(60) NOT NULL, 
+	actualizado DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL, 
+	PRIMARY KEY (id), 
+	CONSTRAINT uq_doc_personal UNIQUE (empleado_id, requisito_id), 
+	CONSTRAINT ck_docp_estado CHECK (estado in ('ENTREGADO','NO_APLICA')), 
+	FOREIGN KEY(empleado_id) REFERENCES empleado (id), 
+	FOREIGN KEY(requisito_id) REFERENCES doc_requisito (id)
+);
+
 
 CREATE TABLE instructivo_destinatario (
 	id INTEGER NOT NULL, 
@@ -412,6 +492,53 @@ CREATE TABLE asistencia_dia (
 );
 
 CREATE INDEX ix_asis_fecha ON asistencia_dia (fecha);
+
+CREATE TABLE contrato_doc (
+	id INTEGER NOT NULL, 
+	tipo VARCHAR(10) NOT NULL, 
+	estado VARCHAR(10) NOT NULL, 
+	codigo VARCHAR(60), 
+	serie VARCHAR(20) NOT NULL, 
+	gestion INTEGER, 
+	correlativo INTEGER, 
+	principal_id INTEGER, 
+	nro_adenda INTEGER, 
+	empleado_id INTEGER NOT NULL, 
+	contrato_id INTEGER, 
+	modalidad VARCHAR(20) NOT NULL, 
+	cargo VARCHAR(250) NOT NULL, 
+	unidad VARCHAR(200) NOT NULL, 
+	partida VARCHAR(10) NOT NULL, 
+	monto NUMERIC(14, 2) NOT NULL, 
+	fecha_inicio DATE NOT NULL, 
+	plazo_valor INTEGER NOT NULL, 
+	plazo_unidad VARCHAR(6) NOT NULL, 
+	fecha_fin DATE NOT NULL, 
+	fecha_fin_anterior DATE, 
+	fecha_suscripcion DATE NOT NULL, 
+	modelo_id INTEGER, 
+	modelo_nombre VARCHAR(150) NOT NULL, 
+	modelo_version INTEGER NOT NULL, 
+	objeto TEXT NOT NULL, 
+	datos TEXT NOT NULL, 
+	advertencias TEXT NOT NULL, 
+	motivo_anulacion VARCHAR(300) NOT NULL, 
+	creado_por VARCHAR(60) NOT NULL, 
+	creado DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL, 
+	emitido_por VARCHAR(60) NOT NULL, 
+	emitido_en DATETIME, 
+	PRIMARY KEY (id), 
+	CONSTRAINT ck_cdoc_tipo CHECK (tipo in ('PRINCIPAL','ADENDA')), 
+	CONSTRAINT ck_cdoc_estado CHECK (estado in ('BORRADOR','EMITIDO','ANULADO')), 
+	CONSTRAINT ck_cdoc_unidad CHECK (plazo_unidad in ('MESES','DIAS')), 
+	CONSTRAINT uq_cdoc_codigo UNIQUE (codigo), 
+	FOREIGN KEY(principal_id) REFERENCES contrato_doc (id), 
+	FOREIGN KEY(empleado_id) REFERENCES empleado (id), 
+	FOREIGN KEY(contrato_id) REFERENCES contrato (id), 
+	FOREIGN KEY(modelo_id) REFERENCES contrato_modelo (id)
+);
+
+CREATE INDEX ix_cdoc_emp ON contrato_doc (empleado_id, fecha_inicio);
 
 CREATE TABLE liquidacion (
 	id INTEGER NOT NULL, 

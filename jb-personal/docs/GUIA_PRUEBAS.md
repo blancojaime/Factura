@@ -64,5 +64,10 @@ Permiso de consultor sin fiscal → rechazado · reimportar el mismo archivo →
 ## Coherencia (mes junio/2019, valores calculados a mano)
 A (permanente 6.000: 1 falta, 52 min, 2 h sin goce, multa 150) → **4.637,40** · B (eventual 3.000: ½ falta, 1 día sin goce, 2 días de licencia) → **2.418,70** · C (consultora 7.000: 1 falta, 2 días + 2 h justificados) → **6.475,00** · D (alta 17/06, 4.500) → **1.533,09** · E (baja 14/06, 5.000) → **2.036,76**. La suite verifica que planillas, reporte detallado, consolidado `.txt/.xlsx` e informe Word coincidan con la liquidación.
 
-Automáticas: `cd backend && python -m pytest tests -q` → **125 pruebas** (SQLite y PostgreSQL 16).
+Automáticas: `cd backend && python -m pytest tests -q` → **183 pruebas** (SQLite y PostgreSQL 16).
 
+
+## Contratos, adendas y archivo (v1.3)
+Automáticas (`tests/test_zy_contratos.py`, `tests/test_zz_archivo.py`, migración v1.2→v1.3):
+fechas de fin (fin de mes, bisiesto, días), monto en letras, códigos CT-EV/CT-CIL/AD01…, no reutilización de números anulados, efecto en planilla (marzo/2027: ingreso el 15 → 16 días), modelos .docx propios (marcadores partidos en varios runs, `[COMPLETAR]`), reporte PDF resumen, vencimientos, carga de archivos (rechazo de ejecutables renombrados, vacíos, >10 MB), estados VENCIDO/POR_VENCER/NO_APLICA, reportes PDF/Word/Excel, roles 403, bitácora íntegra y bloqueo por licencia.
+Manuales: capítulo 14.4c del manual Word/PDF.

@@ -15,7 +15,7 @@
 
 ```
 backend/app/
-  models.py            Modelo relacional (27 tablas)         db.py   Motor, sesión, triggers de inalterabilidad
+  models.py            Modelo relacional (32 tablas)         db.py   Motor, sesión, triggers de inalterabilidad
   audit.py             Bitácora encadenada SHA-256            security.py  Autenticación y roles
   seed.py              Parámetros, horario, escalas, tipos de permiso, feriados nacionales 2026-2030
   licencia.py          Activación: código de equipo, verificación Ed25519, prueba 30 días, modo solo lectura
@@ -60,6 +60,20 @@ Fuente única: `liquidacion` (calculada por `motor.liquidar_mes`). Planillas, in
 
 ## 3g. Migración automática (v1.2)
 `db.migrar_columnas` compara el modelo con las tablas existentes y agrega con `ALTER TABLE … ADD COLUMN` las columnas nuevas (con valor por defecto); las tablas nuevas las crea `create_all`. Probado en SQLite y PostgreSQL con una base «antigua» (sin perder datos, idempotente). No elimina ni modifica columnas existentes.
+
+## 3h. Contratos y adendas (v1.3)
+* Tablas `contrato_doc` (contrato principal o adenda, estado BORRADOR/EMITIDO/ANULADO, código único), `contrato_modelo` (.docx versionados, con huella SHA-256) y `contrato_config`. Servicio `services/contratos.py`, modelos base en `services/modelos_base.py`, API `/api/contratos-doc`, `/api/contrato-modelos`, `/api/contrato-config`.
+* **Fecha de fin**: meses (día 1 → último día del mes N; otro día → mismo día + N meses − 1 día) o días (inicio + N − 1).
+* **Código**: serie `CONTRATO_EV` / `CONTRATO_CIL` por gestión (mismo correlativo atómico de los cites), asignado al EMITIR; adendas `<código>-ADnn`, el número de una adenda anulada no se reutiliza. Anulación solo en orden inverso.
+* **Efecto en planilla**: emitir el principal crea/actualiza el `Contrato` (nro_documento, fecha_fin); emitir una adenda amplía `fecha_fin`; anular revierte. Se reprocesan los periodos afectados.
+* **Modelos .docx**: marcadores `{{VARIABLE}}` reemplazados incluso si Word los parte en varios *runs*, en cuerpo, tablas, encabezados y pies; lo desconocido sale como `[COMPLETAR: X]`. Monto en letras en español (apócope UN/VEINTIÚN).
+* **Reporte resumen PDF** (oficio horizontal) para la revisión jurídica.
+
+## 3i. Archivo de documentación del personal (v1.3)
+* Tablas `doc_requisito` (lista configurable; `clave` vincula con documentos del sistema CONTRATO/ADENDA/MEMO_DESIGNACION) y `doc_personal` (entrega por servidor y requisito, copia en BLOB con SHA-256). Servicio `services/archivo.py`, reportes `reports/archivo.py`, API `/api/archivo/*`.
+* Categoría deducida del último contrato (permanente→ÍTEM, eventual, consultor); sin contrato se asume ÍTEM con aviso. Estados: ENTREGADO, FALTANTE (sin registro), NO_APLICA, VENCIDO y POR_VENCER (calculados).
+* Archivos: solo PDF/PNG/JPG validados por firma, ≤ 10 MB, nombre saneado, `X-Content-Type-Options: nosniff`.
+* Descargas protegidas con `Content-Disposition` RFC 5987 (nombres con tildes). La licencia en solo lectura también bloquea las descargas de los módulos nuevos.
 
 ## 4. Reglas del motor de asistencia (configurables en pantalla)
 

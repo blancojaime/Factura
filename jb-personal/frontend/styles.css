@@ -52,3 +52,10 @@ dialog::backdrop{background:#0006}
 @media print{nav,#toast,button{display:none}.layout{display:block}}
 
 label:has(> input[type=checkbox]){flex-direction:row;align-items:center;gap:8px;font-size:13px}
+
+dialog.ancho .scroll{max-height:52vh}dialog.ancho{max-width:1180px;width:96vw}
+tr.anulado td{color:#9A9A9A;text-decoration:line-through}
+.bar{position:relative;background:#EADBC6;border-radius:8px;height:16px;min-width:110px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#C77A2B,#2F7D3B)}
+.bar span{position:absolute;inset:0;text-align:center;font-size:11px;line-height:16px;color:#2A1A0E;font-weight:600}
+details>summary{cursor:pointer;color:var(--azul);font-weight:600}

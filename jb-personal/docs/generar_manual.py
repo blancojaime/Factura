@@ -17,8 +17,8 @@ from docx.shared import Cm, Pt, RGBColor
 
 AQUI = Path(__file__).resolve().parent
 AZUL = RGBColor(0x8A, 0x3B, 0x12)
-VERSION = "1.2.0"
-NTEST = 125
+VERSION = "1.3.0"
+NTEST = 183
 doc = Document()
 
 # ---------------------------------------------------------------- estilos
@@ -234,18 +234,18 @@ SALTO()
 
 # ================================================================= CONTENIDO
 H("Contenido")
-for t in ["1. Introducción y novedades (versiones 1.2 y 1.1)", "2. Requisitos",
+for t in ["1. Introducción y novedades (versiones 1.3, 1.2 y 1.1)", "2. Requisitos",
           "3. Instalación (servicio de Windows · construir instaladores · servidor Linux · PostgreSQL)",
           "4. Activación y licencia", "5. Primer ingreso y configuración inicial",
           "6. Importación de marcaciones de relojes de distintas marcas", "7. Operación mensual y reportes",
-          "8. Memorándums y control de cites", "9. Multas y descuentos adicionales", "10. Coherencia entre permisos, faltas, multas, planillas e informes",
-          "11. Respaldos y recuperación", "12. Guía de pruebas con casos reales", "13. Seguridad", "14. Solución de problemas",
-          "15. Supuestos legales y limitaciones conocidas", "Anexo A. Manual del JB-Activador (emisor de licencias)", "Anexo B. Rutas, puertos y archivos"]:
+          "8. Memorándums y control de cites", "9. Contratos y adendas (personal eventual y consultores en línea)", "10. Archivo de documentación del personal", "11. Multas y descuentos adicionales", "12. Coherencia entre permisos, faltas, multas, planillas e informes",
+          "13. Respaldos y recuperación", "14. Guía de pruebas con casos reales", "15. Seguridad", "16. Solución de problemas",
+          "17. Supuestos legales y limitaciones conocidas", "Anexo A. Manual del JB-Activador (emisor de licencias)", "Anexo B. Rutas, puertos y archivos"]:
     P(t)
 SALTO()
 
 # ================================================================= 1
-H("1. Introducción y novedades (versiones 1.2 y 1.1)")
+H("1. Introducción y novedades (versiones 1.3, 1.2 y 1.1)")
 P("**JB-Personal** administra el personal de un Gobierno Autónomo Municipal (GAM): **permanente**, **eventual** y **consultores individuales de línea**. "
   "Importa las marcaciones del reloj biométrico, calcula atrasos, faltas y permisos, y genera las planillas e informes mensuales.")
 T(["Módulo", "Qué hace"], [
@@ -255,13 +255,24 @@ T(["Módulo", "Qué hace"], [
     ["D. Reportes", "Informe de asistencia (.docx), planillas de nuevo personal, desvinculados y sueldos (.xlsx), reporte detallado (.xlsx) y consolidado plano para auditoría en **.txt/.csv y .xlsx**"],
     ["Transversal", "Usuarios y roles, bitácora inalterable, cierre de periodo, respaldos cifrados, **licencia y activación**"],
 ], [4, 12.5])
+H("Novedades de la versión 1.3", 2)
+T(["N°", "Cambio", "Dónde se ve"], [
+    ["1", "**Módulo «Contratos y adendas»** para personal **eventual** y **consultores individuales en línea** (el personal permanente o con ítem se designa por memorándum): registro de datos básicos, fecha de fin calculada automáticamente a partir del plazo, **codificación automática** (CT-EV-001/2026, CT-CIL-001/2026, adendas …-AD01) y elaboración del contrato o la adenda en **Word (.docx)** desde modelos", "Cap. 9"],
+    ["2", "**Modelos de contrato y adenda propios:** se cargan archivos .docx con marcadores {{VARIABLE}}; se verifican, se versionan y se activan. Se incluyen 3 modelos base de ejemplo (contrato principal, adenda N° 1 y adenda N° 2 en adelante)", "Cap. 9"],
+    ["3", "**Reporte resumen en PDF** de todos los contratos y adendas elaborados, con los datos básicos y los modelos utilizados, para la **revisión de la Unidad Jurídica**", "Cap. 9"],
+    ["4", "**Archivo de documentación del personal:** lista de documentos requeridos **configurable** (agregar, quitar, por categoría: ítem, eventual, consultor), carga de PDF o imagen por documento, control de faltantes y vencidos", "Cap. 10"],
+    ["5", "**Reportes del archivo:** ficha individual en **PDF y Word**, **informe institucional en Word** sobre el estado del archivo y matriz en Excel", "Cap. 10"],
+    ["6", "Datos básicos ampliados del servidor (domicilio, profesión, estado civil, teléfono, correo, nacionalidad), integración con la planilla (el contrato emitido crea o amplía el contrato de planilla) y alerta de vencimientos de contratos", "Cap. 9, 10"],
+    ["7", "Seguridad de archivos: solo PDF/PNG/JPG (verificado por su contenido real), máximo 10 MB, huella SHA-256, nombres saneados; todo queda en la bitácora", "Cap. 10, 17"],
+], [0.9, 12.2, 3.4], size=9)
+NOTE("**Importante:** los tres modelos de contrato y adenda de la entidad y las listas de requisitos para ítems y contratos **no llegaron junto con el pedido**. Por eso se incluyen modelos BASE y una lista base de EJEMPLO, claramente marcados («MODELO BASE… debe ser revisado por la Unidad Jurídica»). Para usar los documentos de su entidad: en Word escriba los marcadores {{…}} (capítulo 9.5) y cárguelos en «Modelos»; ajuste la lista de documentos en «Documentos requeridos» (capítulo 10.3).", "Aviso")
 H("Novedades de la versión 1.2", 2)
 T(["N°", "Cambio", "Dónde se ve"], [
     ["1", "**Módulo de Memorándums:** Designación de Cargo, Aceptación de Renuncia y Agradecimiento de Funciones, con redacción desde plantillas basadas en los modelos del municipio, PDF y Word, escudo y membrete configurables, recepción y anulación", "Cap. 8"],
     ["2", "**Control de cites:** serie única por gestión asignada al emitir, números anulados sin reutilización, números saltados visibles, continuación de numeración (solo ADMIN), libro de registro en Excel y vista de todas las series del sistema", "Cap. 8.2"],
     ["3", "**Efecto en el expediente:** al emitir, la designación actualiza cargo y documento del contrato; la renuncia y el agradecimiento registran la baja y alimentan la Planilla de Desvinculados", "Cap. 8"],
-    ["4", "**Coherencia verificada:** permisos (también por horas), faltas, atrasos y multas tienen efecto en todas las planillas e informes. Se corrigió que un permiso sin goce por horas no descontaba, y se agregó el resumen económico al informe y los importes al reporte detallado", "Cap. 10"],
-    ["5", "**Multas y descuentos adicionales** por servidor y mes, incluidos en todos los reportes", "Cap. 9"],
+    ["4", "**Coherencia verificada:** permisos (también por horas), faltas, atrasos y multas tienen efecto en todas las planillas e informes. Se corrigió que un permiso sin goce por horas no descontaba, y se agregó el resumen económico al informe y los importes al reporte detallado", "Cap. 12"],
+    ["5", "**Multas y descuentos adicionales** por servidor y mes, incluidos en todos los reportes", "Cap. 11"],
     ["6", "**Consolidado de auditoría en Excel ampliado:** 42 columnas con toda la información de las planillas salariales y de asistencia (sigue siendo plano: solo títulos y datos)", "Cap. 7"],
     ["7", "**Actualización sin pérdida de datos:** una base de la versión anterior se migra sola al iniciar", "Cap. 3"],
     ["8", "Manuales (Word, PDF y Markdown) actualizados con capturas de la aplicación y descarga en un solo comprimido (ZIP)", "Este documento"],
@@ -318,7 +329,7 @@ H("Actualizar y desinstalar", 3)
 P("**Actualizar:** ejecute el instalador nuevo sobre el anterior: detiene el servicio, reemplaza el programa y lo vuelve a iniciar; los datos y la licencia se conservan. Si la base de datos viene de una versión anterior, **al iniciar se agregan automáticamente las tablas y columnas nuevas** (sin tocar los datos existentes). Haga un respaldo antes. "
   "**Desinstalar:** menú Inicio → JB-Personal → Desinstalar (o Configuración → Aplicaciones). Se elimina el programa, el servicio y la regla de firewall; los datos permanecen en `C:\\ProgramData\\JB-Personal`.")
 NOTE("El instalador se construyó en un entorno Linux con NSIS y Python embebido oficial; **no pudo ejecutarse en Windows durante el desarrollo** (el modo servicio del lanzador sí se probó en Linux). "
-     "Instálelo primero en una PC piloto y complete la lista de aceptación del capítulo 12.7, en especial la prueba «reiniciar sin iniciar sesión».", "Importante")
+     "Instálelo primero en una PC piloto y complete la lista de aceptación del capítulo 14.7, en especial la prueba «reiniciar sin iniciar sesión».", "Importante")
 H("3.2 Cómo comprobar que funciona sin sesión", 2)
 N(["Instale y confirme que abre en el navegador.", "Cierre la sesión de Windows (o reinicie el equipo) **sin volver a iniciar sesión**.",
    "Desde **otra PC** con acceso de red habilitado abra `http://IP-DEL-EQUIPO:8765/`: debe cargar la pantalla de ingreso. "
@@ -436,13 +447,13 @@ P("**Limitación:** los formatos Anviz, Dahua, Hikvision y Suprema se cubren por
 H("7. Operación mensual y reportes")
 N(["**Importar marcaciones** (capítulo 6). Revise «identificadores del reloj sin servidor asociado»: son códigos sin persona registrada; corrija el código en Personal.",
    "**Registrar permisos, licencias y vacaciones** (Permisos y boletas → Nueva solicitud). Se genera la boleta PDF con correlativo. Los permisos de consultores requieren «Autorizado por» (fiscal de servicio).",
-   "**Registrar multas y descuentos adicionales** del mes si los hay (capítulo 9).",
+   "**Registrar multas y descuentos adicionales** del mes si los hay (capítulo 11).",
    "**Registrar altas y bajas** (Personal) o emitir los **memorándums** de designación, aceptación de renuncia y agradecimiento (capítulo 8), que registran el cargo o la baja por usted.",
    "**Inicio / Planilla:** revise la liquidación individual y **Asistencia diaria** (colores por estado). El botón *Procesar periodo* recalcula a pedido.",
    "**Reportes:** descargue los 6 documentos. **Los reportes de un periodo abierto se recalculan automáticamente al descargarse**, de modo que siempre reflejan al personal, marcas y permisos más recientes. Para el informe oficial marque «Emitir con N° correlativo» (consume número).",
    "**Instructivos:** cree el instructivo (cite automático), emítalo y registre la notificación de cada destinatario.",
    "**Cerrar periodo** cuando las planillas estén aprobadas: bloquea importaciones, permisos y reproceso y **congela** los resultados. Reabrir exige rol ADMIN y un motivo, que queda en la bitácora.",
-   "**Respaldo** del mes (capítulo 11)."])
+   "**Respaldo** del mes (capítulo 13)."])
 IMG("ui_asistencia.png", 15.5, "Asistencia diaria: amarillo = retraso leve, naranja = grave, rojo = falta, azul = justificada, gris = no laborable.")
 T(["N°", "Reporte", "Formato", "Contenido"], [
     ["1", "Informe de asistencia", ".docx", "Informe técnico editable (membrete, antecedentes, marco normativo, resumen, atrasos, vacaciones, licencias, faltas, omisiones, conclusiones y firmas)"],
@@ -497,8 +508,96 @@ P("En **Memorándums → Membrete y plantillas** (roles ADMIN/RRHH) se configura
 IMG("ui_memos_config.png", 15.5, "Membrete, firmante, logotipo y plantillas de los memorándums.")
 NOTE("La redacción de las plantillas (citas de la Ley N° 482, Ley N° 2027, Ley N° 1178, D.S. 23318-A y otras) se tomó de los modelos del municipio. **La Unidad Jurídica debe validarla** antes de usarla; para adaptarla a otro municipio edite las plantillas.", "Atención")
 
-# ================================================================= 9 MULTAS
-H("9. Multas y descuentos adicionales")
+# ================================================================= 9 CONTRATOS
+H("9. Contratos y adendas (personal eventual y consultores en línea)")
+P("El menú **Contratos y adendas** administra al personal **a contrato**. Recuerde la regla del sistema: al personal **permanente o con ítem** se le asigna el cargo mediante **memorándum de designación** (capítulo 8); al personal **eventual** y a los **consultores individuales de línea** se les emite **contrato** y, cuando se amplía el plazo, **adenda**.")
+T(["Documento", "Modalidad", "Código automático", "Ejemplo"], [
+    ["Contrato principal", "Eventual", "CT-EV-correlativo/gestión", "CT-EV-021/2026"],
+    ["Contrato principal", "Consultor individual en línea", "CT-CIL-correlativo/gestión", "CT-CIL-007/2026"],
+    ["Adenda de ampliación de plazo", "Ambas", "código del contrato + -AD + N° de adenda", "CT-EV-021/2026-AD01"],
+], [4, 4.2, 4.8, 3.5], size=9)
+H("9.1 Registrar un contrato", 2)
+N(["**Contratos y adendas → Nuevo contrato.** En «Servidor» elija una persona ya registrada (por ejemplo, importada con la plantilla de personal) o **➕ Registrar nuevo servidor** y complete sus datos básicos: C.I., nombres, apellidos, domicilio, profesión, estado civil, teléfono, correo y nacionalidad.",
+   "Elija la **modalidad**, el **cargo o servicio**, la unidad, la partida (se propone 12100 para eventuales y 25200 para consultores) y el **haber u honorario mensual**.",
+   "Indique la **fecha de inicio** y el **plazo** (en meses o en días). El sistema **calcula la fecha de fin** y la muestra al instante junto con el plazo en letras y los días calendario. También puede escribir la fecha de fin y el sistema calcula el plazo.",
+   "Redacte el **objeto del contrato** y, si lo desea, elija un modelo (por defecto se elige automáticamente según modalidad y tipo).",
+   "**Guardar borrador** (no consume número) o **Guardar y emitir**: asigna el **código oficial**, congela el documento y crea (o actualiza) el contrato de planilla del servidor con su fecha de inicio, fecha de fin y haber.",
+   "**Descargar Word (.docx)** entrega el contrato elaborado con todos los datos, el monto en letras y el plazo en texto, listo para revisar y firmar."])
+IMG("ui_contrato_form.png", 15.5, "Nuevo contrato: datos básicos del servidor, plazo y fecha de fin calculada automáticamente (3 meses desde el 15/03/2027 = 14/06/2027).")
+H("9.2 Cómo se calcula la fecha de fin", 2)
+T(["Caso", "Regla", "Ejemplo"], [
+    ["Plazo en meses, inicio el día 1", "Termina el último día del mes N", "01/01/2027 + 12 meses = 31/12/2027"],
+    ["Plazo en meses, otro día", "Mismo día N meses después, menos un día", "15/03/2027 + 3 meses = 14/06/2027"],
+    ["Plazo en días", "Inicio + N − 1 (el primer día cuenta)", "01/01/2027 + 30 días = 30/01/2027"],
+    ["Mes más corto", "Si el mes de llegada no tiene ese día, se usa su último día", "31/01/2027 + 1 mes = 27/02/2027"],
+], [4.5, 6.5, 5.5], size=9)
+P("Si el plazo termina en otra gestión fiscal el sistema **advierte** (y, si lo configura en «Códigos y alertas», **bloquea** la emisión). También advierte cuando el servidor ya tiene otro contrato superpuesto en esas fechas y cuando faltan datos personales que el contrato necesita.")
+H("9.3 Adendas de ampliación de plazo", 2)
+B(["Desde un contrato emitido pulse **Crear adenda** (o desde la pestaña **Vencimientos**). La adenda **hereda** cargo, monto y partida del contrato, **inicia al día siguiente** de la fecha de fin vigente y solo pide el **plazo adicional**.",
+   "Al emitir, el código se forma con el del contrato (CT-EV-021/2026-AD01, -AD02…) y la **fecha de fin vigente** del contrato en la planilla se amplía automáticamente.",
+   "El sistema usa el modelo de la **primera adenda** para la AD01 y el de **segunda adenda en adelante** para las siguientes; este último cita las adendas anteriores.",
+   "Si la adenda no es consecutiva (hay un vacío de fechas) se muestra una advertencia.",
+   "**Anular** exige un motivo, solo se permite en orden inverso (primero la última adenda y luego las anteriores o el contrato), revierte el efecto en la planilla y **el código no se reutiliza**."])
+IMG("ui_contrato_detalle.png", 15.5, "Contrato emitido CT-EV-001/2026 con sus dos adendas (AD01 y AD02) y el fin vigente resultante.")
+IMG("ui_contratos_lista2.png", 15.5, "Lista de contratos y adendas con filtros por gestión, modalidad, tipo y estado, y el botón del reporte PDF.")
+H("9.4 Vencimientos y reporte resumen para la Unidad Jurídica", 2)
+P("La pestaña **Vencimientos** lista los contratos emitidos con su fecha de fin vigente y el estado: **Vigente**, **Por vencer** (dentro de los días de alerta configurados) o **Vencido**. Desde allí se crea la adenda.")
+IMG("ui_contratos_venc.png", 15.5, "Vencimientos de contratos con la acción «Crear adenda».")
+P("El botón **Reporte resumen PDF (revisión jurídica)** genera un PDF en tamaño oficio horizontal con: totales (contratos, adendas, emitidos, borradores, anulados y suma mensual), el **detalle de todos los contratos y adendas** (código, servidor, modalidad, cargo, partida, monto, inicio, plazo, fin, suscripción, estado y modelo utilizado), los **modelos empleados** con su versión, usos y huella digital, las observaciones para la revisión y los espacios de firma de «Elaborado», «Revisado por la Unidad Jurídica» y «Aprobado». Respeta los filtros elegidos.")
+H("9.5 Modelos de contrato y adenda en Word", 2)
+IMG("ui_contratos_modelos.png", 15.5, "Pestaña «Modelos (.docx)»: carga, verificación de marcadores, versiones y lista de marcadores disponibles.")
+N(["En Word, abra su modelo y escriba **marcadores** entre llaves dobles donde van los datos, por ejemplo: «Conste por el presente documento… {{NOMBRE_COMPLETO}}, con C.I. {{CI}} {{EXPEDIDO}}… por {{PLAZO_TEXTO}}… desde el {{FECHA_INICIO}} hasta el {{FECHA_FIN}}… Bs {{MONTO_MENSUAL}} ({{MONTO_LITERAL}})». Funciona en párrafos, tablas, encabezados y pies, y conserva el formato.",
+   "En **Modelos (.docx)** elija el archivo y pulse **Verificar marcadores**: informa cuáles se reconocen y cuáles no (estos saldrían como «[COMPLETAR: …]»).",
+   "Indique nombre, tipo (contrato o adenda), modalidad y, para adendas, si es la N° 1 o la N° 2 en adelante, y pulse **Guardar modelo**.",
+   "Para actualizar un modelo use **Reemplazar** (sube la versión); lo ya emitido conserva el modelo y la versión con que se elaboró. Un modelo usado no se elimina, se **desactiva**."])
+T(["Marcador", "Contenido"], [
+    ["{{CODIGO}}, {{CODIGO_CONTRATO}}", "Código del documento y del contrato principal"],
+    ["{{NOMBRE_COMPLETO}}, {{CI}}, {{EXPEDIDO}}", "Datos del servidor (nombre en mayúsculas)"],
+    ["{{DOMICILIO}}, {{PROFESION}}, {{ESTADO_CIVIL}}, {{NACIONALIDAD}}", "Datos básicos del servidor"],
+    ["{{CARGO}}, {{UNIDAD}}, {{PARTIDA}}, {{OBJETO}}", "Cargo, unidad, partida y objeto"],
+    ["{{FECHA_INICIO}}, {{FECHA_FIN}}, {{PLAZO_TEXTO}}", "Fechas en letras («15 de marzo de 2027») y plazo («tres (3) meses»)"],
+    ["{{MONTO_MENSUAL}}, {{MONTO_LITERAL}}, {{MONTO_TOTAL}}", "Montos en cifras y en letras («SEIS MIL … 00/100 BOLIVIANOS»)"],
+    ["{{ENTIDAD}}, {{MAE_NOMBRE}}, {{MAE_CARGO}}, {{CIUDAD}}", "Datos de la entidad (Configuración)"],
+    ["{{NRO_ADENDA}}, {{ADENDA_ORDINAL}}, {{ADENDAS_ANTERIORES}}, {{FECHA_FIN_ANTERIOR}}, {{NUEVA_FECHA_FIN}}", "Para modelos de adenda"],
+], [7.5, 9], size=8.5)
+P("La lista completa (más de 50 marcadores) está en la propia pantalla de Modelos. Un dato que falte sale como **[COMPLETAR: NOMBRE]** para que se vea y se corrija en Word.")
+NOTE("Los modelos base se redactaron con cláusulas generales de contrato eventual y de consultoría de línea. **No sustituyen a los modelos de la entidad**: deben ser revisados y aprobados por la Unidad Jurídica antes de su uso.", "Importante")
+H("9.6 Códigos y alertas", 2)
+P("La pestaña **Códigos y alertas** permite cambiar los prefijos (CT, AD), los días de anticipación para alertar vencimientos y si se bloquea la emisión cuando el plazo cruza la gestión. La numeración es **por gestión**, se asigna **al emitir** de forma atómica (sin duplicados) y se refleja en el control de cites (series CONTRATO_EV y CONTRATO_CIL).")
+
+# ================================================================= 10 ARCHIVO
+H("10. Archivo de documentación del personal")
+P("El menú **Archivo de personal** controla qué documentos entregó cada servidor, cuáles faltan y cuáles están vencidos, con la copia escaneada (PDF o imagen) de cada uno.")
+H("10.1 Categorías y registro del personal", 2)
+B(["La categoría se deduce del **último contrato**: permanente → **ítem**, eventual → **eventual**, consultor en línea → **consultor**. Si el servidor no tiene contrato se aplica la lista de ítem y se avisa.",
+   "Para incorporar personal: elija a quien ya fue importado (plantilla de personal) o use **Registrar personal**, que abre el formulario de servidor con los **datos básicos ampliados** y la modalidad del contrato.",
+   "Los documentos que el propio sistema elabora (contrato, adendas y memorándum de designación) se muestran como «**En el sistema**» con su código; falta únicamente cargar la copia firmada."])
+IMG("ui_archivo_lista.png", 15.5, "Archivo de personal: avance por servidor, faltantes y vencidos; informe Word y matriz Excel.")
+H("10.2 Cargar y controlar los documentos", 2)
+IMG("ui_archivo_ficha.png", 15.5, "Ficha de archivo de un servidor: estado de cada documento y acciones.")
+T(["Acción", "Efecto"], [
+    ["Cargar PDF/foto", "Adjunta el archivo (PDF, PNG o JPG, máx. 10 MB), con fecha de entrega, folio y, si corresponde, fecha de vencimiento"],
+    ["Entregó (físico)", "Registra la entrega del documento físico sin escanearlo"],
+    ["No aplica", "Excluye el documento de ese servidor (exige indicar el motivo)"],
+    ["Faltante", "Quita el registro y lo vuelve a marcar como faltante"],
+    ["Quitar archivo", "Elimina solo la copia escaneada (queda en la bitácora)"],
+], [4, 12.5], size=9)
+P("Estados: **Entregado**, **Faltante**, **Por vencer** (30 días o menos), **Vencido** y **No aplica**. El avance se calcula sobre los documentos **obligatorios**; los opcionales se cuentan aparte. El sistema verifica el **contenido real** del archivo (no solo la extensión), guarda su huella SHA-256 y registra cada acción en la bitácora.")
+H("10.3 Configurar los documentos requeridos", 2)
+IMG("ui_archivo_requisitos.png", 15.5, "Documentos requeridos por categoría: obligatorios, con vencimiento y vinculados al sistema.")
+B(["**Agregar documento**: nombre, descripción, a qué categorías aplica (ítem, eventual, consultor), si es obligatorio, si tiene vencimiento y el orden.",
+   "**Editar / desactivar / eliminar**: un documento sin entregas se elimina; con entregas se **desactiva** (se conserva el historial).",
+   "**Restaurar lista base** repone los documentos base que se hayan eliminado.",
+   "La lista base (19 documentos: cédula, hoja de vida, título, certificados, REJAP, declaración jurada de bienes y rentas, solvencia fiscal, no incompatibilidad, fotografía, libreta militar, Gestora, NIT, RC-IVA, certificado médico, cuenta bancaria, memorándum, acta de posesión, contrato y adendas) es un **ejemplo** que debe ajustar a los requisitos de su entidad."])
+H("10.4 Reportes del archivo", 2)
+T(["Reporte", "Formato", "Contenido"], [
+    ["Ficha individual", "PDF y Word", "Datos del servidor, resumen, documentos entregados y faltantes con fechas, folios y vencimientos"],
+    ["Informe del estado del archivo", "Word", "Informe institucional: antecedentes y objeto, resumen ejecutivo, documentos con mayor número de faltantes, detalle del personal con documentación incompleta, documentos por vencer, conclusiones y recomendaciones; admite número de informe"],
+    ["Matriz de documentos", "Excel", "Servidores en filas y documentos en columnas con el estado de cada uno"],
+], [4, 2.8, 9.7], size=9)
+
+# ================================================================= 11 MULTAS
+H("11. Multas y descuentos adicionales")
 P("Además de los descuentos automáticos por faltas, atrasos y permisos sin goce, el menú **Multas y descuentos** registra descuentos que dispone la autoridad (multa por extravío de un bien, descuento por préstamo institucional, etc.). "
   "Cada registro lleva servidor, tipo (multa o descuento), concepto, monto y la referencia del memorándum o resolución que lo sustenta.")
 B(["Se aplica **al mes seleccionado** y la planilla se recalcula de inmediato.",
@@ -509,10 +608,10 @@ B(["Se aplica **al mes seleccionado** y la planilla se recalcula de inmediato.",
 IMG("ui_multas.png", 15.5, "Registro de una multa de Bs 150 asociada a un memorándum de respaldo.")
 
 # ================================================================= 10 COHERENCIA
-H("10. Coherencia entre permisos, faltas, multas, planillas e informes")
+H("12. Coherencia entre permisos, faltas, multas, planillas e informes")
 P("Todas las cifras salen de **una sola fuente de verdad**: la **liquidación mensual** que calcula el motor a partir de las marcas, los permisos y las multas. "
   "Planillas, informes, reportes y pantallas leen esa misma liquidación y **se recalculan solos** cuando el periodo está abierto; un periodo cerrado queda congelado.")
-H("10.1 Efecto de cada situación", 2)
+H("12.1 Efecto de cada situación", 2)
 T(["Situación", "Efecto en asistencia", "Efecto en el sueldo", "Dónde se ve"], [
     ["Falta injustificada (día o medio día)", "Resta de días asistidos; cuenta en «Faltas»", "Descuento = haber ÷ 30 × días × factor (×2 planta/eventual, ×1 consultor)", "Planillas (Faltas, atrasos y otros), informe §7 y resumen económico, detallado, auditoría"],
     ["Atrasos del mes", "Minutos y N° de retrasos; sanción de la escala", "Solo si el tramo de la escala descuenta (p. ej. 61–90 min = 0,5 día)", "Informe §4, detallado (Sanción RIP), auditoría"],
@@ -526,7 +625,7 @@ T(["Situación", "Efecto en asistencia", "Efecto en el sueldo", "Dónde se ve"],
 ], [3.6, 3.9, 4.6, 4.4], size=8)
 P("**Fórmulas:** Total ganado = haber ÷ 30 × días trabajados (+ bono). Aporte laboral = 12,71 % del total ganado. "
   "Líquido = total ganado − aporte laboral − RC-IVA − descuentos por asistencia − multas.")
-H("10.2 Verificación automática de la coherencia", 2)
+H("12.2 Verificación automática de la coherencia", 2)
 P("La suite de pruebas incluye un **mes completo de verificación** (junio de 2019: 5 servidores con faltas, atrasos, licencias, permisos con y sin goce por horas, consultor, alta, baja y multa) cuyos valores se **calcularon a mano** y luego se "
   "contrastan contra **todas** las salidas:")
 T(["Servidor del caso", "Situación", "Líquido esperado (Bs)"], [
@@ -544,17 +643,17 @@ B(["**Liquidación = detalle diario:** las faltas, minutos y días justificados 
    "**Informe Word:** indicadores (días-hombre, faltas, minutos, permisos por horas), resumen económico y tablas de atrasos y faltas con sus importes coinciden.",
    "**Una sola verdad:** el líquido total es el mismo en la planilla, la auditoría y el informe.",
    "**Periodo cerrado:** congela las cifras y bloquea multas."])
-H("10.3 Qué se corrigió en esta versión", 2)
+H("12.3 Qué se corrigió en esta versión", 2)
 T(["Hallazgo", "Corrección"], [
     ["Un permiso **sin goce por horas** no descontaba nada", "Ahora descuenta las horas cubiertas (p. ej. 2 h = 0,25 día) en todas las planillas e informes"],
-    ["No existía forma de aplicar **multas** en planilla", "Módulo de multas y descuentos adicionales (capítulo 9)"],
+    ["No existía forma de aplicar **multas** en planilla", "Módulo de multas y descuentos adicionales (capítulo 11)"],
     ["El informe Word no mostraba el **efecto en sueldos**", "Resumen económico del mes, importes en las tablas de atrasos y faltas y fila de permisos por horas"],
     ["El reporte detallado no traía **importes**", "Columnas de ganado, descuentos por tipo, multas, aportes y líquido; permisos por horas en «Faltas y retrasos»"],
     ["Pantallas de liquidación y asistencia podían mostrar datos **desactualizados**", "Se recalculan solas en periodos abiertos"],
     ["Error latente al asignar un correlativo con cambios pendientes en la sesión (detectado por las pruebas de memorándums)", "Corregido: ya no se pierden cambios (por ejemplo, la baja registrada)"],
 ], [7.5, 9], size=8.5)
 
-H("11. Respaldos y recuperación")
+H("13. Respaldos y recuperación")
 P("El respaldo es un script SQL **cifrado con AES-256-GCM** (clave derivada de su contraseña). Junto a cada archivo `...sql.enc` se escribe `...sql.enc.sha256`. "
   "En el instalador de Windows los respaldos van por defecto a `C:\\ProgramData\\JB-Personal\\backups`.")
 NOTE("Anote la contraseña de cifrado en un sobre sellado y guárdelo en un lugar seguro. **Sin ella el respaldo no se puede abrir.** Aplique la regla 3-2-1: 3 copias, 2 medios distintos, 1 fuera de la oficina.", "Importante")
@@ -569,8 +668,8 @@ P("**Prueba de recuperación:** al menos una vez por trimestre restaure un respa
   "El respaldo incluye el estado de la licencia, por lo que restaurarlo en **otro** equipo requerirá un código de activación nuevo.")
 
 # ================================================================= 9
-H("12. Guía de pruebas con casos reales")
-H("12.1 Pruebas automáticas", 2)
+H("14. Guía de pruebas con casos reales")
+H("14.1 Pruebas automáticas", 2)
 CODE("""cd jb-personal/backend
 pip install -r requirements-dev.txt
 python -m pytest tests -q                       # SQLite  -> %d passed
@@ -578,8 +677,8 @@ python -m pytest tests -q                       # SQLite  -> %d passed
 GAM_DATABASE_URL=postgresql+psycopg://usuario@host/base_vacia python -m pytest tests -q""" % NTEST)
 P(f"Son {NTEST} pruebas: motor de reglas (incluye **permisos por horas**), lector de marcaciones, **estructuras de distintas marcas de reloj**, flujo completo (importación, permisos, procesamiento, reportes, cierre de periodo, bitácora inalterable, "
   "respaldo y restauración, roles, inyección de fórmulas), **regresión de planillas con todos los empleados**, **licencia y modo solo lectura**, **JB-Activador**, **lanzador de Windows**, "
-  "**migración de una base de la versión anterior**, **memorándums y control de cites** (cite único, efecto en el contrato, anulación, números saltados, periodo cerrado, PDF/Word) y la **suite de coherencia** entre planillas, informes y auditoría (capítulo 10).")
-H("12.2 Dataset de prueba", 2)
+  "**migración de una base de la versión anterior**, **memorándums y control de cites** (cite único, efecto en el contrato, anulación, números saltados, periodo cerrado, PDF/Word) y la **suite de coherencia** entre planillas, informes y auditoría (capítulo 12).")
+H("14.2 Dataset de prueba", 2)
 P("Datos **ficticios** de **octubre de 2026** (22 días hábiles, sin feriados nacionales). Carpeta `datos_prueba/` (instalada en `C:\\Program Files\\JB-Personal\\datos_prueba`):")
 T(["Archivo", "Contenido"], [
     ["personal.csv", "5 servidores: 2 permanentes, 2 eventuales, 1 consultor en línea"],
@@ -594,13 +693,13 @@ T(["Servidor", "Modalidad / haber", "Incidencias sembradas"], [
     ["2002 Flores Apaza Carla Andrea", "Eventual 3.500 (alta 01/10)", "09/10 permiso sin goce · 14/10 14:52 (22 min) · 22/10 sin marca de entrada de la tarde"],
     ["3001 Salazar Copa Miguel Ángel", "Consultor 7.000 (concluye 30/10)", "08/10 y 19/10 dos días justificados con fiscal · 13/10 08:50 (50 min, grave) · 27/10 permiso PENDIENTE (no justifica)"],
 ], [4.6, 3.6, 8.3], size=8.5)
-H("12.3 Procedimiento", 2)
+H("14.3 Procedimiento", 2)
 N(["Cree el administrador y complete **Configuración** (nombre, sigla, ciudad, responsables).",
    "**Personal → Importar** `personal.csv` → *Creados: 5 · Errores: 0*.",
    "**Marcaciones → Importar** `biometrico_octubre_2026.dat` → *leídas 408, nuevas 408, duplicadas 0, rechazadas 0*. Luego importe el `.csv`: *nuevas 0, duplicadas 408*. Reimportar el mismo archivo debe rechazarse.",
    "**Permisos → Nueva solicitud**: registre las 6 filas de `permisos_octubre_2026.csv`. Compruebe la boleta PDF y que aprobar el permiso del consultor **sin** «Autorizado por» se rechaza.",
    "**Reportes** (mes *Octubre 2026*): descargue los reportes (se recalculan solos) y compare con 12.4. Alternativa por script: `python datos_prueba/cargar_dataset.py --url http://127.0.0.1:8765 --clave 'SuClave#2026' --salida reportes_prueba`."])
-H("12.4 Resultados esperados (calculados a mano)", 2)
+H("14.4 Resultados esperados (calculados a mano)", 2)
 P("Descuento = `haber ÷ 30 × días de descuento`. Falta injustificada de planta/eventual = ×2; consultor = ×1. Aporte laboral = 12,71 % del total ganado.")
 T(["Servidor", "Faltas", "Min. retraso", "Días desc.", "Total ganado", "AFP", "Desc. asist.", "Líquido"], [
     ["1001 Mamani", "0", "30", "0", "6.000,00", "762,60", "0,00", "**5.237,40**"],
@@ -620,7 +719,7 @@ T(["N°", "Reporte", "Resultado esperado"], [
     ["6a", "Consolidado .txt", "5 filas separadas por tabulador, p. ej. `2026-10 1000002 1002 PERMANENTE 22 21.00 1.00 70 0.00 375.00`"],
     ["6b", "Consolidado .xlsx", "Hoja «Consolidado»: fila 1 con **42 títulos** (PERIODO, CI, CODIGO_EMPLEADO, NOMBRES, APELLIDOS, CARGO, UNIDAD, TIPO_CONTRATO, PARTIDA, … HABER_BASICO, TOTAL_GANADO, APORTE_LABORAL, … MULTAS_Y_DESCUENTOS_ADICIONALES, TOTAL_DESCUENTOS, LIQUIDO_PAGABLE, SANCION_RIP, OBSERVACIONES) y 5 filas de datos, **sin** membrete, combinadas, fórmulas ni formato; las cifras coinciden con el `.txt` y con la planilla (p. ej. Vargas: TOTAL_GANADO 4500, DESC_FALTAS 300, DESC_ATRASOS 75, LIQUIDO_PAGABLE 3553,05)"],
 ], [0.9, 3.2, 12.4], size=8.5)
-H("12.4b Pruebas de memorándums, cites y multas", 2)
+H("14.4b Pruebas de memorándums, cites y multas", 2)
 T(["Acción", "Resultado esperado"], [
     ["Redactar desde plantilla una designación, una aceptación de renuncia y un agradecimiento", "Texto con cargo en mayúsculas, fechas en palabras («9 de junio de 2026»), decreto, plazos «tres (3) días hábiles» y «30 días calendario»; ningún `{variable}` sin resolver"],
     ["Emitir dos memorándums de distinto tipo (el segundo creado emitido primero)", "Cites `PREFIJO/N°001/2026` y `…/N°002/2026`: el número se asigna **al emitir**, en una sola serie"],
@@ -634,7 +733,19 @@ T(["Acción", "Resultado esperado"], [
     ["Registrar una multa de Bs 150", "Líquido −150 en la planilla y reflejado en informe, detallado y auditoría; anularla restituye el valor"],
     ["Registrar una multa mayor al disponible", "Se limita; el líquido no es negativo y queda la observación"],
 ], [7.5, 9], size=8.5)
-H("12.5 Pruebas de estructuras de reloj", 2)
+H("14.4c Pruebas de contratos, adendas y archivo", 2)
+T(["Prueba", "Resultado esperado"], [
+    ["Contrato eventual 15/03/2027 por 3 meses", "Fin 14/06/2027; código CT-EV-001/2027 al emitir; contrato de planilla creado; marzo paga 16 días"],
+    ["Contrato 01/01/2027 por 12 meses", "Fin 31/12/2027, sin advertencias"],
+    ["Consultor en línea 01/04/2027 por 6 meses", "Fin 30/09/2027; código CT-CIL-001/2027; partida 25200; sin aportes"],
+    ["Adenda de 3 meses al primer contrato", "Inicia 15/06/2027, fin 14/09/2027; código …-AD01; la planilla ve el nuevo fin"],
+    ["Anular la AD02 y crear otra", "El fin vuelve al de AD01 y la nueva adenda es AD03 (el número anulado no se reutiliza)"],
+    ["Cargar un .exe renombrado a .pdf", "Rechazado (se valida el contenido real del archivo)"],
+    ["Documento con vencimiento ayer / en 10 días / en 400 días", "Vencido / Por vencer / Entregado"],
+    ["Usuario CONSULTA intenta emitir o cargar", "Error 403"],
+    ["Licencia vencida (solo lectura)", "Se bloquean también las descargas de PDF, Word y Excel de los módulos nuevos"],
+], [7.5, 9], size=8.5)
+H("14.5 Pruebas de estructuras de reloj", 2)
 T(["Archivo de prueba", "Esperado"], [
     ["`datos_prueba/biometrico_octubre_2026.dat` (ZKTeco ATTLOG)", "Autodetectado: 408 marcas"],
     ["`.csv` con cabeceras `Employee ID, Name, Authentication Date and Time` o `Person ID, Name, Time` o `No; Nombre; Fecha/Hora`", "Autodetectado (el ID `007` se lee como 7)"],
@@ -642,7 +753,7 @@ T(["Archivo de prueba", "Esperado"], [
     ["Excel con títulos, una hoja «Resumen» y la hoja «Marcaciones» con cabecera en la fila 3", "Detecta la hoja y la fila de cabecera"],
     ["Fila con fecha inválida (`no-es-fecha`)", "Se rechaza solo esa fila; las demás se importan"],
 ], [8.2, 8.3], size=8.5)
-H("12.6 Pruebas negativas y de control", 2)
+H("14.6 Pruebas negativas y de control", 2)
 T(["Acción", "Resultado esperado"], [
     ["Aprobar permiso de consultor sin «Autorizado por»", "Error: debe ser autorizado por el fiscal de servicio"],
     ["Permiso sin goce por horas (2 h) con asistencia", "Descuento de 0,25 día de haber en las planillas e informes"],
@@ -657,7 +768,7 @@ T(["Acción", "Resultado esperado"], [
     ["Usuario CONSULTA intenta procesar, respaldar o activar", "Acceso denegado (403)"],
     ["Importar personal con nombre «=HYPERLINK(...)» o C.I. con símbolos", "El nombre sale como texto en los Excel; el C.I. con símbolos se rechaza"],
 ], [7.5, 9])
-H("12.7 Lista de aceptación (instalación en PC nueva)", 2)
+H("14.7 Lista de aceptación (instalación en PC nueva)", 2)
 T(["☐", "Verificación", "Resultado"], [
     ["☐", "El instalador se ejecuta con permisos de administrador y termina sin errores", ""],
     ["☐", "Existe la tarea «JB-Personal» (`schtasks /Query /TN \"JB-Personal\"`) y `http://127.0.0.1:8765/` carga con el logotipo y la paleta cálida", ""],
@@ -679,7 +790,7 @@ T(["☐", "Verificación", "Resultado"], [
 P("Antes de usar datos reales, **borre los datos de prueba**: desinstale, elimine `C:\\ProgramData\\JB-Personal` y vuelva a instalar (la licencia deberá activarse otra vez), o use otra PC para las pruebas.")
 
 # ================================================================= 10
-H("13. Seguridad")
+H("15. Seguridad")
 B(["Un usuario por persona; no comparta la cuenta `admin`. Use el rol CONSULTA para auditoría interna.",
    "Contraseñas almacenadas con scrypt; sesión de 10 horas; bloqueo de 5 minutos tras 5 intentos fallidos.",
    "El servicio escucha por defecto **solo en la propia PC** (`127.0.0.1`). Habilite el acceso de red únicamente si lo necesita; el tráfico no está cifrado (HTTP): use una red interna confiable, VPN o un proxy con HTTPS.",
@@ -690,7 +801,7 @@ B(["Un usuario por persona; no comparta la cuenta `admin`. Use el rol CONSULTA p
    "**JB-Activador:** la clave privada permite emitir licencias; guárdela cifrada y con copia fuera de línea. Nunca la suba a un repositorio ni la entregue a las entidades."])
 
 # ================================================================= 11
-H("14. Solución de problemas")
+H("16. Solución de problemas")
 T(["Síntoma", "Causa probable y solución"], [
     ["El navegador dice «127.0.0.1 rechazó la conexión» (ERR_CONNECTION_REFUSED)", "El servicio no está en ejecución. Ejecute **menú Inicio → JB-Personal → Diagnostico (si no abre)**: muestra el estado de la tarea, los últimos fallos (`logs\\fallos.log`) y arranca el sistema en esa ventana para ver el error. Versiones anteriores a 1.1.1 fallaban si `config.ini` traía una marca BOM: actualice con el instalador nuevo"],
     ["El navegador no abre `http://127.0.0.1:8765/` (otros casos)", "Inicie el servicio: menú Inicio → JB-Personal → Administrar el servicio → 1. Revise `C:\\ProgramData\\JB-Personal\\logs\\servicio.log`. Si el puerto 8765 está ocupado, cambie `port` en `config.ini`"],
@@ -715,7 +826,7 @@ T(["Síntoma", "Causa probable y solución"], [
 ], [5.5, 11])
 
 # ================================================================= 12
-H("15. Supuestos legales y limitaciones conocidas")
+H("17. Supuestos legales y limitaciones conocidas")
 NOTE("Los valores siguientes se tomaron de los documentos de ejemplo del municipio y de la especificación del sistema; **no se verificaron contra la normativa vigente**. "
      "La Unidad Jurídica debe validarlos antes de aplicarlos a planillas reales. Todos son editables en Configuración.", "Atención")
 T(["Tema", "Valor usado", "Origen"], [
@@ -726,6 +837,9 @@ T(["Tema", "Valor usado", "Origen"], [
     ["Aportes", "Laboral 12,71 %; patronal 17,21 % (informativo)", "Planilla de remuneración adjunta"],
     ["Consultor en línea", "1 día justificado al mes sin descuento, con autorización del fiscal", "Especificación"],
     ["Licencias de luto, matrimonio, cumpleaños, lactancia", "Sin tope (según el RIP)", "No se inventaron plazos"],
+    ["Contratos: modelos y cláusulas", "Modelos BASE de ejemplo (los de la entidad no se recibieron)", "Deben ser sustituidos o aprobados por la Unidad Jurídica"],
+    ["Archivo: lista de documentos", "Lista BASE de 19 documentos (ejemplo)", "Configurable; ajustar a los requisitos de la entidad"],
+    ["Plazo de contrato en meses", "Del día de inicio al día anterior N meses después (si inicia el 1, al último día del mes N)", "Criterio de cómputo; la Unidad Jurídica puede ajustarlo"],
     ["Feriados 2026–2030", "Calculados automáticamente", "Verificar cada año los decretos (p. ej. Carnaval)"],
 ], [5, 6, 5.5], size=8.5)
 P("**Limitaciones:**")

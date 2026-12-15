@@ -131,7 +131,7 @@ async function pantallaLogin() {
 
 /* ---------- vistas ---------- */
 const VISTAS = [["inicio", "Inicio / Planilla"], ["personal", "Personal"], ["marcas", "Marcaciones"], ["asistencia", "Asistencia diaria"],
-  ["permisos", "Permisos y boletas"], ["multas", "Multas y descuentos"], ["memos", "Memorándums"], ["instructivos", "Instructivos"], ["reportes", "Reportes"], ["config", "Configuración"],
+  ["permisos", "Permisos y boletas"], ["multas", "Multas y descuentos"], ["memos", "Memorándums"], ["contratos", "Contratos y adendas"], ["archivo", "Archivo de personal"], ["instructivos", "Instructivos"], ["reportes", "Reportes"], ["config", "Configuración"],
   ["respaldos", "Respaldos", "ADMIN"], ["auditoria", "Auditoría"], ["licencia", "Licencia"], ["usuarios", "Usuarios", "ADMIN"]];
 
 async function render() {
@@ -212,7 +212,8 @@ async function formEmpleado(id) {
     ev.preventDefault();
     const d = leer(f);
     const emp = { codigo: d.codigo, ci: d.ci, complemento: d.complemento, expedido: d.expedido, nombres: d.nombres, apellidos: d.apellidos, cargo: d.cargo,
-      unidad: d.unidad, horario_id: d.horario_id ? +d.horario_id : null, nro_cua: d.nro_cua, activo: d.activo };
+      unidad: d.unidad, horario_id: d.horario_id ? +d.horario_id : null, nro_cua: d.nro_cua, activo: d.activo,
+      domicilio: d.domicilio, profesion: d.profesion, telefono: d.telefono, correo: d.correo, nacionalidad: d.nacionalidad || "Boliviana", estado_civil: d.estado_civil };
     const con = { modalidad: d.modalidad, partida: d.partida, haber_basico: d.haber_basico, bono_antiguedad: d.bono_antiguedad || 0, rc_iva: d.rc_iva || 0,
       fecha_inicio: d.fecha_inicio, fecha_fin: d.fecha_fin || null, nro_documento: d.nro_documento };
     const r = await accion(async () => {
@@ -233,6 +234,9 @@ async function formEmpleado(id) {
       h("label", {}, "Unidad organizacional", h("input", { name: "unidad", list: "uns", value: e?.unidad || "" }), h("datalist", { id: "uns" }, unidades.map((u) => h("option", { value: u.nombre })))),
       campo("Horario", "horario_id", { opts: [["", "(Por defecto)"], ...horarios.map((x) => [x.id, x.nombre])], value: e?.horario_id ?? "" }),
       campo("Activo", "activo", { type: "checkbox", value: e ? e.activo : true })),
+    h("div", { class: "row" }, campo("Domicilio", "domicilio", { value: e?.domicilio, style: "min-width:300px" }), campo("Profesión", "profesion", { value: e?.profesion }),
+      campo("Estado civil", "estado_civil", { value: e?.estado_civil }), campo("Teléfono", "telefono", { value: e?.telefono }), campo("Correo", "correo", { type: "email", value: e?.correo }),
+      campo("Nacionalidad", "nacionalidad", { value: e?.nacionalidad || "Boliviana" })),
     h("h3", {}, "Contrato vigente"),
     h("div", { class: "row" },
       campo("Modalidad", "modalidad", { opts: Object.entries(MOD), value: c.modalidad || "PERMANENTE" }), campo("Partida", "partida", { value: c.partida, style: "width:90px" }),
@@ -709,5 +713,298 @@ async function memoConfig() {
   });
   return h("div", {}, f, logo, plantillas);
 }
+
+/* append/replaceChildren ignoran null/false (evita escribir "null" en pantalla) */
+for (const fn of ["append", "replaceChildren"]) {
+  const orig = Element.prototype[fn];
+  Element.prototype[fn] = function (...xs) { return orig.apply(this, xs.flat(Infinity).filter((x) => x != null && x !== false)); };
+}
+/* ================= Contratos y adendas (personal eventual y consultores en línea) ================= */
+const MOD_CT = { EVENTUAL: "Eventual", CONSULTOR_LINEA: "Consultor en línea" };
+const EST_DOC = { BORRADOR: ["Borrador", "av"], EMITIDO: ["Emitido", "ok"], ANULADO: ["Anulado", "mal"] };
+const tagDoc = (e) => h("span", { class: "tag " + (EST_DOC[e]?.[1] || "") }, EST_DOC[e]?.[0] || e);
+const TAG_VIG = { VIGENTE: ["Vigente", "ok"], POR_VENCER: ["Por vencer", "av"], VENCIDO: ["Vencido", "mal"] };
+const selOpts = (opts, val) => opts.map(([v, t]) => h("option", { value: v, selected: String(val ?? "") === String(v) }, t));
+
+V.contratos = async () => {
+  S.ctTab = S.ctTab || "lista";
+  const tabs = h("div", { class: "row", style: "margin-bottom:12px" }, [["lista", "Contratos y adendas"], ["venc", "Vencimientos"], ["modelos", "Modelos (.docx)"], ["config", "Códigos y alertas"]].map(([k, t]) =>
+    h("button", { class: S.ctTab === k ? "" : "sec", onclick: () => { S.ctTab = k; refrescar(); } }, t)));
+  const cuerpo = S.ctTab === "venc" ? await ctVenc() : S.ctTab === "modelos" ? await ctModelos() : S.ctTab === "config" ? await ctConfig() : await ctLista();
+  return h("div", {}, h("h2", {}, "Administración de personal a contrato"), tabs, cuerpo);
+};
+
+async function ctLista() {
+  const f = S.ctFiltro || (S.ctFiltro = { gestion: "", modalidad: "", estado: "", tipo: "", q: "" });
+  const qs = new URLSearchParams(Object.entries(f).filter(([, v]) => v)).toString();
+  const lista = await api("/api/contratos-doc" + (qs ? "?" + qs : ""));
+  const sel = (k, opts) => h("select", { onchange: (e) => { f[k] = e.target.value; refrescar(); } }, selOpts(opts, f[k]));
+  return h("div", {}, h("div", { class: "card row" },
+    puede() ? h("button", { onclick: () => formContrato(null) }, "Nuevo contrato") : null,
+    h("label", {}, "Gestión", h("input", { type: "number", value: f.gestion, style: "width:90px", onchange: (e) => { f.gestion = e.target.value; refrescar(); } })),
+    h("label", {}, "Modalidad", sel("modalidad", [["", "Todas"], ...Object.entries(MOD_CT)])), h("label", {}, "Tipo", sel("tipo", [["", "Todos"], ["PRINCIPAL", "Contratos"], ["ADENDA", "Adendas"]])),
+    h("label", {}, "Estado", sel("estado", [["", "Todos"], ["BORRADOR", "Borrador"], ["EMITIDO", "Emitido"], ["ANULADO", "Anulado"]])),
+    h("label", {}, "Buscar (código, nombre, C.I.)", h("input", { value: f.q, onchange: (e) => { f.q = e.target.value; refrescar(); } })),
+    h("button", { class: "sec", onclick: () => verPdf("/api/contratos-doc/reporte-resumen.pdf?" + new URLSearchParams(Object.entries({ gestion: f.gestion, modalidad: f.modalidad, estado: f.estado }).filter(([, v]) => v))) },
+      "Reporte resumen PDF (revisión jurídica)")),
+    tabla([{ t: "Código", f: (c) => (c.tipo === "ADENDA" ? "↳ " : "") + (c.codigo || "(borrador)") }, { t: "Documento", f: (c) => (c.tipo === "ADENDA" ? "Adenda N° " + (c.nro_adenda || "—") : "Contrato") },
+      { t: "Servidor", f: (c) => c.empleado + " · " + c.ci }, { t: "Modalidad", f: (c) => MOD_CT[c.modalidad] }, { t: "Cargo / servicio", f: (c) => c.cargo },
+      { t: "Mensual Bs", n: 1, f: (c) => money(c.monto) }, { t: "Inicio", f: (c) => fdate(c.fecha_inicio) }, { t: "Plazo", f: (c) => c.plazo_texto }, { t: "Fin", f: (c) => fdate(c.fecha_fin) },
+      { t: "Estado", f: (c) => tagDoc(c.estado) }, { t: "", f: (c) => h("button", { class: "sec", onclick: () => formContrato(c.id) }, "Abrir") }], lista,
+      { cls: (c) => (c.estado === "ANULADO" ? "anulado" : "") }));
+}
+
+async function ctVenc() {
+  const lista = await api("/api/contratos-doc/vencimientos");
+  return h("div", {}, h("p", { class: "muted" }, "Contratos emitidos con su fecha de fin vigente (incluye adendas). Desde aquí puede preparar la adenda de ampliación de plazo."),
+    tabla([{ t: "Código", f: (v) => v.codigo }, { t: "Servidor", f: (v) => v.empleado + " · " + v.ci }, { t: "Modalidad", f: (v) => MOD_CT[v.modalidad] }, { t: "Cargo", f: (v) => v.cargo },
+      { t: "Adendas", n: 1, f: (v) => v.adendas }, { t: "Fin vigente", f: (v) => fdate(v.fin) }, { t: "Días", n: 1, f: (v) => v.dias },
+      { t: "Estado", f: (v) => h("span", { class: "tag " + TAG_VIG[v.estado][1] }, TAG_VIG[v.estado][0]) },
+      { t: "", f: (v) => puede() ? h("button", { onclick: () => formContrato(null, { principal_id: v.principal_id }) }, "Crear adenda") : null }], lista));
+}
+
+async function formContrato(id, o = {}) {
+  const [emps, unidades, modelos] = await Promise.all([api("/api/empleados"), api("/api/unidades"), api("/api/contrato-modelos")]);
+  const c = id ? await api("/api/contratos-doc/" + id) : null;
+  const principal = o.principal_id ? await api("/api/contratos-doc/" + o.principal_id) : c?.tipo === "ADENDA" ? await api("/api/contratos-doc/" + c.principal_id) : null;
+  const esAd = !!principal;
+  const ro = !!c && c.estado !== "BORRADOR";
+  const hoy = new Date().toISOString().slice(0, 10);
+  const v = c || (esAd ? { tipo: "ADENDA", empleado: principal.empleado, modalidad: principal.modalidad, cargo: principal.cargo, unidad: principal.unidad, partida: principal.partida, monto: principal.monto,
+    fecha_inicio: "", plazo_valor: 3, plazo_unidad: "MESES", fecha_suscripcion: hoy, objeto: "Ampliación de plazo del contrato por necesidad institucional.", modelo_id: "" }
+    : { tipo: "PRINCIPAL", empleado_id: "", modalidad: "EVENTUAL", cargo: "", unidad: "", partida: "", monto: "", fecha_inicio: "", plazo_valor: 3, plazo_unidad: "MESES", fecha_suscripcion: hoy, objeto: "", modelo_id: "" });
+  const dis = ro ? { disabled: true } : {};
+  const prev = h("div", { class: "card" });
+  const avisos = h("div", {});
+  const f = h("form", { onsubmit: (e) => e.preventDefault() });
+  const nuevoBox = h("div", { class: "card", style: "display:none" });
+  const empSel = h("select", { name: "empleado_id", ...dis, onchange: () => { nuevoBox.style.display = empSel.value === "__nuevo" ? "" : "none"; if (empSel.value && empSel.value !== "__nuevo") { const e = emps.find((x) => x.id === +empSel.value); if (e && !f.elements.cargo.value) f.elements.cargo.value = e.cargo || ""; } } },
+    h("option", { value: "" }, "— Seleccione al servidor —"), h("option", { value: "__nuevo" }, "➕ Registrar nuevo servidor (datos básicos)"),
+    emps.map((e) => h("option", { value: e.id, selected: v.empleado_id === e.id }, e.apellidos + " " + e.nombres + " · " + e.ci)));
+  nuevoBox.append(h("b", {}, "Datos básicos del nuevo servidor"),
+    h("div", { class: "row" }, campo("C.I.", "n_ci"), campo("Compl.", "n_complemento", { maxlength: 5, style: "width:70px" }), campo("Exp.", "n_expedido", { maxlength: 4, style: "width:70px" }),
+      campo("Nombres", "n_nombres"), campo("Apellidos", "n_apellidos")),
+    h("div", { class: "row" }, campo("Domicilio", "n_domicilio", { style: "min-width:320px" }), campo("Profesión", "n_profesion"), campo("Estado civil", "n_estado_civil", { opts: [["", "—"], ["Soltero(a)", "Soltero(a)"], ["Casado(a)", "Casado(a)"], ["Divorciado(a)", "Divorciado(a)"], ["Viudo(a)", "Viudo(a)"], ["Unión libre", "Unión libre"]] })),
+    h("div", { class: "row" }, campo("Teléfono", "n_telefono"), campo("Correo", "n_correo", { type: "email" }), campo("Nacionalidad", "n_nacionalidad", { value: "Boliviana" })));
+  const plazoVal = h("input", { name: "plazo_valor", type: "number", min: 1, max: 600, value: v.plazo_valor, style: "width:80px", ...dis, oninput: () => calc("plazo") });
+  const plazoUni = h("select", { name: "plazo_unidad", ...dis, onchange: () => calc("plazo") }, selOpts([["MESES", "meses"], ["DIAS", "días"]], v.plazo_unidad));
+  const ini = h("input", { name: "fecha_inicio", type: "date", value: v.fecha_inicio || "", ...dis, onchange: () => calc("plazo") });
+  const fin = h("input", { name: "fecha_fin", type: "date", value: v.fecha_fin || "", ...dis, onchange: () => calc("fin") });
+  let tk = 0;
+  const calc = async (modo) => {
+    const inicio = ini.value || (esAd ? (principal.fin_vigente ? new Date(new Date(principal.fin_vigente).getTime() + 86400000).toISOString().slice(0, 10) : "") : "");
+    if (!inicio) { prev.replaceChildren(h("span", { class: "muted" }, "Indique la fecha de inicio para calcular el fin del contrato.")); return; }
+    const body = modo === "fin" && fin.value ? { fecha_inicio: inicio, fecha_fin: fin.value } : { fecha_inicio: inicio, plazo_valor: +plazoVal.value || null, plazo_unidad: plazoUni.value };
+    const my = ++tk;
+    try {
+      const r = await api("/api/contratos-doc/calcular-fin", { method: "POST", json: body });
+      if (my !== tk) return;
+      if (modo === "fin") { plazoVal.value = r.plazo_valor; plazoUni.value = r.plazo_unidad; }
+      fin.value = r.fecha_fin;
+      prev.replaceChildren(h("div", { class: "row" }, h("div", {}, "Fecha de fin calculada: ", h("b", {}, fdate(r.fecha_fin))), h("div", {}, "Plazo: ", h("b", {}, r.plazo_texto)), h("div", {}, "Días calendario: ", h("b", {}, r.dias))),
+        r.excede_gestion ? h("div", { class: "banner" }, "El plazo termina en otra gestión fiscal: verifique la disponibilidad presupuestaria (la configuración puede bloquear la emisión).") : null);
+    } catch (e) { if (my === tk) prev.replaceChildren(h("span", { class: "tag mal" }, e.message)); }
+  };
+  const modeloSel = h("select", { name: "modelo_id", ...dis }, h("option", { value: "" }, "(Automático según modalidad y tipo)"),
+    modelos.filter((m) => m.activo && m.tipo === (esAd ? "ADENDA" : "PRINCIPAL")).map((m) => h("option", { value: m.id, selected: v.modelo_id === m.id }, m.nombre + " · v" + m.version)));
+  const nn = (...xs) => xs.filter((x) => x != null && x !== false);
+  f.append(...nn(
+    c ? h("p", {}, tagDoc(c.estado), " ", h("b", {}, c.codigo || "Borrador · código previsto " + c.codigo_previsto), " ", c.estado === "ANULADO" ? "· Motivo: " + c.motivo_anulacion : "") : null,
+    esAd ? h("div", { class: "card" }, h("b", {}, "Adenda de ampliación de plazo al contrato "), principal.codigo, h("br"), principal.empleado + " · " + principal.cargo + " · vigente hasta ", h("b", {}, fdate(principal.fin_vigente))) : null,
+    esAd ? null : h("div", { class: "row" }, h("label", { style: "min-width:340px" }, "Servidor", empSel), campo("Modalidad", "modalidad", { opts: Object.entries(MOD_CT), value: v.modalidad, ...(ro ? {} : {}) })),
+    esAd ? null : nuevoBox,
+    esAd ? null : h("div", { class: "row" }, h("label", { style: "min-width:260px" }, "Cargo o servicio contratado", h("input", { name: "cargo", value: v.cargo, ...dis })),
+      h("label", {}, "Unidad", h("input", { name: "unidad", list: "uns2", value: v.unidad || "", ...dis }), h("datalist", { id: "uns2" }, unidades.map((u) => h("option", { value: u.nombre })))),
+      campo("Partida", "partida", { value: v.partida, style: "width:90px", ph: "auto" }), campo("Haber / honorario mensual Bs", "monto", { type: "number", step: "0.01", min: 0.01, value: v.monto })),
+    h("div", { class: "row" }, h("label", {}, esAd ? "Inicio de la ampliación (vacío = día siguiente)" : "Fecha de inicio", ini), h("label", {}, "Plazo", h("div", { class: "row", style: "gap:4px" }, plazoVal, plazoUni)),
+      h("label", {}, "Fecha de fin (calculada; puede editarla)", fin), campo("Fecha de suscripción", "fecha_suscripcion", { type: "date", value: v.fecha_suscripcion })),
+    prev,
+    h("label", {}, "Objeto del " + (esAd ? "de la adenda" : "contrato"), h("textarea", { name: "objeto", style: "min-height:90px", ...dis }, v.objeto || "")),
+    h("label", {}, "Modelo de documento", modeloSel),
+    avisos,
+    c && !esAd && c.adendas?.length ? h("div", {}, h("h3", {}, "Adendas"), tabla([{ t: "Código", f: (a) => a.codigo || "(borrador)" }, { t: "Inicio", f: (a) => fdate(a.fecha_inicio) }, { t: "Plazo", f: (a) => a.plazo_texto },
+      { t: "Fin", f: (a) => fdate(a.fecha_fin) }, { t: "Estado", f: (a) => tagDoc(a.estado) }, { t: "", f: (a) => h("button", { type: "button", class: "sec", onclick: () => { dlg.close(); formContrato(a.id); } }, "Abrir") }], c.adendas),
+      h("p", { class: "muted" }, "Fin vigente (con adendas): ", h("b", {}, fdate(c.fin_vigente)))) : null,
+    h("div", { class: "row", style: "margin-top:12px" },
+      puede() && !ro ? h("button", { type: "button", onclick: () => guardar(false) }, "Guardar borrador") : null,
+      puede() && !ro ? h("button", { type: "button", onclick: () => guardar(true) }, "Guardar y emitir (asigna código)") : null,
+      c ? h("button", { type: "button", class: "sec", onclick: () => descargar(`/api/contratos-doc/${c.id}/docx`, "documento.docx") }, "Descargar Word (.docx)") : null,
+      puede() && c?.estado === "EMITIDO" && !esAd ? h("button", { type: "button", class: "sec", onclick: () => { dlg.close(); formContrato(null, { principal_id: c.id }); } }, "Crear adenda") : null,
+      puede() && c?.estado === "BORRADOR" ? h("button", { type: "button", class: "mal", onclick: async () => { if (confirm("¿Eliminar el borrador?") && await accion(() => api("/api/contratos-doc/" + c.id, { method: "DELETE" }), "Borrador eliminado")) { dlg.close(); refrescar(); } } }, "Eliminar borrador") : null,
+      puede() && c?.estado === "EMITIDO" ? h("button", { type: "button", class: "mal", onclick: async () => { const m = prompt("Motivo de la anulación (queda en la bitácora; el código no se reutiliza):"); if (m && await accion(() => api(`/api/contratos-doc/${c.id}/anular`, { method: "POST", json: { motivo: m } }), "Documento anulado")) { dlg.close(); refrescar(); } } }, "Anular") : null,
+      h("button", { type: "button", class: "sec", onclick: () => dlg.close() }, "Cerrar"))));
+  const guardar = async (emitir) => {
+    const d = leer(f);
+    const body = { tipo: esAd ? "ADENDA" : "PRINCIPAL", objeto: d.objeto, fecha_suscripcion: d.fecha_suscripcion || null, modelo_id: d.modelo_id ? +d.modelo_id : null, plazo_valor: +d.plazo_valor || null, plazo_unidad: d.plazo_unidad,
+      fecha_inicio: d.fecha_inicio || null };
+    if (esAd) { if (!c) body.principal_id = principal.id; }
+    else {
+      Object.assign(body, { modalidad: d.modalidad, cargo: d.cargo, unidad: d.unidad, partida: d.partida || null, monto: d.monto });
+      if (d.empleado_id === "__nuevo") body.empleado_nuevo = { ci: d.n_ci, complemento: d.n_complemento, expedido: d.n_expedido, nombres: d.n_nombres, apellidos: d.n_apellidos, cargo: d.cargo, domicilio: d.n_domicilio,
+        profesion: d.n_profesion, telefono: d.n_telefono, correo: d.n_correo, nacionalidad: d.n_nacionalidad, estado_civil: d.n_estado_civil };
+      else if (d.empleado_id) body.empleado_id = +d.empleado_id;
+    }
+    const r = await accion(async () => {
+      const g = c ? await api("/api/contratos-doc/" + c.id, { method: "PUT", json: body }) : await api("/api/contratos-doc", { method: "POST", json: body });
+      return emitir ? api(`/api/contratos-doc/${g.id}/emitir`, { method: "POST" }) : g;
+    }, emitir ? "Documento emitido" : "Borrador guardado");
+    if (!r) return;
+    if (r.advertencias?.length) toast("Advertencias: " + r.advertencias.join(" | "), "err");
+    dlg.close(); refrescar();
+  };
+  const dlg = dialogo(c ? (esAd ? "Adenda" : "Contrato") : esAd ? "Nueva adenda" : "Nuevo contrato", f);
+  dlg.classList.add("ancho");
+  if (c?.advertencias?.length) avisos.append(h("div", { class: "banner" }, h("b", {}, "Advertencias: "), c.advertencias.join(" · ")));
+  if (ini.value || esAd) calc("plazo"); else prev.replaceChildren(h("span", { class: "muted" }, "Indique la fecha de inicio para calcular el fin del contrato."));
+}
+
+async function ctModelos() {
+  const [lista, vars] = await Promise.all([api("/api/contrato-modelos"), api("/api/contratos-doc/variables")]);
+  const file = h("input", { type: "file", accept: ".docx" });
+  const out = h("div", { class: "muted", style: "white-space:pre-wrap" });
+  const campos = h("form", { class: "row", onsubmit: (e) => e.preventDefault() }, campo("Nombre del modelo", "nombre", { style: "min-width:260px" }),
+    campo("Tipo", "tipo", { opts: [["PRINCIPAL", "Contrato principal"], ["ADENDA", "Adenda"]] }), campo("Modalidad", "modalidad", { opts: [["TODAS", "Todas"], ...Object.entries(MOD_CT)] }),
+    campo("Adenda", "adenda_nro", { opts: [["0", "Cualquiera"], ["1", "N° 1"], ["2", "N° 2 y siguientes"]] }), campo("Descripción", "descripcion", { style: "min-width:220px" }));
+  const verificar = async () => {
+    if (!file.files[0]) return toast("Seleccione el archivo .docx", "err");
+    const fd = new FormData(); fd.append("archivo", file.files[0]);
+    const r = await accion(() => api("/api/contrato-modelos/verificar", { method: "POST", form: fd }));
+    if (r) out.textContent = `Marcadores encontrados: ${r.total}. Reconocidos: ${r.reconocidos.length}.` + (r.desconocidos.length ? `\nNO reconocidos (saldrán como [COMPLETAR: …]): ${r.desconocidos.join(", ")}` : "\nTodos los marcadores son reconocidos.");
+  };
+  const subir = async () => {
+    if (!file.files[0]) return toast("Seleccione el archivo .docx", "err");
+    const d = leer(campos); const fd = new FormData();
+    for (const k of ["nombre", "tipo", "modalidad", "adenda_nro", "descripcion"]) fd.append(k, d[k] ?? "");
+    fd.append("archivo", file.files[0]);
+    const r = await accion(() => api("/api/contrato-modelos", { method: "POST", form: fd }), "Modelo cargado");
+    if (r) { if (r.desconocidos?.length) toast("Marcadores no reconocidos: " + r.desconocidos.join(", "), "err"); refrescar(); }
+  };
+  const reemplazar = (m) => { const i = h("input", { type: "file", accept: ".docx", onchange: async () => {
+    const fd = new FormData(); fd.append("archivo", i.files[0]);
+    if (await accion(() => api(`/api/contrato-modelos/${m.id}/reemplazar`, { method: "POST", form: fd }), "Nueva versión cargada")) refrescar(); } }); i.click(); };
+  return h("div", {}, h("div", { class: "banner" }, "Los modelos base son de EJEMPLO y deben ser revisados y aprobados por la Unidad Jurídica. Para usar su propio modelo: en Word escriba marcadores como {{NOMBRE_COMPLETO}} y cárguelo aquí."),
+    puede() ? h("div", { class: "card" }, h("b", {}, "Cargar un modelo de contrato o adenda (.docx)"), campos, h("div", { class: "row", style: "margin-top:8px" }, h("label", {}, "Archivo Word", file),
+      h("button", { class: "sec", onclick: verificar }, "Verificar marcadores"), h("button", { onclick: subir }, "Guardar modelo")), out) : null,
+    tabla([{ t: "Modelo", f: (m) => m.nombre }, { t: "Tipo", f: (m) => (m.tipo === "PRINCIPAL" ? "Contrato" : "Adenda" + (m.adenda_nro ? " N° " + (m.adenda_nro === 2 ? "2+" : m.adenda_nro) : "")) },
+      { t: "Modalidad", f: (m) => MOD_CT[m.modalidad] || "Todas" }, { t: "Versión", n: 1, f: (m) => m.version }, { t: "Usos", n: 1, f: (m) => m.usados },
+      { t: "Origen", f: (m) => (m.es_base ? "Base (ejemplo)" : "Propio") }, { t: "Estado", f: (m) => h("span", { class: "tag " + (m.activo ? "ok" : "") }, m.activo ? "Activo" : "Inactivo") },
+      { t: "", f: (m) => h("div", { class: "row" }, h("button", { class: "sec", onclick: () => descargar(`/api/contrato-modelos/${m.id}/descargar`, m.nombre_archivo) }, "Descargar"),
+        puede() ? [h("button", { class: "sec", onclick: () => reemplazar(m) }, "Reemplazar"),
+          h("button", { class: "sec", onclick: async () => { if (await accion(() => api("/api/contrato-modelos/" + m.id, { method: "PUT", json: { nombre: m.nombre, modalidad: m.modalidad, adenda_nro: m.adenda_nro, descripcion: m.descripcion, activo: !m.activo } }))) refrescar(); } }, m.activo ? "Desactivar" : "Activar"),
+          h("button", { class: "mal", onclick: async () => { if (confirm("¿Eliminar el modelo?") && await accion(() => api("/api/contrato-modelos/" + m.id, { method: "DELETE" }), "Modelo eliminado")) refrescar(); } }, "Eliminar")] : null) }], lista),
+    h("details", { class: "card" }, h("summary", {}, "Marcadores disponibles para sus modelos Word (" + vars.length + ")"),
+      tabla([{ t: "Marcador", f: (x) => "{{" + x.nombre + "}}" }, { t: "Se reemplaza por", f: (x) => x.descripcion }], vars)));
+}
+
+async function ctConfig() {
+  const c = await api("/api/contrato-config");
+  const f = h("form", { class: "card", onsubmit: async (e) => { e.preventDefault(); const d = leer(f);
+    if (await accion(() => api("/api/contrato-config", { method: "PUT", json: { prefijo_principal: d.prefijo_principal, prefijo_adenda: d.prefijo_adenda, dias_alerta: d.dias_alerta, bloquear_exceso_gestion: d.bloquear_exceso_gestion } }), "Guardado")) refrescar(); } },
+    h("p", { class: "muted" }, "Los códigos se asignan al emitir: CT-EV-001/2026 (eventuales), CT-CIL-001/2026 (consultores en línea) y CT-EV-001/2026-AD01 (adendas). La numeración es por gestión y no se reutiliza."),
+    h("div", { class: "row" }, campo("Prefijo de contratos", "prefijo_principal", { value: c.prefijo_principal, maxlength: 10 }), campo("Prefijo de adendas", "prefijo_adenda", { value: c.prefijo_adenda, maxlength: 10 }),
+      campo("Alertar vencimientos (días antes)", "dias_alerta", { type: "number", min: 1, max: 365, value: c.dias_alerta }),
+      campo("Bloquear emisión si el plazo excede la gestión fiscal", "bloquear_exceso_gestion", { type: "checkbox", value: c.bloquear_exceso_gestion })),
+    puede() ? h("button", { type: "submit", style: "margin-top:10px" }, "Guardar") : null);
+  return f;
+}
+
+/* ================= Archivo de documentación del personal ================= */
+const EST_ARCH = { ENTREGADO: ["Entregado", "ok"], FALTANTE: ["Faltante", "mal"], VENCIDO: ["Vencido", "mal"], POR_VENCER: ["Por vencer", "av"], NO_APLICA: ["No aplica", ""] };
+const tagArch = (e) => h("span", { class: "tag " + (EST_ARCH[e]?.[1] || "") }, EST_ARCH[e]?.[0] || e);
+const barra = (p) => h("div", { class: "bar", title: p + "%" }, h("i", { style: `width:${Math.max(0, Math.min(100, p))}%` }), h("span", {}, p + "%"));
+
+V.archivo = async () => {
+  S.arTab = S.arTab || "personal";
+  const tabs = h("div", { class: "row", style: "margin-bottom:12px" }, [["personal", "Personal y documentos"], ["req", "Documentos requeridos"]].map(([k, t]) =>
+    h("button", { class: S.arTab === k ? "" : "sec", onclick: () => { S.arTab = k; refrescar(); } }, t)));
+  return h("div", {}, h("h2", {}, "Archivo de documentación del personal"), tabs, S.arTab === "req" ? await arRequisitos() : await arPersonal());
+};
+
+async function arPersonal() {
+  const f = S.arFiltro || (S.arFiltro = { q: "", categoria: "", estado: "" });
+  const qs = new URLSearchParams(Object.entries(f).filter(([, v]) => v)).toString();
+  const lista = await api("/api/archivo/personal" + (qs ? "?" + qs : ""));
+  const sel = (k, opts) => h("select", { onchange: (e) => { f[k] = e.target.value; refrescar(); } }, selOpts(opts, f[k]));
+  const cite = h("input", { placeholder: "N° de informe (opcional)", style: "width:170px" });
+  const tot = lista.length, comp = lista.filter((x) => x.completo).length;
+  return h("div", {}, h("div", { class: "kpis" }, [["Personal", tot], ["Con archivo completo", comp], ["Con faltantes", tot - comp], ["Documentos faltantes", lista.reduce((s, x) => s + x.faltantes, 0)],
+    ["Vencidos", lista.reduce((s, x) => s + x.vencidos, 0)]].map(([t, v]) => h("div", { class: "kpi" }, t, h("b", {}, v)))),
+    h("div", { class: "card row", style: "margin-top:12px" },
+      puede() ? h("button", { onclick: () => formEmpleado(null) }, "Registrar personal") : null,
+      h("label", {}, "Buscar", h("input", { value: f.q, onchange: (e) => { f.q = e.target.value; refrescar(); } })),
+      h("label", {}, "Categoría", sel("categoria", [["", "Todas"], ["ITEM", "Permanente / Ítem"], ["EVENTUAL", "Eventual"], ["CONSULTOR", "Consultor en línea"]])),
+      h("label", {}, "Archivo", sel("estado", [["", "Todos"], ["COMPLETO", "Completo"], ["INCOMPLETO", "Con faltantes"]])),
+      cite, h("button", { class: "sec", onclick: () => descargar("/api/archivo/informe.docx?cite=" + encodeURIComponent(cite.value), "informe.docx") }, "Informe del estado del archivo (Word)"),
+      h("button", { class: "sec", onclick: () => descargar("/api/archivo/matriz.xlsx", "matriz.xlsx") }, "Matriz (Excel)")),
+    tabla([{ t: "Servidor", f: (p) => p.nombre }, { t: "C.I.", f: (p) => p.ci }, { t: "Cargo", f: (p) => p.cargo }, { t: "Categoría", f: (p) => p.categoria_nombre + (p.con_contrato ? "" : " (sin contrato)") },
+      { t: "Avance", f: (p) => barra(p.porcentaje) }, { t: "Entregados", n: 1, f: (p) => p.entregados + "/" + p.total }, { t: "Faltan", n: 1, f: (p) => p.faltantes }, { t: "Vencidos", n: 1, f: (p) => p.vencidos },
+      { t: "", f: (p) => h("button", { class: "sec", onclick: () => fichaArchivo(p.empleado_id) }, "Abrir archivo") }], lista));
+}
+
+async function fichaArchivo(eid) {
+  const [f, emp] = await Promise.all([api("/api/archivo/personal/" + eid), api("/api/empleados/" + eid)]);
+  const r = f.resumen;
+  const cuerpo = h("div", {});
+  const recargar = () => { dlg.close(); fichaArchivo(eid); };
+  const marcar = async (d, body) => { if (await accion(() => api(`/api/archivo/personal/${eid}/docs/${d.requisito_id}`, { method: "PUT", json: body }), "Registrado")) recargar(); };
+  const subir = (d) => {
+    const fi = h("input", { type: "file", accept: ".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg", required: true });
+    const frm = h("form", { onsubmit: async (ev) => { ev.preventDefault(); const x = leer(frm); const fd = new FormData(); fd.append("archivo", fi.files[0]);
+      fd.append("folio", x.folio || ""); fd.append("fecha_entrega", x.fecha_entrega || ""); fd.append("vence", x.vence || "");
+      if (await accion(() => api(`/api/archivo/personal/${eid}/docs/${d.requisito_id}/archivo`, { method: "POST", form: fd }), "Archivo cargado")) { sub.close(); recargar(); } } },
+      h("p", { class: "muted" }, "PDF, PNG o JPG de hasta 10 MB."), h("label", {}, "Archivo", fi),
+      h("div", { class: "row" }, campo("Fecha de entrega", "fecha_entrega", { type: "date", value: d.fecha_entrega || new Date().toISOString().slice(0, 10) }), campo("Folio", "folio", { value: d.folio, style: "width:90px" }),
+        d.requiere_vencimiento ? campo("Vence el", "vence", { type: "date", value: d.vence || "" }) : null),
+      h("div", { class: "row", style: "margin-top:10px" }, h("button", { type: "submit" }, "Cargar"), h("button", { type: "button", class: "sec", onclick: () => sub.close() }, "Cancelar")));
+    const sub = dialogo("Cargar: " + d.nombre, frm);
+  };
+  const ver = async (d) => { const rs = await accion(() => api(`/api/archivo/personal/${eid}/docs/${d.requisito_id}/archivo`, { blob: true })); if (rs) window.open(URL.createObjectURL(await rs.blob()), "_blank"); };
+  cuerpo.append(
+    h("div", { class: "kpis" }, [["Categoría", f.categoria_nombre], ["Avance", r.porcentaje + "%"], ["Entregados", r.entregados + "/" + r.total], ["Faltantes", r.faltantes], ["Vencidos", r.vencidos], ["Por vencer", r.por_vencer]]
+      .map(([t, v]) => h("div", { class: "kpi" }, t, h("b", { style: "font-size:17px" }, v)))),
+    f.con_contrato ? null : h("div", { class: "banner" }, "El servidor no tiene contrato registrado: se aplica la lista de personal de ítem. Registre su contrato para ajustar la lista."),
+    h("div", { style: "margin-top:10px" }, tabla([{ t: "Documento", f: (d) => [d.nombre, d.obligatorio ? "" : h("span", { class: "muted" }, " (opcional)"),
+        d.en_sistema?.length ? h("div", { class: "muted" }, "En el sistema: " + d.en_sistema.join(", ")) : null] },
+      { t: "Estado", f: (d) => tagArch(d.estado) }, { t: "Entrega", f: (d) => fdate(d.fecha_entrega) }, { t: "Folio", f: (d) => d.folio }, { t: "Vence", f: (d) => fdate(d.vence) },
+      { t: "Archivo", f: (d) => (d.tiene_archivo ? h("a", { style: "cursor:pointer;color:var(--azul)", onclick: () => ver(d) }, d.nombre_archivo) : h("span", { class: "muted" }, "—")) },
+      { t: "", f: (d) => !puede() ? null : h("div", { class: "row", style: "gap:4px" }, h("button", { class: "sec", onclick: () => subir(d) }, d.tiene_archivo ? "Cambiar" : "Cargar PDF/foto"),
+        d.estado === "FALTANTE" || d.estado === "VENCIDO" ? h("button", { class: "sec", title: "Registrar entrega física sin escanear", onclick: () => marcar(d, { estado: "ENTREGADO" }) }, "Entregó (físico)") : null,
+        d.estado !== "NO_APLICA" ? h("button", { class: "sec", onclick: () => { const m = prompt("Motivo por el que no aplica:"); if (m) marcar(d, { estado: "NO_APLICA", observacion: m }); } }, "No aplica") : null,
+        d.estado !== "FALTANTE" ? h("button", { class: "sec", onclick: () => { if (confirm("¿Volver a marcar como faltante? (se pierde el registro de entrega)")) marcar(d, { estado: "FALTANTE" }); } }, "Faltante") : null,
+        d.tiene_archivo ? h("button", { class: "mal", onclick: async () => { if (confirm("¿Quitar el archivo escaneado?") && await accion(() => api(`/api/archivo/personal/${eid}/docs/${d.requisito_id}/archivo`, { method: "DELETE" }), "Archivo quitado")) recargar(); } }, "Quitar archivo") : null) }], f.documentos)),
+    h("div", { class: "row", style: "margin-top:12px" }, h("button", { onclick: () => verPdf(`/api/archivo/personal/${eid}/reporte.pdf`) }, "Reporte PDF"),
+      h("button", { class: "sec", onclick: () => descargar(`/api/archivo/personal/${eid}/reporte.docx`, "reporte.docx") }, "Reporte Word"),
+      puede() ? h("button", { class: "sec", onclick: () => { dlg.close(); formEmpleado(eid); } }, "Datos básicos del servidor") : null,
+      h("button", { class: "sec", onclick: () => dlg.close() }, "Cerrar")));
+  const dlg = dialogo("Archivo de " + emp.apellidos + " " + emp.nombres + " · C.I. " + emp.ci, cuerpo);
+  dlg.classList.add("ancho");
+  dlg.addEventListener("close", () => refrescar());
+}
+
+async function arRequisitos() {
+  const lista = await api("/api/archivo/requisitos");
+  const ed = (r) => {
+    const x = r || { nombre: "", descripcion: "", aplica_item: true, aplica_eventual: true, aplica_consultor: true, obligatorio: true, requiere_vencimiento: false, orden: 500, activo: true };
+    const frm = h("form", { onsubmit: async (ev) => { ev.preventDefault(); const d = leer(frm);
+      if (await accion(() => api(r ? "/api/archivo/requisitos/" + r.id : "/api/archivo/requisitos", { method: r ? "PUT" : "POST", json: { ...d, orden: +d.orden || 500 } }), "Guardado")) { dlg.close(); refrescar(); } } },
+      campo("Nombre del documento", "nombre", { req: true, value: x.nombre, style: "min-width:420px" }), campo("Descripción / observación", "descripcion", { value: x.descripcion, style: "min-width:420px" }),
+      h("div", { class: "row" }, campo("Personal de ítem", "aplica_item", { type: "checkbox", value: x.aplica_item }), campo("Eventual", "aplica_eventual", { type: "checkbox", value: x.aplica_eventual }),
+        campo("Consultor en línea", "aplica_consultor", { type: "checkbox", value: x.aplica_consultor })),
+      h("div", { class: "row" }, campo("Obligatorio", "obligatorio", { type: "checkbox", value: x.obligatorio }), campo("Tiene vencimiento", "requiere_vencimiento", { type: "checkbox", value: x.requiere_vencimiento }),
+        campo("Activo", "activo", { type: "checkbox", value: x.activo }), campo("Orden", "orden", { type: "number", min: 0, value: x.orden, style: "width:90px" })),
+      h("div", { class: "row", style: "margin-top:10px" }, h("button", { type: "submit" }, "Guardar"), h("button", { type: "button", class: "sec", onclick: () => dlg.close() }, "Cancelar")));
+    const dlg = dialogo(r ? "Editar documento requerido" : "Nuevo documento requerido", frm);
+  };
+  const si = (b) => (b ? "✓" : "—");
+  return h("div", {}, h("p", { class: "muted" }, "Configure qué documentos se solicitan a cada categoría. Puede agregar o desactivar documentos; los que ya tienen entregas se desactivan (no se pierde el historial). La lista inicial es un EJEMPLO: ajústela a sus requisitos institucionales."),
+    puede() ? h("div", { class: "card row" }, h("button", { onclick: () => ed(null) }, "Agregar documento"),
+      h("button", { class: "sec", onclick: async () => { const r = await accion(() => api("/api/archivo/requisitos/restaurar-base", { method: "POST" })); if (r) { toast(r.agregados + " documento(s) base restaurado(s)", "ok"); refrescar(); } } }, "Restaurar lista base")) : null,
+    tabla([{ t: "Orden", n: 1, f: (r) => r.orden }, { t: "Documento", f: (r) => [r.nombre, r.clave ? h("span", { class: "muted" }, " · vinculado al sistema") : ""] }, { t: "Ítem", f: (r) => si(r.aplica_item) },
+      { t: "Eventual", f: (r) => si(r.aplica_eventual) }, { t: "Consultor", f: (r) => si(r.aplica_consultor) }, { t: "Obligatorio", f: (r) => si(r.obligatorio) }, { t: "Vence", f: (r) => si(r.requiere_vencimiento) },
+      { t: "Entregas", n: 1, f: (r) => r.registros }, { t: "Estado", f: (r) => h("span", { class: "tag " + (r.activo ? "ok" : "") }, r.activo ? "Activo" : "Inactivo") },
+      { t: "", f: (r) => !puede() ? null : h("div", { class: "row", style: "gap:4px" }, h("button", { class: "sec", onclick: () => ed(r) }, "Editar"),
+        h("button", { class: "mal", onclick: async () => { if (confirm(r.registros ? "Tiene entregas: se desactivará. ¿Continuar?" : "¿Eliminar el documento requerido?") && await accion(() => api("/api/archivo/requisitos/" + r.id, { method: "DELETE" }), "Hecho")) refrescar(); } }, r.registros ? "Desactivar" : "Eliminar")) }], lista));
+}
+
 
 render();

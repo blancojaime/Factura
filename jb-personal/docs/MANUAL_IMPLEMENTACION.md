@@ -27,7 +27,7 @@ Actualizar: ejecute el instalador nuevo sobre el anterior (conserva datos y lice
 ## 3. Construir los instaladores
 ```bash
 cd jb-personal/desktop
-python build_installer.py --version 1.2.0 --manual ../docs/Manual_JB-Personal.pdf ../docs/Manual_JB-Personal.docx   # -> JBPersonal_Setup.exe
+python build_installer.py --version 1.3.0 --manual ../docs/Manual_JB-Personal.pdf ../docs/Manual_JB-Personal.docx   # -> JBPersonal_Setup.exe
 python build_activador.py --clave-privada RUTA/clave_privada.pem                                                    # -> JBActivador_Setup.exe (solo emisor)
 ```
 Requiere Python 3.9+, NSIS (`makensis`) e Internet. Los `.exe` y la clave privada **no se versionan**.
@@ -68,3 +68,6 @@ Menú **Memorándums → Membrete y plantillas**: prefijo del cite (p. ej. `GAM-
 cd jb-personal/backend && pip install -r requirements-dev.txt && python -m pytest tests -q          # 125 pruebas (SQLite)
 GAM_DATABASE_URL=postgresql+psycopg://usuario@host/base_vacia python -m pytest tests -q            # PostgreSQL (base VACÍA)
 ```
+
+## 9. Contratos y archivo de personal (v1.3)
+Sin configuración adicional: las tablas se crean/migran solas al iniciar y se siembran 3 modelos base y la lista base de 19 documentos. Para usar los documentos de la entidad: menú **Contratos y adendas → Modelos (.docx)** (cargar modelos con marcadores `{{VARIABLE}}`) y **Archivo de personal → Documentos requeridos** (ajustar la lista). Los archivos escaneados se guardan en la base de datos: incluyalos en el dimensionamiento y en los respaldos.
