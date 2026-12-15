@@ -4,11 +4,14 @@
 
 Sistema para Gobiernos Autónomos Municipales: personal permanente, eventual y consultores en línea; importación de relojes biométricos de **distintas marcas**, motor de asistencia, permisos con boleta PDF, instructivos con cite correlativo, planillas, informe `.docx`, consolidado para la UAI/CGE (`.txt/.csv` y `.xlsx`), respaldos cifrados y **activación por licencia**.
 
+## Novedades de la versión 1.3.1
+* **Ajuste a los modelos de la entidad**: contrato de consultoría individual de línea (24 cláusulas) y contratos modificatorios 1 y 2 transcritos; listas de requisitos de ítem y de consultor; datos del proceso de contratación, NIT/representante/RPA configurables; monto total por días comerciales; máximo 2 modificaciones para consultores. Personal eventual: modelo y lista base de ejemplo (no aportados).
+
 ## Novedades de la versión 1.3
 * **Contratos y adendas** (personal eventual y consultores individuales en línea): datos básicos, fecha de fin calculada, codificación automática (`CT-EV-001/2026`, `CT-CIL-001/2026`, `…-AD01`), elaboración en **Word (.docx)** desde modelos con marcadores `{{VARIABLE}}`, control de vencimientos y **reporte resumen en PDF** para la Unidad Jurídica. El contrato emitido crea/amplía el contrato de planilla.
 * **Archivo de documentación del personal**: lista de documentos requeridos **configurable** por categoría (ítem, eventual, consultor), carga de PDF/imagen por documento, faltantes y vencidos, **ficha individual en PDF y Word**, **informe institucional en Word** y matriz Excel.
 * Datos básicos ampliados del servidor (domicilio, profesión, estado civil, teléfono, correo, nacionalidad).
-* **Aviso:** los 3 modelos de contrato/adenda y las listas de requisitos de la entidad no se recibieron; se incluyen modelos BASE y una lista de EJEMPLO que la Unidad Jurídica debe validar o reemplazar (ver manual, caps. 9 y 10).
+* La Unidad Jurídica debe validar los textos de los modelos antes de su uso (ver manual, caps. 9 y 10).
 
 ## Novedades de la versión 1.2
 1. **Módulo de Memorándums** (Designación de Cargo, Aceptación de Renuncia, Agradecimiento de Funciones): redacción desde plantillas basadas en los modelos del municipio, **PDF y Word**, escudo/membrete configurables, recepción y anulación.
@@ -47,7 +50,7 @@ En Windows use el instalador (`desktop/JBPersonal_Setup.exe`, ver el manual). La
 | `db/` | DDL SQL de SQLite y PostgreSQL |
 | `datos_prueba/` | Dataset de 5 servidores (CSV/DAT/XLSX) y script de carga |
 | `docs/` | **`Manual_JB-Personal.docx` / `.pdf`** (manual completo con capturas) · `ARQUITECTURA.md` · `MANUAL_IMPLEMENTACION.md` · `GUIA_PRUEBAS.md` |
-| `descargas/` | **`JB-Personal_v1.3.0.zip`**: instalador, manuales, hash y leeme en un solo comprimido |
+| `descargas/` | **`JB-Personal_v1.3.1.zip`**: instalador, manuales, hash y leeme en un solo comprimido |
 
 ## Instaladores
 ```bash

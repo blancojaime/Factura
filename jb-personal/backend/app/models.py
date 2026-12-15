@@ -482,6 +482,12 @@ class ContratoConfig(Base):
     prefijo_adenda: Mapped[str] = mapped_column(String(20), default="AD")         # CT-EV-021/2026-AD01
     dias_alerta: Mapped[int] = mapped_column(Integer, default=30)
     bloquear_exceso_gestion: Mapped[bool] = mapped_column(Boolean, default=False)  # si True: no emite contratos que pasen del 31/12
+    # datos fijos de la entidad para los modelos de contrato (NIT, representante legal, RPA)
+    entidad_nit: Mapped[str] = mapped_column(String(30), default="", server_default=text("''"))
+    rep_nombre: Mapped[str] = mapped_column(String(150), default="", server_default=text("''"))
+    rep_cargo: Mapped[str] = mapped_column(String(200), default="", server_default=text("''"))
+    rep_facultad: Mapped[str] = mapped_column(Text, default="", server_default=text("''"))      # «en mérito a la Resolución … N° …»
+    rpa_designacion: Mapped[str] = mapped_column(Text, default="", server_default=text("''"))   # RPA designado mediante …
 
 
 class ContratoModelo(Base):

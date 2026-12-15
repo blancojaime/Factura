@@ -78,4 +78,4 @@ init_db()
 print('OK')
 """, datos)
     assert "COLS ['correo', 'domicilio', 'estado_civil', 'nacionalidad', 'profesion', 'telefono']" in salida and "TABLAS True" in salida
-    assert "EMP (1, 'Boliviana')" in salida and "MODELOS 3 REQ True" in salida and salida.strip().endswith("OK")
+    assert "EMP (1, 'Boliviana')" in salida and "MODELOS 6 REQ True" in salida and salida.strip().endswith("OK")

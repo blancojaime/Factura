@@ -30,7 +30,7 @@ def _doc(f, nombre):
 def test_lista_base_sembrada_y_categorias(client):
     rs = _ok(client.get("/api/archivo/requisitos"))
     nombres = {r["nombre"] for r in rs}
-    assert len(rs) >= 15 and any("Cédula" in n for n in nombres) and any("Declaración Jurada de Bienes y Rentas" in n for n in nombres)
+    assert len(rs) >= 15 and any("cédula" in n for n in nombres) and any("Declaración Jurada de Bienes y Rentas" in n for n in nombres)
     claves = {r["clave"] for r in rs if r["clave"]}
     assert {"CONTRATO", "ADENDA", "MEMO_DESIGNACION"} <= claves
     eventual = _emp(client, "5200001")                       # contrato EVENTUAL emitido en test de contratos
@@ -76,7 +76,7 @@ def test_requisitos_crud_y_desactivacion(client):
 def test_carga_de_pdf_e_imagen_y_descarga(client):
     p = _emp(client, "5200001")
     f = _ok(client.get(f"/api/archivo/personal/{p['empleado_id']}"))
-    ced = next(d for d in f["documentos"] if "Cédula" in d["nombre"])
+    ced = next(d for d in f["documentos"] if "cédula" in d["nombre"])
     base = f"/api/archivo/personal/{p['empleado_id']}/docs/{ced['requisito_id']}"
     r = _ok(client.post(base + "/archivo", files={"archivo": ("../../mi cédula?.PDF", PDF)}, data={"folio": "1", "fecha_entrega": "2027-03-01"}))
     assert r["archivo"].endswith(".PDF") and "/" not in r["archivo"] and ".." not in r["archivo"] and len(r["sha256"]) == 64
@@ -254,3 +254,21 @@ def test_licencia_solo_lectura_bloquea_nuevos_endpoints():
         assert requiere_bloqueo("GET", ruta) is True, ruta
     assert requiere_bloqueo("GET", "/api/archivo/personal") is False and requiere_bloqueo("GET", "/api/contratos-doc") is False
     assert requiere_bloqueo("POST", "/api/archivo/personal/3/docs/1/archivo") is True and requiere_bloqueo("POST", "/api/contratos-doc/1/emitir") is True
+
+
+def test_listas_de_la_entidad_por_categoria(client):
+    rs = _ok(client.get("/api/archivo/requisitos"))
+    item = {r["nombre"] for r in rs if r["aplica_item"]}
+    cons = {r["nombre"] for r in rs if r["aplica_consultor"]}
+    assert any(n.startswith("A) Formulario DTH-04") for n in item) and any("SIGEP" in n for n in item) and any("Ciudadanía Digital" in n for n in item)
+    assert any("Solvencia con el Fisco" in n for n in cons) and any("FELCC" in n for n in cons) and any("Aportes al SIP" in n for n in cons)
+    assert not any("DTH-04" in n for n in cons)
+    from app.db import SessionLocal
+    from app.models import DocRequisito
+    from app.services import archivo as A
+    with SessionLocal() as s:
+        s.add(DocRequisito(nombre="Requisito base obsoleto", es_base=True))
+        s.commit()
+        A.sembrar(s)
+        s.commit()
+        assert s.query(DocRequisito).filter_by(nombre="Requisito base obsoleto").count() == 0      # sin registros: se retira

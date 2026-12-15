@@ -34,6 +34,48 @@ BASE_LEGAL = {
     "CONSULTOR_LINEA": "la Constitución Política del Estado, la Ley N° 1178 (SAFCO), el D.S. N° 0181 (Normas Básicas del Sistema de Administración de "
                        "Bienes y Servicios) y demás normativa vigente",
 }
+# Datos del proceso de contratación que el usuario completa por documento (clave = variable en minúscula en `datos`).
+# (etiqueta, ámbito, multilínea, valor por defecto)
+CAMPOS = {
+    "NIT": ("NIT del consultor", "PRINCIPAL", False, ""),
+    "CODIGO_PROCESO": ("Código del proceso (ej. UCEP/MENOR/CIL/018/2025)", "PRINCIPAL", False, ""),
+    "MODALIDAD_CONTRATACION": ("Modalidad de contratación (menor, ANPE…)", "PRINCIPAL", False, "menor"),
+    "CITE_INVITACION": ("Cite de la invitación al proceso", "PRINCIPAL", False, ""),
+    "INFORME_EVALUACION": ("Informe de evaluación (cite)", "PRINCIPAL", False, ""),
+    "FECHA_INFORME_EVALUACION": ("Fecha del informe de evaluación", "PRINCIPAL", False, ""),
+    "CERT_PRESUPUESTARIA": ("Certificación presupuestaria (N° y fecha)", "PRINCIPAL", False, ""),
+    "CERT_POA": ("Certificación POA (N° y fecha)", "PRINCIPAL", False, ""),
+    "AVISO_ADJUDICACION": ("Aviso de adjudicación (N° y fecha)", "PRINCIPAL", False, ""),
+    "REPRESENTANTE_FACULTAD": ("Facultad del representante (resolución que lo faculta)", "AMBOS", True, ""),
+    "DOCUMENTOS_INTEGRANTES": ("Otros documentos integrantes del contrato (uno por línea)", "PRINCIPAL", True,
+                               "Certificado de Antecedentes Penales (REJAP).\nCertificado de No Violencia (CENVI).\nFotocopia de la Cédula de Identidad.\n"
+                               "Fotocopia del Número de Identificación Tributaria (NIT).\nCertificación electrónica del NIT, estado activo y habilitado."),
+    "LUGAR_PRESTACION": ("Lugar de prestación del servicio", "PRINCIPAL", False, ""),
+    "SUPERVISOR": ("Supervisor / inmediato superior", "PRINCIPAL", False, ""),
+    "FUNCIONES": ("Funciones principales", "PRINCIPAL", True, ""),
+    # --- contratos modificatorios (adendas)
+    "INFORME_TECNICO": ("Informe técnico que solicita la modificación (cite)", "ADENDA", False, ""),
+    "FECHA_INFORME_TECNICO": ("Fecha del informe técnico", "ADENDA", False, ""),
+    "UNIDAD_SOLICITANTE": ("Unidad que emite el informe técnico", "ADENDA", False, "Coordinación Técnica"),
+    "EVALUACION_DESEMPENO": ("Evaluación de desempeño (elaborada por …)", "ADENDA", False, ""),
+    "RESPALDO_PRESUPUESTARIO_TIPO": ("Tipo de respaldo presupuestario", "ADENDA", False, "Certificación Presupuestaria"),
+    "RESPALDO_PRESUPUESTARIO": ("Respaldo presupuestario (N°)", "ADENDA", False, ""),
+    "FECHA_RESPALDO_PRESUPUESTARIO": ("Fecha del respaldo presupuestario", "ADENDA", False, ""),
+    "CERT_POA_ADENDA": ("Certificación POA de la modificación (N°)", "ADENDA", False, ""),
+    "FECHA_CERT_POA_ADENDA": ("Fecha de la certificación POA", "ADENDA", False, ""),
+    "INFORME_LEGAL": ("Informe legal (cite)", "ADENDA", False, ""),
+    "FECHA_INFORME_LEGAL": ("Fecha del informe legal", "ADENDA", False, ""),
+}
+MAX_MODIFICACIONES_CIL = 2      # cláusula «Modificaciones al contrato» y Art. 89 del D.S. 0181: hasta 2 modificaciones
+
+
+def dias_comerciales(inicio: date, fin: date) -> int:
+    """Días comerciales (mes de 30 días) entre dos fechas, ambas inclusivas. Sirve para el monto total proporcional."""
+    def u(d):
+        return 30 if d.day == 31 or (d.month == 2 and d.day == calendar.monthrange(d.year, 2)[1]) else d.day
+    return (fin.year - inicio.year) * 360 + (fin.month - inicio.month) * 30 + (u(fin) - u(inicio)) + 1
+
+
 ORDINALES = ["", "primera", "segunda", "tercera", "cuarta", "quinta", "sexta", "séptima", "octava", "novena", "décima"]
 
 
@@ -145,15 +187,25 @@ def get_config(db: Session) -> ContratoConfig:
 
 
 def sembrar(db: Session) -> None:
-    """Configuración y los 3 modelos base (principal + adenda 1 + adenda 2 y siguientes)."""
+    """Configuración y modelos base. Los modelos base se mantienen al día por nombre (versión nueva del texto = se actualiza su archivo);
+    los base de versiones anteriores que ya no existen se desactivan (no se borran: pueden tener documentos emitidos)."""
+    import hashlib
     get_config(db)
-    from .modelos_base import MODELOS_BASE
+    from .modelos_base import MODELOS_BASE, RETIRADOS
     for nombre, tipo, mod, adnro, desc, builder in MODELOS_BASE:
-        if not db.execute(select(ContratoModelo).where(ContratoModelo.nombre == nombre)).scalars().first():
-            data = builder()
-            import hashlib
+        data = builder()
+        sha = hashlib.sha256(data).hexdigest()
+        m = db.execute(select(ContratoModelo).where(ContratoModelo.nombre == nombre)).scalars().first()
+        if not m:
             db.add(ContratoModelo(nombre=nombre, tipo=tipo, modalidad=mod, adenda_nro=adnro, descripcion=desc, archivo=data,
-                                  nombre_archivo=nombre.replace(" ", "_") + ".docx", es_base=True, sha256=hashlib.sha256(data).hexdigest()))
+                                  nombre_archivo=nombre.replace(" ", "_") + ".docx", es_base=True, sha256=sha))
+        elif m.es_base and (m.sha256 != sha or (m.modalidad, m.adenda_nro) != (mod, adnro)):
+            m.archivo, m.sha256, m.descripcion, m.modalidad, m.adenda_nro = data, sha, desc, mod, adnro
+    for nombre in RETIRADOS:
+        m = db.execute(select(ContratoModelo).where(ContratoModelo.nombre == nombre, ContratoModelo.es_base == True)).scalars().first()  # noqa: E712
+        if m and m.activo:
+            m.activo = False
+    db.flush()
 
 
 def elegir_modelo(db: Session, tipo: str, modalidad: str, nro_adenda: int | None, modelo_id: int | None) -> ContratoModelo:
@@ -180,6 +232,10 @@ def elegir_modelo(db: Session, tipo: str, modalidad: str, nro_adenda: int | None
 # ----------------------------------------------------------------------------- datos y validaciones
 def _clean(s) -> str:
     return " ".join(str(s or "").split())
+
+
+def _clean_ml(s) -> str:
+    return "\n".join(l for l in (" ".join(x.split()) for x in str(s or "").splitlines()) if l)
 
 
 def _empleado_nuevo(db: Session, d: dict, usuario: str) -> Empleado:
@@ -225,6 +281,10 @@ def advertencias(db: Session, c: ContratoDoc) -> list[str]:
         prev = max([p.fecha_fin] + [a.fecha_fin for a in _cadena(db, p) if a.id != c.id and (a.nro_adenda or 0) < (c.nro_adenda or 10 ** 6)])
         if c.fecha_inicio != prev + timedelta(days=1):
             out.append(f"La adenda no es consecutiva: el contrato vigente termina el {prev:%d/%m/%Y} y esta adenda inicia el {c.fecha_inicio:%d/%m/%Y}.")
+    if c.tipo == "ADENDA" and c.principal_id:
+        p0 = db.get(ContratoDoc, c.principal_id)
+        if (c.fecha_fin - c.fecha_inicio).days > (p0.fecha_fin - p0.fecha_inicio).days:
+            out.append("El plazo de esta modificación excede el plazo del contrato original (Art. 89 del D.S. 0181: cada modificación no debe exceder el plazo establecido en el contrato).")
     sol = db.execute(select(ContratoDoc).where(ContratoDoc.empleado_id == c.empleado_id, ContratoDoc.tipo == "PRINCIPAL", ContratoDoc.estado == "EMITIDO",
                                                ContratoDoc.id != (c.principal_id or c.id), ContratoDoc.fecha_inicio <= c.fecha_fin,
                                                ContratoDoc.fecha_fin >= c.fecha_inicio)).scalars().unique().all()
@@ -244,6 +304,11 @@ def _normalizar(db: Session, d: dict, usuario: str, c: ContratoDoc | None = None
         principal = db.get(ContratoDoc, pid) if pid else None
         if not principal or principal.tipo != "PRINCIPAL" or principal.estado != "EMITIDO":
             raise ReglaNegocio("La adenda debe referirse a un contrato principal EMITIDO")
+        previas = db.scalar(select(func.count(ContratoDoc.id)).where(ContratoDoc.principal_id == principal.id, ContratoDoc.estado != "ANULADO",
+                                                                      ContratoDoc.id != (c.id if c else 0))) or 0
+        if principal.modalidad == "CONSULTOR_LINEA" and previas >= MAX_MODIFICACIONES_CIL:
+            raise ReglaNegocio(f"Un contrato de consultoría individual de línea solo admite {MAX_MODIFICACIONES_CIL} modificaciones (cláusula «Modificaciones al contrato» "
+                               "y Art. 89 del D.S. 0181). Si una adenda fue emitida por error, anúlela.")
         r["principal_id"] = principal.id
         r["empleado_id"] = principal.empleado_id
         r["modalidad"], r["cargo"], r["unidad"], r["partida"], r["monto"] = principal.modalidad, principal.cargo, principal.unidad, principal.partida, principal.monto
@@ -292,7 +357,10 @@ def _normalizar(db: Session, d: dict, usuario: str, c: ContratoDoc | None = None
     r["fecha_suscripcion"] = date.fromisoformat(str(d["fecha_suscripcion"])) if d.get("fecha_suscripcion") else (c.fecha_suscripcion if c else date.today())
     r["objeto"] = str(d.get("objeto", c.objeto if c else "") or "").strip()
     extra = json.loads(c.datos) if c else {}
-    extra.update({k: _clean(v) for k, v in (d.get("datos") or {}).items() if isinstance(v, (str, int, float))})
+    for k, v in (d.get("datos") or {}).items():
+        K = str(k).upper()
+        if K in CAMPOS and isinstance(v, (str, int, float)):
+            extra[K.lower()] = _clean_ml(v) if CAMPOS[K][2] else _clean(v)
     r["datos"] = json.dumps(extra, ensure_ascii=False)
     nro = None
     if principal is not None:
@@ -441,14 +509,17 @@ def variables(db: Session, c: ContratoDoc) -> dict[str, str]:
     p = db.get(ContratoDoc, c.principal_id) if c.principal_id else c
     codigo = c.codigo or proximo_codigo(db, c)
     cod_principal = p.codigo or (proximo_codigo(db, p) if p.id == c.id else "[COMPLETAR: código del contrato principal]")
-    meses = c.plazo_valor if c.plazo_unidad == "MESES" else None
-    total = (c.monto * c.plazo_valor) if meses else (c.monto / Decimal(30) * c.plazo_valor)
-    total = total.quantize(Decimal("0.01"))
+    total = (c.monto / Decimal(30) * dias_comerciales(c.fecha_inicio, c.fecha_fin)).quantize(Decimal("0.01"))      # mes comercial de 30 días
+    cfg = get_config(db)
+    datos_p = json.loads(p.datos or "{}")
     datos = json.loads(c.datos or "{}")
-    previas = []
+    contexto = {**datos_p, **datos}                                     # los datos de la adenda prevalecen sobre los del principal
+    pri_fin = p.fecha_fin
+    previas, prev_ad = [], []
     if c.tipo == "ADENDA":
         for a in _cadena(db, p):
             if a.id != c.id and (a.nro_adenda or 0) < (c.nro_adenda or 10 ** 6):
+                prev_ad.append(a)
                 previas.append(f"la Adenda N° {a.nro_adenda} ({a.codigo}) con vigencia hasta el {fecha_larga(a.fecha_fin)}")
     nro = c.nro_adenda or ((db.scalar(select(func.max(ContratoDoc.nro_adenda)).where(ContratoDoc.principal_id == p.id, ContratoDoc.estado != "BORRADOR")) or 0) + 1 if c.tipo == "ADENDA" else 0)
     v = {
@@ -469,7 +540,23 @@ def variables(db: Session, c: ContratoDoc) -> dict[str, str]:
         "FECHA_CONTRATO_PRINCIPAL": fecha_larga(p.fecha_suscripcion), "FECHA_INICIO_CONTRATO_PRINCIPAL": fecha_larga(p.fecha_inicio),
         "PLAZO_TOTAL_DIAS": str((c.fecha_fin - p.fecha_inicio).days + 1),
     }
-    res = {k: (val if str(val).strip() else f"[COMPLETAR: {k}]") for k, val in v.items()}
+    rep_nombre = cfg.rep_nombre or ent.mae_nombre
+    v.update({
+        "ENTIDAD_NIT": cfg.entidad_nit, "REPRESENTANTE_NOMBRE": rep_nombre, "REPRESENTANTE_CARGO": cfg.rep_cargo or ent.mae_cargo, "RPA_DESIGNACION": cfg.rpa_designacion,
+        "CARGO_MAYUS": c.cargo.upper(), "NRO_ADENDA_2D": f"{nro:02d}" if nro else "", "FECHA_CONTRATO_PRINCIPAL_CORTA": f"{p.fecha_suscripcion:%d/%m/%Y}",
+        "FECHA_FIN_PRINCIPAL": fecha_larga(pri_fin), "FECHA_FIN_PRINCIPAL_CORTA": f"{pri_fin:%d/%m/%Y}",
+        "FECHA_FIN_ANTERIOR_CORTA": f"{c.fecha_fin_anterior:%d/%m/%Y}" if c.fecha_fin_anterior else "",
+        "PLAZO_AMPLIADO_TEXTO": ", plazo ampliado " + " y ".join(f"por el Contrato modificatorio {a.nro_adenda} hasta el {a.fecha_fin:%d/%m/%Y}" for a in prev_ad) if prev_ad else "",
+        "CODIGO_PROCESO_PRINCIPAL": contexto.get("codigo_proceso", ""),
+    })
+    for k, (_, _, _, dflt) in CAMPOS.items():
+        v[k] = contexto.get(k.lower()) or dflt
+    if not v["LUGAR_PRESTACION"]:
+        v["LUGAR_PRESTACION"] = f"las oficinas de {ent.nombre}, en la ciudad de {ent.ciudad}" if ent.ciudad.strip() else ""
+    if not v["REPRESENTANTE_FACULTAD"]:
+        v["REPRESENTANTE_FACULTAD"] = cfg.rep_facultad
+    opcionales = {"PLAZO_AMPLIADO_TEXTO", "FECHA_FIN_ANTERIOR_CORTA", "NRO_ADENDA_2D"}        # vacío es válido (no llevan [COMPLETAR])
+    res = {k: (val if (str(val).strip() or k in opcionales) else f"[COMPLETAR: {k}]") for k, val in v.items()}
     if c.tipo != "ADENDA":
         res["FECHA_FIN_ANTERIOR"] = ""                  # sin sentido en un contrato principal
     return res

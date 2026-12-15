@@ -17,8 +17,8 @@ from docx.shared import Cm, Pt, RGBColor
 
 AQUI = Path(__file__).resolve().parent
 AZUL = RGBColor(0x8A, 0x3B, 0x12)
-VERSION = "1.3.0"
-NTEST = 183
+VERSION = "1.3.1"
+NTEST = 188
 doc = Document()
 
 # ---------------------------------------------------------------- estilos
@@ -265,7 +265,7 @@ T(["N°", "Cambio", "Dónde se ve"], [
     ["6", "Datos básicos ampliados del servidor (domicilio, profesión, estado civil, teléfono, correo, nacionalidad), integración con la planilla (el contrato emitido crea o amplía el contrato de planilla) y alerta de vencimientos de contratos", "Cap. 9, 10"],
     ["7", "Seguridad de archivos: solo PDF/PNG/JPG (verificado por su contenido real), máximo 10 MB, huella SHA-256, nombres saneados; todo queda en la bitácora", "Cap. 10, 17"],
 ], [0.9, 12.2, 3.4], size=9)
-NOTE("**Importante:** los tres modelos de contrato y adenda de la entidad y las listas de requisitos para ítems y contratos **no llegaron junto con el pedido**. Por eso se incluyen modelos BASE y una lista base de EJEMPLO, claramente marcados («MODELO BASE… debe ser revisado por la Unidad Jurídica»). Para usar los documentos de su entidad: en Word escriba los marcadores {{…}} (capítulo 9.5) y cárguelos en «Modelos»; ajuste la lista de documentos en «Documentos requeridos» (capítulo 10.3).", "Aviso")
+NOTE("**Modelos de la entidad incorporados (v1.3.1):** el sistema incluye ahora los modelos aportados por la entidad: el **Contrato Administrativo de Consultoría Individual de Línea** (24 cláusulas) y los **Contratos Modificatorios N° 1 y N° 2**, y las listas de **requisitos de personal con ítem** y de **documentos de personal a contrato (consultores)**. Para **personal eventual** no se recibió un modelo ni una lista propios: se mantiene un modelo BASE de ejemplo y, por supuesto, se le aplica la lista de ítem (ambos se pueden cambiar). Los textos fueron transcritos de los modelos escaneados: **la Unidad Jurídica debe validarlos antes de su uso**. Para otros modelos, use los marcadores {{…}} (capítulo 9.5).", "Aviso")
 H("Novedades de la versión 1.2", 2)
 T(["N°", "Cambio", "Dónde se ve"], [
     ["1", "**Módulo de Memorándums:** Designación de Cargo, Aceptación de Renuncia y Agradecimiento de Funciones, con redacción desde plantillas basadas en los modelos del municipio, PDF y Word, escudo y membrete configurables, recepción y anulación", "Cap. 8"],
@@ -544,6 +544,12 @@ H("9.4 Vencimientos y reporte resumen para la Unidad Jurídica", 2)
 P("La pestaña **Vencimientos** lista los contratos emitidos con su fecha de fin vigente y el estado: **Vigente**, **Por vencer** (dentro de los días de alerta configurados) o **Vencido**. Desde allí se crea la adenda.")
 IMG("ui_contratos_venc.png", 15.5, "Vencimientos de contratos con la acción «Crear adenda».")
 P("El botón **Reporte resumen PDF (revisión jurídica)** genera un PDF en tamaño oficio horizontal con: totales (contratos, adendas, emitidos, borradores, anulados y suma mensual), el **detalle de todos los contratos y adendas** (código, servidor, modalidad, cargo, partida, monto, inicio, plazo, fin, suscripción, estado y modelo utilizado), los **modelos empleados** con su versión, usos y huella digital, las observaciones para la revisión y los espacios de firma de «Elaborado», «Revisado por la Unidad Jurídica» y «Aprobado». Respeta los filtros elegidos.")
+H("9.4b Modelos de la entidad, datos del proceso y reglas del consultor en línea", 2)
+B(["**Modelos incluidos:** «Contrato de consultoría individual de línea», «Contrato modificatorio N° 1» y «N° 2». El modelo se elige automáticamente por modalidad y número de adenda; se pueden reemplazar en «Modelos».",
+   "**Datos de la entidad** (pestaña **Códigos y alertas**): NIT, representante legal, cargo, facultad (resolución) y designación del RPA; se insertan en todos los contratos.",
+   "**Datos del proceso de contratación** (sección desplegable del formulario): código del proceso, CITE de invitación, informe de evaluación, certificaciones presupuestaria y POA, aviso de adjudicación, documentos integrantes, lugar, y para modificatorios los informes técnico y legal, la evaluación de desempeño y el respaldo presupuestario. Lo no registrado sale como «[COMPLETAR: …]» en el Word.",
+   "**Monto total:** se calcula por **días comerciales** (meses de 30 días): mensual ÷ 30 × días del plazo (ejemplo: Bs 13.077 del 3-abr al 26-jul = 114 días = Bs 49.692,60).",
+   "**Máximo 2 modificaciones** por contrato de consultor en línea (cláusula Décima Quinta, Art. 89 DS 0181): una tercera adenda se rechaza (las anuladas no cuentan) y se advierte si una adenda dura más que el contrato original."])
 H("9.5 Modelos de contrato y adenda en Word", 2)
 IMG("ui_contratos_modelos.png", 15.5, "Pestaña «Modelos (.docx)»: carga, verificación de marcadores, versiones y lista de marcadores disponibles.")
 N(["En Word, abra su modelo y escriba **marcadores** entre llaves dobles donde van los datos, por ejemplo: «Conste por el presente documento… {{NOMBRE_COMPLETO}}, con C.I. {{CI}} {{EXPEDIDO}}… por {{PLAZO_TEXTO}}… desde el {{FECHA_INICIO}} hasta el {{FECHA_FIN}}… Bs {{MONTO_MENSUAL}} ({{MONTO_LITERAL}})». Funciona en párrafos, tablas, encabezados y pies, y conserva el formato.",
@@ -588,7 +594,7 @@ IMG("ui_archivo_requisitos.png", 15.5, "Documentos requeridos por categoría: ob
 B(["**Agregar documento**: nombre, descripción, a qué categorías aplica (ítem, eventual, consultor), si es obligatorio, si tiene vencimiento y el orden.",
    "**Editar / desactivar / eliminar**: un documento sin entregas se elimina; con entregas se **desactiva** (se conserva el historial).",
    "**Restaurar lista base** repone los documentos base que se hayan eliminado.",
-   "La lista base (19 documentos: cédula, hoja de vida, título, certificados, REJAP, declaración jurada de bienes y rentas, solvencia fiscal, no incompatibilidad, fotografía, libreta militar, Gestora, NIT, RC-IVA, certificado médico, cuenta bancaria, memorándum, acta de posesión, contrato y adendas) es un **ejemplo** que debe ajustar a los requisitos de su entidad."])
+   "La lista base reproduce los documentos de la entidad: **personal con ítem** (formularios DTH-04, DTH-07, SAP/IP-01, declaraciones juradas, kardex y los requisitos 1 a 16: cédula, certificados, SIGEP, título, CENVI, REJAP, capacitación, fotografías, ciudadanía digital, CNS, etc.) y **consultores** (aportes SIP y a) REJAP, b) CENVI, c) solvencia con el Fisco, d) CUA/NUA, e) NIT, f) SIGEP, g) ciudadanía digital, h) doble percepción, i) libreta militar, j) FELCC, k) idioma originario). Al actualizar desde la versión 1.3.0 los documentos base anteriores que ya no figuran se retiran (se desactivan si tienen entregas). Al **personal eventual** se le aplica la lista de ítem; ajústela en esta pantalla si su entidad exige otra."])
 H("10.4 Reportes del archivo", 2)
 T(["Reporte", "Formato", "Contenido"], [
     ["Ficha individual", "PDF y Word", "Datos del servidor, resumen, documentos entregados y faltantes con fechas, folios y vencimientos"],
@@ -837,8 +843,8 @@ T(["Tema", "Valor usado", "Origen"], [
     ["Aportes", "Laboral 12,71 %; patronal 17,21 % (informativo)", "Planilla de remuneración adjunta"],
     ["Consultor en línea", "1 día justificado al mes sin descuento, con autorización del fiscal", "Especificación"],
     ["Licencias de luto, matrimonio, cumpleaños, lactancia", "Sin tope (según el RIP)", "No se inventaron plazos"],
-    ["Contratos: modelos y cláusulas", "Modelos BASE de ejemplo (los de la entidad no se recibieron)", "Deben ser sustituidos o aprobados por la Unidad Jurídica"],
-    ["Archivo: lista de documentos", "Lista BASE de 19 documentos (ejemplo)", "Configurable; ajustar a los requisitos de la entidad"],
+    ["Contratos: modelos y cláusulas", "Consultoría individual de línea y contratos modificatorios 1 y 2: transcritos de los modelos de la entidad; eventual: modelo BASE de ejemplo", "Validación por la Unidad Jurídica; el modelo eventual no fue aportado"],
+    ["Archivo: lista de documentos", "Lista de ítem (A–I y 1–16) y de consultor (SIP y a–k) tomadas de los documentos de la entidad; eventual usa la de ítem", "Configurable; el uso de la lista de ítem para eventuales es un supuesto"],
     ["Plazo de contrato en meses", "Del día de inicio al día anterior N meses después (si inicia el 1, al último día del mes N)", "Criterio de cómputo; la Unidad Jurídica puede ajustarlo"],
     ["Feriados 2026–2030", "Calculados automáticamente", "Verificar cada año los decretos (p. ej. Carnaval)"],
 ], [5, 6, 5.5], size=8.5)

@@ -33,6 +33,11 @@ CREATE TABLE contrato_config (
 	prefijo_adenda VARCHAR(20) NOT NULL, 
 	dias_alerta INTEGER NOT NULL, 
 	bloquear_exceso_gestion BOOLEAN NOT NULL, 
+	entidad_nit VARCHAR(30) DEFAULT '' NOT NULL, 
+	rep_nombre VARCHAR(150) DEFAULT '' NOT NULL, 
+	rep_cargo VARCHAR(200) DEFAULT '' NOT NULL, 
+	rep_facultad TEXT DEFAULT '' NOT NULL, 
+	rpa_designacion TEXT DEFAULT '' NOT NULL, 
 	PRIMARY KEY (id)
 );
 

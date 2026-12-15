@@ -194,8 +194,9 @@ def _texto(data: bytes) -> str:
 
 def test_modelos_base_sembrados(client):
     ms = _ok(client.get("/api/contrato-modelos"))
-    assert len(ms) >= 3 and {m["tipo"] for m in ms} == {"PRINCIPAL", "ADENDA"} and all(m["es_base"] for m in ms[:3])
-    assert sorted(m["adenda_nro"] for m in ms if m["tipo"] == "ADENDA")[:2] == [1, 2]
+    assert len(ms) >= 6 and {m["tipo"] for m in ms} == {"PRINCIPAL", "ADENDA"} and all(m["es_base"] for m in ms[:6])
+    assert sorted(m["adenda_nro"] for m in ms if m["tipo"] == "ADENDA")[:4] == [1, 1, 2, 2]
+    assert {m["modalidad"] for m in ms if "de la entidad" in m["nombre"]} == {"CONSULTOR_LINEA"}
     vs = {v["nombre"] for v in _ok(client.get("/api/contratos-doc/variables"))}
     assert {"CODIGO", "NOMBRE_COMPLETO", "FECHA_FIN", "MONTO_LITERAL", "ADENDAS_ANTERIORES"} <= vs
 
@@ -228,7 +229,9 @@ def test_docx_contrato_principal_completo(client):
 def test_docx_consultor_usa_honorario_y_base_legal_propia(client):
     c = [x for x in _ok(client.get("/api/contratos-doc?estado=EMITIDO&tipo=PRINCIPAL&q=5200002"))][0]
     t = _texto(client.get(f"/api/contratos-doc/{c['id']}/docx").content)
-    assert "CONTRATO DE CONSULTORÍA INDIVIDUAL DE LÍNEA" in t and "honorario mensual" in t and "D.S. N° 0181" in t and "SIETE MIL 00/100 BOLIVIANOS" in t
+    assert "CONTRATO ADMINISTRATIVO PARA LA PRESTACIÓN DE SERVICIOS DE CONSULTORÍA INDIVIDUAL DE LÍNEA “TÉCNICO DE PRUEBAS”" in t
+    assert "VIGÉSIMA CUARTA.- (CONSENTIMIENTO)" in t and "Decreto Supremo N° 0181" in t and "honorarios profesionales" in t and "Vo.Bo. ASESORÍA JURÍDICA" in t
+    assert "[COMPLETAR: CODIGO_PROCESO" in t and "{{" not in t        # los datos del proceso no cargados se marcan para completar
 
 
 def test_docx_adenda_cita_contrato_y_adendas_anteriores(client):
@@ -344,3 +347,47 @@ def test_roles_y_trazabilidad(client):
     assert client.post("/api/contrato-modelos", data={"nombre": "Modelo no autorizado", "tipo": "PRINCIPAL"}, files={"archivo": ("a.docx", _docx_con_marcadores_partidos())}, headers=h).status_code == 403
     acciones = {a["accion"] for a in _ok(client.get("/api/auditoria?limite=2000"))}
     assert {"CREAR_CONTRATO_DOC", "EMITIR_CONTRATO_DOC", "ANULAR_CONTRATO_DOC", "SUBIR_MODELO_CONTRATO", "NUEVA_VERSION_MODELO"} <= acciones
+
+
+def test_dias_comerciales_y_monto_total_proporcional():
+    from app.services import contratos as S
+    from datetime import date
+    assert S.dias_comerciales(date(2025, 4, 3), date(2025, 7, 26)) == 114
+    assert round(13077 / 30 * 114, 2) == 49692.60
+    assert S.dias_comerciales(date(2027, 1, 1), date(2027, 1, 31)) == 30
+
+
+def test_campos_del_proceso_endpoint(client):
+    cs = _ok(client.get("/api/contratos-doc/campos"))
+    claves = {c["clave"] for c in cs}
+    assert {"CODIGO_PROCESO", "CITE_INVITACION", "INFORME_LEGAL", "RESPALDO_PRESUPUESTARIO"} <= claves
+    assert {c["ambito"] for c in cs} <= {"PRINCIPAL", "ADENDA", "AMBOS"}
+
+
+def test_config_campos_de_entidad_roundtrip(client):
+    cfg = _ok(client.get("/api/contrato-config"))
+    cfg.update({"entidad_nit": "1000000000", "rep_nombre": "Autoridad de Prueba", "rep_cargo": "Máxima Autoridad Ejecutiva", "rep_facultad": "facultado por Resolución X", "rpa_designacion": "el RPA designado"})
+    _ok(client.put("/api/contrato-config", json=cfg))
+    g = _ok(client.get("/api/contrato-config"))
+    assert g["entidad_nit"] == "1000000000" and g["rep_nombre"] == "Autoridad de Prueba" and g["rpa_designacion"] == "el RPA designado"
+
+
+def test_cil_maximo_dos_modificaciones_y_datos_del_proceso(client):
+    base = {"tipo": "PRINCIPAL", "empleado_nuevo": {"ci": "5200031", "nombres": "Cleo", "apellidos": "Maxima Prueba"}, "modalidad": "CONSULTOR_LINEA", "cargo": "Consultor de pruebas",
+            "monto": 6000, "fecha_inicio": "2028-02-01", "fecha_suscripcion": "2028-02-01", "plazo_valor": 3, "objeto": "Objeto de prueba suficiente.",
+            "datos": {"codigo_proceso": "PROC/MENOR/CIL/001/2028", "cite_invitacion": "CITE-INV-77", "documentos_integrantes": "Uno\nDos"}}
+    c = _ok(client.post("/api/contratos-doc", json=base))
+    _ok(client.post(f"/api/contratos-doc/{c['id']}/emitir"))
+    t = _texto(client.get(f"/api/contratos-doc/{c['id']}/docx").content)
+    assert "PROC/MENOR/CIL/001/2028" in t and "CITE-INV-77" in t and "Uno" in t and "Dos" in t
+    ids = []
+    for i in (1, 2):
+        a = _ok(client.post("/api/contratos-doc", json={"tipo": "ADENDA", "principal_id": c["id"], "plazo_valor": 1, "objeto": "Ampliación de plazo de prueba.", "datos": {"informe_legal": f"IL-{i}"}}))
+        _ok(client.post(f"/api/contratos-doc/{a['id']}/emitir"))
+        ids.append(a["id"])
+    r = client.post("/api/contratos-doc", json={"tipo": "ADENDA", "principal_id": c["id"], "plazo_valor": 1})
+    assert r.status_code == 422 and "2" in r.text
+    t2 = _texto(client.get(f"/api/contratos-doc/{ids[1]}/docx").content)
+    assert "CONTRATO MODIFICATORIO N°02" in t2 and "IL-2" in t2 and "plazo ampliado" in t2
+    _ok(client.post(f"/api/contratos-doc/{ids[1]}/anular", json={"motivo": "prueba de anulación"}))
+    _ok(client.post("/api/contratos-doc", json={"tipo": "ADENDA", "principal_id": c["id"], "plazo_valor": 1}))     # la anulada no cuenta

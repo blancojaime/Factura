@@ -22,35 +22,78 @@ CATEGORIAS = {"ITEM": "Personal permanente / con ítem", "EVENTUAL": "Personal e
 POR_VENCER_DIAS = 30
 
 # nombre, descripción, ítem, eventual, consultor, obligatorio, vence, clave
+# Listas basadas en los documentos de la entidad: «Requisitos para contratación de personal – ítem» y «Documentos personal a contrato».
+# No se recibió una lista para personal eventual: se le aplica la de ítem (se puede cambiar en «Configurar documentos»).
+_I = (1, 1, 0)   # ítem + eventual
+_C = (0, 0, 1)   # consultor
 BASE = [
-    ("Cédula de identidad (fotocopia vigente)", "Anverso y reverso", 1, 1, 1, 1, 1, ""),
-    ("Hoja de vida (currículum vitae) documentada", "Con respaldos de formación y experiencia", 1, 1, 1, 1, 0, ""),
-    ("Título académico, diploma o título en provisión nacional", "Según el nivel que exija el cargo", 1, 1, 1, 1, 0, ""),
-    ("Certificados de trabajo y de capacitación", "Respaldo de la experiencia declarada", 1, 1, 1, 1, 0, ""),
-    ("Certificado de antecedentes penales (REJAP)", "Vigente a la fecha de ingreso", 1, 1, 1, 1, 1, ""),
-    ("Declaración Jurada de Bienes y Rentas", "Presentada a la Contraloría y copia al archivo", 1, 1, 1, 1, 0, ""),
-    ("Certificado de solvencia fiscal (sin pliego de cargo)", "Emitido por la Contraloría General del Estado", 1, 1, 1, 1, 1, ""),
-    ("Declaración jurada de no incompatibilidad", "No percibir otra remuneración incompatible del Estado", 1, 1, 1, 1, 0, ""),
-    ("Fotografía 4x4", "Fondo claro", 1, 1, 1, 0, 0, ""),
-    ("Libreta de servicio militar (varones)", "Cuando corresponda", 1, 1, 0, 0, 0, ""),
-    ("Certificado de afiliación a la Gestora (NUA/CUA)", "Seguro de largo plazo", 1, 1, 1, 0, 0, ""),
-    ("NIT activo / certificado de inscripción", "Impuestos Nacionales", 0, 0, 1, 1, 0, ""),
-    ("Formulario RC-IVA (Form. 110)", "Dependiente: retención de RC-IVA", 1, 1, 0, 0, 0, ""),
-    ("Certificado médico de aptitud", "Opcional según reglamento", 1, 1, 0, 0, 1, ""),
-    ("Datos de cuenta bancaria para el pago", "Fotocopia de la cuenta o certificado", 1, 1, 1, 0, 0, ""),
-    ("Memorándum de designación", "Documento que designa al cargo (permanentes)", 1, 0, 0, 1, 0, "MEMO_DESIGNACION"),
-    ("Acta de posesión / toma de posesión del cargo", "Permanentes y designados", 1, 0, 0, 0, 0, ""),
+    # --- Personal con ítem (y eventual) ---
+    ("A) Formulario DTH-04 Revisión de documentación", "Formulario de revisión de documentación del personal", *_I, 1, 0, ""),
+    ("B) Declaración Jurada de Bienes y Rentas (CGE)", "Tres copias", *_I, 1, 0, ""),
+    ("C) Formulario DTH-07 DJ de parentesco y doble percepción", "Declaración jurada de parentesco y doble percepción", *_I, 1, 0, ""),
+    ("D) Declaración Jurada de domicilio", "", *_I, 1, 0, ""),
+    ("E) Declaración Jurada de veracidad de información", "", *_I, 1, 0, ""),
+    ("F) Declaración Jurada de incompatibilidad por doble percepción", "", *_I, 1, 0, ""),
+    ("G) Compromiso de confidencialidad y seguridad de la información", "", *_I, 1, 0, ""),
+    ("H) Formulario SAP/IP-01 Acta de entrega de información institucional", "", *_I, 1, 0, ""),
+    ("I) Ficha personal (Kardex)", "", *_I, 1, 0, ""),
+    ("1) Fotocopias de cédula de identidad (4)", "Cuatro fotocopias vigentes", *_I, 1, 1, ""),
+    ("2) Certificado de no aportes / extracto de ahorro previsional (Gestora)", "Dos copias", *_I, 1, 0, ""),
+    ("3) Registro de Beneficiario SIGEP con cuenta Banco Unión", "", *_I, 1, 0, ""),
+    ("4) Hoja de vida documentada", "", *_I, 1, 0, ""),
+    ("5) Título profesional, técnico o certificado de competencias", "Legalizado o con prórroga", *_I, 1, 0, ""),
+    ("6) Matrícula profesional", "Cuando corresponda", *_I, 0, 1, ""),
+    ("7) Libreta de servicio militar (varones)", "", *_I, 0, 0, ""),
+    ("8) Certificado de nacimiento (2 copias)", "", *_I, 1, 0, ""),
+    ("9) Certificado de matrimonio y de nacimiento de dependientes", "Si corresponde", *_I, 0, 0, ""),
+    ("10) CENVI (Certificado de Información de Vínculo Contractual)", "SIPASSE", *_I, 1, 1, ""),
+    ("11) REJAP (antecedentes penales)", "Vigente", *_I, 1, 1, ""),
+    ("12) Formulario 01 con visto bueno de Capacitación y certificados de cursos",
+     "Ley 1178, responsabilidad por la función pública, idioma originario, políticas públicas, prevención de violencia", *_I, 1, 0, ""),
+    ("13) Fotografías 4x4 fondo rojo (2)", "", *_I, 1, 0, ""),
+    ("14) Constancia de Ciudadanía Digital", "", *_I, 1, 0, ""),
+    ("15) Certificado de no registro de Renta Dignidad / bloqueo Gestora", "Personas mayores de 60 años", *_I, 0, 1, ""),
+    ("16) Baja de última afiliación o certificado de no afiliación a la CNS",
+     "Incluye formularios 04, 07 y examen preocupacional", *_I, 1, 0, ""),
+    ("Memorándum de designación", "Documento que designa al cargo (personal con ítem)", 1, 0, 0, 1, 0, "MEMO_DESIGNACION"),
+    ("Acta de posesión / toma de posesión del cargo", "Personal con ítem y designados", 1, 0, 0, 0, 0, ""),
+    # --- Consultores individuales de línea ---
+    ("Aportes al SIP: formulario y comprobante de pago de contribuciones", "Art. 101 Ley 065; se presenta con el cobro mensual", *_C, 1, 0, ""),
+    ("a) REJAP – Registro Judicial de Antecedentes Penales", "Vigente", *_C, 1, 1, ""),
+    ("b) CENVI – Certificado de Información de Vínculo Contractual", "SIPASSE", *_C, 1, 1, ""),
+    ("c) Certificado de Solvencia con el Fisco", "Contraloría General del Estado", *_C, 1, 1, ""),
+    ("d) CUA / NUA (fotocopia)", "Gestora Pública de la Seguridad Social", *_C, 1, 0, ""),
+    ("e) NIT válido y activo (certificación electrónica)", "Servicio de Impuestos Nacionales", *_C, 1, 1, ""),
+    ("f) Registro de Beneficiario SIGEP", "", *_C, 1, 0, ""),
+    ("g) Ciudadanía Digital (respaldo)", "", *_C, 1, 0, ""),
+    ("h) Declaración Jurada de Doble Percepción", "Formulario de la entidad", *_C, 1, 0, ""),
+    ("i) Libreta de servicio militar (varones)", "", *_C, 0, 0, ""),
+    ("j) Certificado de antecedentes FELCC (sin antecedentes)", "", *_C, 1, 1, ""),
+    ("k) Curso de idioma originario (EGPP / ILCNA / IPEC)", "", *_C, 0, 0, ""),
+    # --- Vinculados con documentos del sistema ---
     ("Contrato suscrito", "Contrato principal firmado por ambas partes", 0, 1, 1, 1, 0, "CONTRATO"),
     ("Adendas suscritas", "Solo si el contrato fue ampliado", 0, 1, 1, 0, 0, "ADENDA"),
 ]
 
 
 def sembrar(db: Session) -> None:
-    existentes = {r.nombre for r in db.execute(select(DocRequisito)).scalars()}
+    """Crea los requisitos base que falten y retira los base de versiones anteriores que ya no están en la lista
+    (se borran si nadie tiene documentos registrados con ellos; si no, se desactivan para conservar el historial)."""
+    filas = list(db.execute(select(DocRequisito)).scalars().unique())
+    existentes = {r.nombre for r in filas}
+    nombres = {b[0] for b in BASE}
     for i, (n, d, it, ev, co, ob, ve, cl) in enumerate(BASE, 1):
         if n not in existentes:
             db.add(DocRequisito(nombre=n, descripcion=d, aplica_item=bool(it), aplica_eventual=bool(ev), aplica_consultor=bool(co), obligatorio=bool(ob),
                                 requiere_vencimiento=bool(ve), orden=i * 10, es_base=True, clave=cl))
+    for r in filas:
+        if r.es_base and r.nombre not in nombres:
+            usado = db.execute(select(DocPersonal.id).where(DocPersonal.requisito_id == r.id).limit(1)).first()
+            if usado:
+                r.activo = False
+            else:
+                db.delete(r)
+    db.flush()
 
 
 def categoria(emp: Empleado) -> tuple[str, bool]:

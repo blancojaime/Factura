@@ -805,6 +805,13 @@ async function formContrato(id, o = {}) {
         r.excede_gestion ? h("div", { class: "banner" }, "El plazo termina en otra gestión fiscal: verifique la disponibilidad presupuestaria (la configuración puede bloquear la emisión).") : null);
     } catch (e) { if (my === tk) prev.replaceChildren(h("span", { class: "tag mal" }, e.message)); }
   };
+  const campos = (await api("/api/contratos-doc/campos")).filter((x) => x.ambito === "AMBOS" || x.ambito === (esAd ? "ADENDA" : "PRINCIPAL"));
+  const dv = c?.datos || {};
+  const procBox = h("details", { class: "card", open: !!Object.values(dv).some((x) => x) },
+    h("summary", {}, h("b", {}, "Datos del proceso de contratación"), " (opcional; completan el modelo del contrato — lo que quede vacío se marca «[COMPLETAR]» en el Word)"),
+    h("div", { class: "row" }, campos.map((x) => h("label", { style: "min-width:" + (x.multilinea ? "100%" : "260px") }, x.etiqueta,
+      x.multilinea ? h("textarea", { name: "dp_" + x.clave.toLowerCase(), style: "min-height:70px", placeholder: x.defecto || "", ...dis }, dv[x.clave.toLowerCase()] || "")
+        : h("input", { name: "dp_" + x.clave.toLowerCase(), value: dv[x.clave.toLowerCase()] || "", placeholder: x.defecto || "", ...dis })))));
   const modeloSel = h("select", { name: "modelo_id", ...dis }, h("option", { value: "" }, "(Automático según modalidad y tipo)"),
     modelos.filter((m) => m.activo && m.tipo === (esAd ? "ADENDA" : "PRINCIPAL")).map((m) => h("option", { value: m.id, selected: v.modelo_id === m.id }, m.nombre + " · v" + m.version)));
   const nn = (...xs) => xs.filter((x) => x != null && x !== false);
@@ -820,6 +827,7 @@ async function formContrato(id, o = {}) {
       h("label", {}, "Fecha de fin (calculada; puede editarla)", fin), campo("Fecha de suscripción", "fecha_suscripcion", { type: "date", value: v.fecha_suscripcion })),
     prev,
     h("label", {}, "Objeto del " + (esAd ? "de la adenda" : "contrato"), h("textarea", { name: "objeto", style: "min-height:90px", ...dis }, v.objeto || "")),
+    procBox,
     h("label", {}, "Modelo de documento", modeloSel),
     avisos,
     c && !esAd && c.adendas?.length ? h("div", {}, h("h3", {}, "Adendas"), tabla([{ t: "Código", f: (a) => a.codigo || "(borrador)" }, { t: "Inicio", f: (a) => fdate(a.fecha_inicio) }, { t: "Plazo", f: (a) => a.plazo_texto },
@@ -836,7 +844,7 @@ async function formContrato(id, o = {}) {
   const guardar = async (emitir) => {
     const d = leer(f);
     const body = { tipo: esAd ? "ADENDA" : "PRINCIPAL", objeto: d.objeto, fecha_suscripcion: d.fecha_suscripcion || null, modelo_id: d.modelo_id ? +d.modelo_id : null, plazo_valor: +d.plazo_valor || null, plazo_unidad: d.plazo_unidad,
-      fecha_inicio: d.fecha_inicio || null };
+      fecha_inicio: d.fecha_inicio || null, datos: Object.fromEntries(campos.map((x) => [x.clave.toLowerCase(), d["dp_" + x.clave.toLowerCase()] || ""])) };
     if (esAd) { if (!c) body.principal_id = principal.id; }
     else {
       Object.assign(body, { modalidad: d.modalidad, cargo: d.cargo, unidad: d.unidad, partida: d.partida || null, monto: d.monto });
@@ -899,11 +907,18 @@ async function ctModelos() {
 async function ctConfig() {
   const c = await api("/api/contrato-config");
   const f = h("form", { class: "card", onsubmit: async (e) => { e.preventDefault(); const d = leer(f);
-    if (await accion(() => api("/api/contrato-config", { method: "PUT", json: { prefijo_principal: d.prefijo_principal, prefijo_adenda: d.prefijo_adenda, dias_alerta: d.dias_alerta, bloquear_exceso_gestion: d.bloquear_exceso_gestion } }), "Guardado")) refrescar(); } },
+    if (await accion(() => api("/api/contrato-config", { method: "PUT", json: { prefijo_principal: d.prefijo_principal, prefijo_adenda: d.prefijo_adenda, dias_alerta: d.dias_alerta, bloquear_exceso_gestion: d.bloquear_exceso_gestion,
+      entidad_nit: d.entidad_nit || "", rep_nombre: d.rep_nombre || "", rep_cargo: d.rep_cargo || "", rep_facultad: d.rep_facultad || "", rpa_designacion: d.rpa_designacion || "" } }), "Guardado")) refrescar(); } },
     h("p", { class: "muted" }, "Los códigos se asignan al emitir: CT-EV-001/2026 (eventuales), CT-CIL-001/2026 (consultores en línea) y CT-EV-001/2026-AD01 (adendas). La numeración es por gestión y no se reutiliza."),
     h("div", { class: "row" }, campo("Prefijo de contratos", "prefijo_principal", { value: c.prefijo_principal, maxlength: 10 }), campo("Prefijo de adendas", "prefijo_adenda", { value: c.prefijo_adenda, maxlength: 10 }),
       campo("Alertar vencimientos (días antes)", "dias_alerta", { type: "number", min: 1, max: 365, value: c.dias_alerta }),
       campo("Bloquear emisión si el plazo excede la gestión fiscal", "bloquear_exceso_gestion", { type: "checkbox", value: c.bloquear_exceso_gestion })),
+    h("h3", {}, "Datos de la entidad para los contratos"),
+    h("p", { class: "muted" }, "Se insertan en los modelos de contrato y contrato modificatorio (NIT, representante legal y su facultad, designación del RPA)."),
+    h("div", { class: "row" }, campo("NIT de la entidad", "entidad_nit", { value: c.entidad_nit || "" }), campo("Representante legal (nombre)", "rep_nombre", { value: c.rep_nombre || "", style: "min-width:260px" }),
+      campo("Cargo del representante", "rep_cargo", { value: c.rep_cargo || "", style: "min-width:260px" })),
+    h("label", {}, "Facultad del representante (Resolución, Ley o Decreto que lo faculta a suscribir)", h("textarea", { name: "rep_facultad", style: "min-height:60px" }, c.rep_facultad || "")),
+    h("label", {}, "Designación del Responsable del Proceso de Contratación (RPA)", h("textarea", { name: "rpa_designacion", style: "min-height:60px" }, c.rpa_designacion || "")),
     puede() ? h("button", { type: "submit", style: "margin-top:10px" }, "Guardar") : null);
   return f;
 }

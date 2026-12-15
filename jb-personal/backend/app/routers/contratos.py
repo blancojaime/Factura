@@ -37,6 +37,16 @@ VARIABLES = {
 }
 
 
+VARIABLES.update({
+    "ENTIDAD_NIT": "NIT de la entidad (Códigos y alertas)", "REPRESENTANTE_NOMBRE": "Representante legal que suscribe", "REPRESENTANTE_CARGO": "Cargo del representante legal",
+    "RPA_DESIGNACION": "Designación del Responsable del Proceso de Contratación (RPA)", "CARGO_MAYUS": "Cargo en mayúsculas", "NRO_ADENDA_2D": "N° de la modificación con 2 dígitos (01)",
+    "FECHA_CONTRATO_PRINCIPAL_CORTA": "Suscripción del contrato principal dd/mm/aaaa", "FECHA_FIN_PRINCIPAL": "Fin del plazo original del contrato principal",
+    "FECHA_FIN_PRINCIPAL_CORTA": "Fin del plazo original dd/mm/aaaa", "FECHA_FIN_ANTERIOR_CORTA": "(adenda) fin vigente que se amplía, dd/mm/aaaa",
+    "PLAZO_AMPLIADO_TEXTO": "(adenda N°2+) «, plazo ampliado por el Contrato modificatorio 1 hasta el …»", "CODIGO_PROCESO_PRINCIPAL": "Código del proceso del contrato principal",
+    **{k: v[0] for k, v in svc.CAMPOS.items()},
+})
+
+
 class Nuevo(BaseModel):
     ci: str = Field(min_length=3, max_length=20)
     complemento: str = ""
@@ -119,6 +129,12 @@ def calcular(d: Calc, u: Usuario = Depends(LEE)):
     fin = svc.calcular_fin(d.fecha_inicio, v, un)
     return {"fecha_fin": fin.isoformat(), "plazo_valor": v, "plazo_unidad": un, "plazo_texto": svc.plazo_texto(v, un), "excede_gestion": fin.year != d.fecha_inicio.year,
             "dias": (fin - d.fecha_inicio).days + 1}
+
+
+@router.get("/contratos-doc/campos")
+def campos(u: Usuario = Depends(LEE)):
+    """Datos del proceso de contratación que se piden por documento (los usan los modelos de la entidad)."""
+    return [{"clave": k, "etiqueta": v[0], "ambito": v[1], "multilinea": v[2], "defecto": v[3]} for k, v in svc.CAMPOS.items()]
 
 
 @router.get("/contratos-doc/vencimientos")
@@ -354,12 +370,18 @@ class CfgIn(BaseModel):
     prefijo_adenda: str = Field(min_length=1, max_length=20, pattern=r"^[A-Za-z0-9-]+$")
     dias_alerta: int = Field(ge=1, le=365)
     bloquear_exceso_gestion: bool = False
+    entidad_nit: str = Field(default="", max_length=30)
+    rep_nombre: str = Field(default="", max_length=150)
+    rep_cargo: str = Field(default="", max_length=200)
+    rep_facultad: str = Field(default="", max_length=1500)
+    rpa_designacion: str = Field(default="", max_length=1500)
 
 
 @router.get("/contrato-config")
 def get_cfg(u: Usuario = Depends(LEE), db: Session = Depends(get_db)):
     c = svc.get_config(db)
-    return {"prefijo_principal": c.prefijo_principal, "prefijo_adenda": c.prefijo_adenda, "dias_alerta": c.dias_alerta, "bloquear_exceso_gestion": c.bloquear_exceso_gestion}
+    return {"prefijo_principal": c.prefijo_principal, "prefijo_adenda": c.prefijo_adenda, "dias_alerta": c.dias_alerta, "bloquear_exceso_gestion": c.bloquear_exceso_gestion,
+            "entidad_nit": c.entidad_nit, "rep_nombre": c.rep_nombre, "rep_cargo": c.rep_cargo, "rep_facultad": c.rep_facultad, "rpa_designacion": c.rpa_designacion}
 
 
 @router.put("/contrato-config")
