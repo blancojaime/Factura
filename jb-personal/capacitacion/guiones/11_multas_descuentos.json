@@ -1,0 +1,151 @@
+{
+ "id": 11,
+ "slug": "multas_descuentos",
+ "modulo": "C",
+ "titulo": "Multas y descuentos adicionales",
+ "siguiente": "Procesar y cerrar el periodo",
+ "pasos": [
+  {
+   "texto": "Además de los descuentos por faltas y retrasos, que el sistema calcula solo, a veces hay que aplicar una multa o un descuento adicional por una resolución o un memorándum. En este video aprenderá a registrarlos.",
+   "acciones": [
+    {
+     "ir": "Multas y descuentos"
+    }
+   ]
+  },
+  {
+   "texto": "Entre a Multas y descuentos. Arriba se elige el periodo. El formulario registra la multa o descuento en el mes elegido, y abajo la tabla lista lo ya registrado, con el monto y el estado.",
+   "acciones": [
+    {
+     "resaltar": "form.card"
+    },
+    {
+     "esperar": 2000
+    },
+    {
+     "quitar": 0
+    },
+    {
+     "resaltar": "table"
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  },
+  {
+   "texto": "Para registrar una nueva, elija al servidor y el tipo: Multa, o Descuento adicional. Escriba el monto en bolivianos y el concepto, de forma clara, por ejemplo, el motivo de la sanción.",
+   "acciones": [
+    {
+     "quitar": 0
+    },
+    {
+     "elegir": [
+      "form.card select[name=empleado_id]",
+      "4"
+     ]
+    },
+    {
+     "elegir": [
+      "form.card select[name=tipo]",
+      "MULTA"
+     ]
+    },
+    {
+     "llenar": [
+      "form.card input[name=monto]",
+      "100"
+     ]
+    },
+    {
+     "llenar": [
+      "form.card input[name=concepto]",
+      "Incumplimiento de horario según resolución"
+     ]
+    }
+   ]
+  },
+  {
+   "texto": "En el campo de referencia anote el memorándum o la resolución que respalda la multa. Es importante para la auditoría: toda multa debe tener un documento de respaldo.",
+   "acciones": [
+    {
+     "llenar": [
+      "form.card input[name=referencia]",
+      "RA-045/2026"
+     ]
+    }
+   ]
+  },
+  {
+   "texto": "Pulse Registrar. El sistema aplica el monto a la planilla del mes y recalcula todo automáticamente. Ya no hace falta volver a procesar el periodo.",
+   "acciones": [
+    {
+     "click": "form.card button:text-is(\"Registrar\")"
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "La multa aparece en la tabla. Si se registró por error, use el botón Anular: la planilla se recalcula sin esa multa, y el registro anulado queda como evidencia en la auditoría.",
+   "acciones": [
+    {
+     "resaltar": "table"
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Observe el efecto en la pantalla de Inicio: la columna Multas muestra el nuevo monto, y el líquido pagable se reduce. El sistema no permite que un descuento deje el líquido en negativo.",
+   "acciones": [
+    {
+     "quitar": 0
+    },
+    {
+     "ir": "Inicio / Planilla"
+    },
+    {
+     "resaltar": "table"
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Las multas y los descuentos requieren siempre un respaldo documental: un memorándum, una resolución o un informe. Por eso el sistema pide una referencia, por ejemplo el cite del memorándum que sustenta la sanción.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Una vez registrada, la multa se descuenta en todas las planillas e informes que correspondan, sin que usted tenga que repetirla. Si se registró por error, se anula con un motivo, y el descuento desaparece al volver a procesar el periodo.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Verifique siempre el monto en la liquidación individual, en la columna Multas, antes de cerrar el periodo. Una vez cerrado, ya no se puede modificar sin la autorización del Administrador.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Las multas y descuentos aparecen también en las planillas, en el informe y en el consolidado de auditoría. Gracias por su atención, y nos vemos en el siguiente video.",
+   "acciones": [
+    {
+     "quitar": 0
+    }
+   ]
+  }
+ ]
+}

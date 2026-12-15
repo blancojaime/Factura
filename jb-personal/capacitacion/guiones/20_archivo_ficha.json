@@ -1,0 +1,130 @@
+{
+ "id": 20,
+ "slug": "archivo_ficha",
+ "modulo": "E",
+ "titulo": "Archivo del personal: ficha, carga de documentos, faltantes y vencidos",
+ "siguiente": "Reportes del archivo y documentos requeridos",
+ "pasos": [
+  {
+   "texto": "El archivo del personal es el módulo que organiza los documentos de cada funcionario: el carnet, el título, los certificados y los demás requisitos. En este video veremos cómo usar la ficha de cada persona.",
+   "acciones": [
+    {
+     "ir": "Archivo de personal"
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  },
+  {
+   "texto": "En la pestaña Personal y documentos aparece cada persona con el avance de su archivo: cuántos documentos entregó, cuántos faltan y cuántos están vencidos. Los filtros permiten ver, por ejemplo, solo a quienes tienen faltantes.",
+   "acciones": [
+    {
+     "resaltar": "table"
+    },
+    {
+     "esperar": 3000
+    }
+   ]
+  },
+  {
+   "texto": "Pulse Abrir archivo en la fila de una persona. Se abre su ficha, con la lista de los documentos requeridos para su modalidad: ítem, eventual o consultor.",
+   "acciones": [
+    {
+     "quitar": 0
+    },
+    {
+     "click": "button:has-text(\"Abrir archivo\") >> nth=0"
+    },
+    {
+     "esperar": 2000
+    }
+   ]
+  },
+  {
+   "texto": "Cada fila indica el documento, su estado, y la fecha de vencimiento si corresponde. Los estados son: pendiente, entregado, entregado físicamente, no aplica y vencido.",
+   "acciones": [
+    {
+     "resaltar": "dialog table"
+    },
+    {
+     "esperar": 3000
+    }
+   ]
+  },
+  {
+   "texto": "Para cargar un documento digital, pulse Cargar PDF o foto, y elija el archivo. Puede ser un PDF o una imagen del escaneo. El sistema lo guarda y marca el documento como entregado.",
+   "acciones": [
+    {
+     "quitar": 0
+    },
+    {
+     "archivo": [
+      "dialog input[type=file] >> nth=0",
+      "/home/user/Factura/jb-personal/capacitacion/datos/documento_demo.pdf"
+     ]
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Si la persona entregó el documento en papel, use Entregó físico. Y si un requisito no le corresponde, por ejemplo la libreta militar de una mujer, use No aplica. Así el avance del archivo es siempre real.",
+   "acciones": [
+    {
+     "resaltar": "dialog button:has-text(\"No aplica\") >> nth=0"
+    },
+    {
+     "esperar": 3000
+    }
+   ]
+  },
+  {
+   "texto": "Si un documento tiene fecha de vencimiento, como un certificado, el sistema lo marca como vencido cuando pasa la fecha, para que solicite la actualización.",
+   "acciones": [
+    {
+     "quitar": 0
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "El archivo del personal es la base para responder a cualquier requerimiento de auditoría, porque demuestra que cada persona cumple con todos los requisitos de su modalidad. Manténgalo al día desde el primer día de trabajo.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Se recomienda escanear los documentos en buena calidad, con un tamaño razonable. El sistema acepta archivos PDF e imágenes, y conserva los originales sin modificarlos.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Cada vez que se carga, se marca o se cambia un documento, queda registrado en la auditoría, con el usuario y la fecha. Esto da confianza sobre la integridad del archivo.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Los botones Reporte PDF y Reporte Word, en la parte superior de la ficha, generan el estado del archivo de esa persona. Los veremos con detalle en el siguiente video. Gracias por su atención.",
+   "acciones": [
+    {
+     "resaltar": "dialog button:has-text(\"Reporte PDF\")"
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  }
+ ]
+}

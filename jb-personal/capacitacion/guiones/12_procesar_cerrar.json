@@ -1,0 +1,136 @@
+{
+ "id": 12,
+ "slug": "procesar_cerrar",
+ "modulo": "D",
+ "demo_minimo": false,
+ "titulo": "Procesar y cerrar el periodo",
+ "siguiente": "Reportes de planillas y consolidado para auditoría",
+ "pasos": [
+  {
+   "texto": "Ya tenemos el personal, las marcaciones, los permisos y las multas. En este video aprenderá a procesar el periodo, para calcular la planilla, y a cerrarlo cuando todo está correcto.",
+   "acciones": [
+    {
+     "ir": "Inicio / Planilla"
+    }
+   ]
+  },
+  {
+   "texto": "La pantalla de Inicio trabaja con un mes y un año. Elija el periodo con los selectores de arriba. Al lado aparece su estado: sin procesar, procesado o cerrado.",
+   "acciones": [
+    {
+     "resaltar": ".card.row"
+    },
+    {
+     "esperar": 2000
+    }
+   ]
+  },
+  {
+   "texto": "Pulse Procesar periodo. El sistema cruza las marcaciones con el horario, los permisos aprobados, los feriados y las fechas de ingreso y baja de cada servidor, y calcula faltas, retrasos, descuentos, aportes y el líquido pagable.",
+   "acciones": [
+    {
+     "quitar": 0
+    },
+    {
+     "click": "button:text-is(\"Procesar periodo\")"
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Los indicadores de arriba resumen el mes: cantidad de personal, días de falta, minutos de retraso, total ganado, descuentos por asistencia, multas y líquido pagable total.",
+   "acciones": [
+    {
+     "resaltar": ".kpis"
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Y la liquidación individual detalla a cada servidor. Revise especialmente las columnas de faltas, minutos de retraso y descuentos. Si algo no coincide con lo esperado, corrija el origen: un permiso faltante, una multa mal registrada, o una marcación sin importar, y vuelva a procesar. Se puede reprocesar cuantas veces sea necesario mientras el periodo esté abierto.",
+   "acciones": [
+    {
+     "quitar": 0
+    },
+    {
+     "resaltar": "table"
+    },
+    {
+     "esperar": 3500
+    }
+   ]
+  },
+  {
+   "texto": "Observe la columna Sanción u observaciones. Allí el sistema explica el cálculo: por ejemplo, cuando el descuento por asistencia fue limitado al total ganado, o cuando se aplicó una escala por minutos de retraso.",
+   "acciones": [
+    {
+     "bajar": 300
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Cuando la planilla esté revisada y aprobada, pulse Cerrar periodo. El sistema le pide confirmación porque el cierre congela los resultados: se bloquean las importaciones, los permisos, las multas y el reproceso de ese mes.",
+   "acciones": [
+    {
+     "bajar": -600
+    },
+    {
+     "click": "button:text-is(\"Cerrar periodo\")"
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Con el periodo cerrado, los reportes ya no se recalculan: usan los valores congelados. Si después de cerrar se descubre un error, solo el Administrador puede reabrir el periodo, indicando un motivo, que queda registrado en la auditoría.",
+   "acciones": [
+    {
+     "resaltar": ".card.row"
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Antes de cerrar, haga una lista de verificación: que estén importadas todas las marcaciones, que todos los permisos estén registrados, que las multas estén cargadas y que no queden faltas sin explicar. Si todo está correcto, cierre el periodo.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Cerrar el periodo protege los datos: nadie puede cambiar asistencia, permisos ni multas de ese mes sin que el Administrador lo reabra, dejando constancia del motivo. Esto garantiza que las planillas ya presentadas no cambien.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Si necesita corregir algo después de cerrado, pida la reapertura al Administrador, haga el cambio, vuelva a procesar y cierre otra vez. Todo el proceso queda registrado en la auditoría.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Recuerde el orden: importar marcaciones, registrar permisos y multas, procesar, revisar, y recién cerrar. Gracias por su atención, y nos vemos en el siguiente video.",
+   "acciones": [
+    {
+     "quitar": 0
+    }
+   ]
+  }
+ ]
+}

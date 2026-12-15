@@ -1,0 +1,137 @@
+{
+ "id": 3,
+ "slug": "configuracion",
+ "modulo": "A",
+ "titulo": "Configuración de la entidad: datos, horarios y turnos",
+ "siguiente": "Unidades, feriados y calendario",
+ "pasos": [
+  {
+   "texto": "En este video configuraremos los datos de la entidad, los horarios y los turnos de trabajo. Esta configuración se hace una sola vez, al comenzar, y la realiza el Administrador.",
+   "acciones": [
+    {
+     "ir": "Configuración"
+    }
+   ]
+  },
+  {
+   "texto": "Entre a Configuración. En la primera tarjeta están los datos institucionales: el nombre de la entidad, su sigla, el código del SIGEP, la dirección y el prefijo que usarán los números de cite.",
+   "acciones": [
+    {
+     "resaltar": "form.card >> nth=0"
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  },
+  {
+   "texto": "Más abajo registre a la Máxima Autoridad Ejecutiva y a la persona responsable de Recursos Humanos, con sus cargos. Estos nombres salen automáticamente en memorándums, contratos e informes.",
+   "acciones": [
+    {
+     "bajar": 300
+    },
+    {
+     "esperar": 1200
+    }
+   ]
+  },
+  {
+   "texto": "Después están las reglas de cálculo. El factor de falta injustificada indica cuántos días se descuentan por cada falta. Por defecto es dos para personal de planta y eventual, y uno para consultores.",
+   "acciones": [
+    {
+     "bajar": 250
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  },
+  {
+   "texto": "También se define cuántos días justificados al mes tiene libres un consultor sin descuento, y la tasa de aporte laboral a la Gestora. Cuando termine, pulse Guardar para que los cambios se apliquen.",
+   "acciones": [
+    {
+     "bajar": 200
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  },
+  {
+   "texto": "Ahora los horarios. Cada horario tiene un nombre, una tolerancia en minutos, el límite desde el cual un retraso se considera grave y los días laborables, donde cero es lunes y seis es domingo.",
+   "acciones": [
+    {
+     "bajar": 450
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  },
+  {
+   "texto": "Cada horario puede tener hasta cuatro turnos con su hora de entrada y de salida. Por ejemplo, un turno de mañana y otro de tarde, para quienes tienen jornada partida.",
+   "acciones": [
+    {
+     "bajar": 300
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  },
+  {
+   "texto": "Marque Por defecto en el horario que se aplica a todo el personal. Si alguien tiene otro horario, se le asigna uno distinto en su ficha de personal. Luego pulse Guardar horario.",
+   "acciones": [
+    {
+     "bajar": 300
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  },
+  {
+   "texto": "Por último, las escalas de sanción. Definen cuántos días se descuentan según los minutos acumulados de retraso, o según la cantidad de retrasos del mes. Solo una escala está activa, la que elija en los datos de la entidad.",
+   "acciones": [
+    {
+     "bajar": 600
+    },
+    {
+     "esperar": 2000
+    }
+   ]
+  },
+  {
+   "texto": "Un consejo importante: los horarios determinan cuándo se considera un atraso y cuándo una falta. Si el horario configurado no coincide con el real de su entidad, todos los cálculos de asistencia saldrán distintos de lo esperado. Por eso conviene revisarlo con cuidado antes de importar la primera marcación.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "También puede crear turnos especiales, por ejemplo para personal de guardia, serenos o choferes, con horas de entrada y salida diferentes, y asignarlos a las personas que los necesitan. Así, la misma planilla respeta cada realidad.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Todos los cambios en la configuración quedan registrados en la bitácora de auditoría, con el nombre de quien los hizo. Si algo cambia a mitad del mes, conviene anotar la fecha, para saber desde cuándo rige.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Revise estos valores con la Unidad de Recursos Humanos y el reglamento interno de su municipio antes de procesar el primer periodo. Con esto termina la configuración inicial. Gracias por su atención.",
+   "acciones": [
+    {
+     "bajar": -3000
+    }
+   ]
+  }
+ ]
+}

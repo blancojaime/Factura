@@ -1,0 +1,134 @@
+{
+ "id": 13,
+ "slug": "reportes_planillas",
+ "modulo": "D",
+ "titulo": "Reportes de planillas y consolidado para la UAI y la CGE",
+ "siguiente": "Informe en Word y planillas especiales",
+ "pasos": [
+  {
+   "texto": "El sistema genera todos los reportes del mes con un clic. En este video veremos la planilla de sueldos y salarios, el reporte de asistencia y el consolidado para la Unidad de Auditoría Interna y la Contraloría.",
+   "acciones": [
+    {
+     "ir": "Reportes"
+    }
+   ]
+  },
+  {
+   "texto": "Entre a Reportes y elija el mes y el año. Mientras el periodo esté abierto, los reportes se recalculan al descargarse, así que siempre reflejan los últimos cambios. Un periodo cerrado usa los valores congelados.",
+   "acciones": [
+    {
+     "resaltar": ".card >> nth=0"
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "El reporte cuatro es la Planilla de sueldos y salarios, en Excel. Está dividida por modalidad: personal permanente, eventual y consultores. Muestra el haber, los descuentos por asistencia, las multas, los aportes y el líquido pagable de cada servidor.",
+   "acciones": [
+    {
+     "quitar": 0
+    },
+    {
+     "resaltar": ".card:has(b:text-matches(\"^4\\\\.\"))"
+    },
+    {
+     "esperar": 2500
+    },
+    {
+     "quitar": 0
+    },
+    {
+     "visor": "/api/reportes/2026/11/planilla.xlsx"
+    },
+    {
+     "esperar": 3500
+    },
+    {
+     "cerrar_visor": 0
+    }
+   ]
+  },
+  {
+   "texto": "El reporte cinco es el detalle de asistencia, faltas y retrasos, también en Excel. Incluye el resumen institucional, el detalle día por día de cada servidor y la imputación de cada falta y retraso. Es el respaldo de la planilla ante cualquier consulta.",
+   "acciones": [
+    {
+     "resaltar": ".card:has(b:text-matches(\"^5\\\\.\"))"
+    },
+    {
+     "esperar": 3500
+    }
+   ]
+  },
+  {
+   "texto": "El reporte seis es el consolidado plano para auditoría. Reúne, en una sola tabla por servidor, el periodo, la cédula, el código, el tipo de contrato, los días laborables, los asistidos, las faltas, los minutos de retraso y los descuentos. Es el archivo que se entrega a la Unidad de Auditoría Interna o a la Contraloría.",
+   "acciones": [
+    {
+     "quitar": 0
+    },
+    {
+     "bajar": 700
+    },
+    {
+     "resaltar": ".card:has(b:text-matches(\"^6\\\\.\"))"
+    },
+    {
+     "esperar": 3500
+    }
+   ]
+  },
+  {
+   "texto": "Puede descargarlo como texto o csv, eligiendo el delimitador: tabulador, coma o punto y coma. Si su versión de Excel es antigua y muestra mal las tildes, marque Incluir BOM. También hay una versión en Excel, con solo los títulos y los datos, lista para filtrar.",
+   "acciones": [
+    {
+     "elegir": [
+      "select >> nth=1",
+      "pyc"
+     ]
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Todos los reportes se descargan en PDF y en Excel. El PDF sirve para imprimir y firmar. El Excel sirve cuando necesita analizar los datos, filtrarlos o combinarlos con otras planillas.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Antes de enviar una planilla, verifique que el periodo esté procesado. Si cambió algo después de procesar, los reportes mostrarán los datos viejos hasta que vuelva a procesar. Un buen hábito es procesar y luego descargar, siempre en ese orden.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "El reporte consolidado para la Unidad de Auditoría Interna y para Contraloría reúne las observaciones de asistencia de todo el personal en un solo documento, con las mismas columnas que normalmente se solicitan.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Para descargar cualquier reporte, pulse el botón Descargar. El archivo se guarda en la carpeta de descargas de su navegador. Gracias por su atención, y nos vemos en el siguiente video.",
+   "acciones": [
+    {
+     "quitar": 0
+    },
+    {
+     "click": ".card:has(b:text-matches(\"^6\\\\.\")) button:text-is(\"Descargar .xlsx (solo títulos y datos)\")"
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  }
+ ]
+}

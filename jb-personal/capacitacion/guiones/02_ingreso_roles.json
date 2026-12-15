@@ -1,0 +1,176 @@
+{
+ "id": 2,
+ "slug": "ingreso_roles",
+ "modulo": "A",
+ "titulo": "Ingreso, roles y cuidado de la contraseña",
+ "siguiente": "Configuración de la entidad",
+ "sin_login": true,
+ "pasos": [
+  {
+   "texto": "En este video aprenderá a ingresar al sistema, qué roles existen y cómo cuidar su contraseña.",
+   "acciones": [
+    {
+     "esperar": 1200
+    }
+   ]
+  },
+  {
+   "texto": "Para ingresar, abra el navegador y escriba la dirección que le indicó el administrador del sistema. Aparece la pantalla de ingreso. Escriba su nombre de usuario y su contraseña.",
+   "acciones": [
+    {
+     "resaltar": "input[name=username]"
+    },
+    {
+     "llenar": [
+      "input[name=username]",
+      "admin"
+     ]
+    },
+    {
+     "llenar": [
+      "input[name=password]",
+      "Admin#2026!"
+     ]
+    }
+   ]
+  },
+  {
+   "texto": "Pulse el botón Ingresar. Si los datos son correctos, entra al sistema. Si se equivoca varias veces seguidas, el sistema bloquea el acceso por unos minutos para protegerlo.",
+   "acciones": [
+    {
+     "quitar": 0
+    },
+    {
+     "click": "button[type=submit]"
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  },
+  {
+   "texto": "Abajo del menú aparece su nombre de usuario y su rol. Hay tres roles. El rol Administrador puede hacer todo, incluyendo configuración, usuarios y respaldos.",
+   "acciones": [
+    {
+     "resaltar": ".u"
+    }
+   ]
+  },
+  {
+   "texto": "El rol Recursos Humanos opera el día a día: personal, asistencia, permisos, multas, documentos y reportes. Y el rol Consulta solo puede ver información y descargar reportes, sin modificar nada.",
+   "acciones": [
+    {
+     "quitar": 0
+    },
+    {
+     "ir": "Usuarios"
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  },
+  {
+   "texto": "Los usuarios se administran en la opción Usuarios, que solo ve el Administrador. Para crear uno, pulse Nuevo usuario.",
+   "acciones": [
+    {
+     "click": "button:text-is(\"Nuevo usuario\")"
+    },
+    {
+     "esperar": 800
+    }
+   ]
+  },
+  {
+   "texto": "Escriba el nombre de usuario, el nombre de la persona, elija el rol y asigne una contraseña de al menos ocho caracteres. Luego pulse Guardar.",
+   "acciones": [
+    {
+     "llenar": [
+      "dialog input[name=username]",
+      "rrhh.maria"
+     ]
+    },
+    {
+     "llenar": [
+      "dialog input[name=nombre]",
+      "María Ejemplo"
+     ]
+    },
+    {
+     "elegir": [
+      "dialog select[name=rol]",
+      "RRHH"
+     ]
+    },
+    {
+     "llenar": [
+      "dialog input[name=password]",
+      "Clave#Segura26"
+     ]
+    },
+    {
+     "click": "dialog button:text-is(\"Guardar\")"
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  },
+  {
+   "texto": "El nuevo usuario ya aparece en la lista. Para cambiar su contraseña, su rol o desactivarlo, use el botón Editar.",
+   "acciones": [
+    {
+     "resaltar": "table"
+    }
+   ]
+  },
+  {
+   "texto": "Veamos con más detalle qué puede hacer cada rol. El Administrador tiene acceso total: configura la entidad, administra usuarios, hace respaldos y puede reabrir periodos cerrados. Es el único que puede cambiar las reglas del sistema.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "El usuario de Recursos Humanos trabaja todo el flujo diario: registra personal, importa marcaciones, gestiona permisos, multas, memorándums y contratos, y genera los reportes. En cambio, el rol de Consulta solo puede ver información y descargar reportes, sin modificar ningún dato. Es ideal para jefes de unidad o auditores.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Recuerde que cada acción queda registrada con el nombre de usuario. Por eso nunca comparta su clave, ni trabaje con la sesión de otra persona: si algo sale mal, la responsabilidad recaerá sobre la cuenta usada. Si alguien más necesita acceso, pida al Administrador que le cree su propio usuario.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Buenas prácticas con las contraseñas. Use una clave larga, que combine letras, números y símbolos. No la comparta con nadie y no la deje anotada a la vista. Cada persona debe tener su propio usuario, porque todo queda registrado con el nombre de quien lo hizo.",
+   "acciones": [
+    {
+     "quitar": 0
+    }
+   ]
+  },
+  {
+   "texto": "Cuando termine de trabajar, cierre la sesión con el enlace Cerrar sesión, abajo del menú, especialmente si el equipo lo usan varias personas.",
+   "acciones": [
+    {
+     "resaltar": ".u a"
+    }
+   ]
+  },
+  {
+   "texto": "Así de simple es ingresar y administrar los usuarios. En el siguiente video configuraremos los datos de la entidad. Gracias por su atención.",
+   "acciones": [
+    {
+     "quitar": 0
+    }
+   ]
+  }
+ ]
+}

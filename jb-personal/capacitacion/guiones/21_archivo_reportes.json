@@ -1,0 +1,118 @@
+{
+ "id": 21,
+ "slug": "archivo_reportes",
+ "modulo": "E",
+ "titulo": "Reportes del archivo y documentos requeridos",
+ "siguiente": "Respaldos y restauración",
+ "pasos": [
+  {
+   "texto": "En este video aprenderá a emitir los reportes del archivo del personal, y a configurar la lista de documentos requeridos según los modelos de su entidad.",
+   "acciones": [
+    {
+     "ir": "Archivo de personal"
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  },
+  {
+   "texto": "Desde la pestaña Personal y documentos puede obtener un reporte por persona, en PDF o en Word, con la lista de documentos entregados, faltantes y vencidos. Es útil cuando una persona necesita saber qué le falta.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "También hay un informe institucional en Word, que resume el estado del archivo de todo el personal. Se le asigna un cite, y queda listo para dirigirlo a la autoridad correspondiente.",
+   "acciones": [
+    {
+     "resaltar": "button:has-text(\"informe\"), button:has-text(\"Informe\")"
+    },
+    {
+     "esperar": 3000
+    }
+   ]
+  },
+  {
+   "texto": "Para el análisis, el botón Matriz en Excel genera una tabla con una fila por persona y una columna por documento, ideal para filtrar y ordenar.",
+   "acciones": [
+    {
+     "quitar": 0
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Ahora pasamos a la pestaña Documentos requeridos. Aquí está la lista base de requisitos para cada modalidad, adaptada a los requisitos de su entidad: para personal de ítem, y para consultores.",
+   "acciones": [
+    {
+     "click": "button:text-is(\"Documentos requeridos\")"
+    },
+    {
+     "esperar": 3000
+    }
+   ]
+  },
+  {
+   "texto": "Para añadir un requisito nuevo, pulse Agregar documento, escriba su nombre y elija a qué modalidades aplica. Desde ese momento aparecerá en la ficha de todas las personas correspondientes.",
+   "acciones": [
+    {
+     "click": "button:text-is(\"Agregar documento\")"
+    },
+    {
+     "esperar": 2500
+    },
+    {
+     "click": "dialog button:text-is(\"Cerrar\")"
+    }
+   ]
+  },
+  {
+   "texto": "Y si cambió demasiado la lista, el botón Restaurar lista base vuelve a los requisitos originales del sistema, sin perder los documentos ya cargados.",
+   "acciones": [
+    {
+     "resaltar": "button:has-text(\"Restaurar lista base\")"
+    },
+    {
+     "esperar": 3000
+    }
+   ]
+  },
+  {
+   "texto": "El avance del archivo se calcula sobre los documentos que sí aplican a cada persona. Por eso es importante marcar como no aplica lo que no corresponde, para no ver avances falsamente bajos.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Puede imprimir el reporte por persona y entregarlo en el acto de revisión del archivo, o enviar el informe institucional a la máxima autoridad ejecutiva, para que conozca el estado real de los expedientes.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Cuando la normativa cambie y se exijan nuevos requisitos, agréguelos en la lista de documentos requeridos. A partir de ese momento, todas las fichas mostrarán el nuevo requisito como pendiente.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Con esto terminamos el módulo de contratos y archivo. Ya sabe cómo generar contratos, controlar su vigencia y mantener ordenado el archivo del personal. Gracias por su atención.",
+   "acciones": [
+    {
+     "quitar": 0
+    }
+   ]
+  }
+ ]
+}

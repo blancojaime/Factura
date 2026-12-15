@@ -1,0 +1,106 @@
+{
+ "id": 18,
+ "slug": "adendas",
+ "modulo": "E",
+ "titulo": "Contratos modificatorios: máximo dos, vencimientos y alertas",
+ "siguiente": "Modelos en Word y datos del proceso",
+ "pasos": [
+  {
+   "texto": "Cuando un contrato necesita ampliarse, se firma un contrato modificatorio. En este video veremos cómo se crean, cuál es el límite, y cómo el sistema avisa de los vencimientos.",
+   "acciones": [
+    {
+     "ir": "Contratos y adendas"
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  },
+  {
+   "texto": "En la lista de contratos, abra uno que ya esté emitido. Verá sus datos y, en la parte inferior, los botones de acción.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Pulse Crear adenda. El sistema genera el primer contrato modificatorio, tomando los datos del contrato principal. Usted solo indica la nueva fecha de finalización y, si corresponde, el nuevo monto.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Según la norma de su entidad, un contrato puede tener como máximo dos modificatorios. El sistema lo controla: después del segundo, ya no permite crear otro, y deberá hacerse una nueva contratación.",
+   "acciones": [
+    {
+     "esperar": 3000
+    }
+   ]
+  },
+  {
+   "texto": "Cada modificatorio tiene su propio código, su propio documento en Word, y su estado. El monto total del contrato se actualiza automáticamente, sumando los días comerciales ampliados.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Ahora vamos a la pestaña Vencimientos. Esta tabla le muestra qué contratos están por vencer, ordenados por la fecha, con los días que faltan. Los más urgentes aparecen resaltados.",
+   "acciones": [
+    {
+     "click": "button:text-is(\"Vencimientos\")"
+    },
+    {
+     "esperar": 3000
+    }
+   ]
+  },
+  {
+   "texto": "En la pestaña Códigos y alertas se configura la numeración de los contratos y cuántos días antes del vencimiento debe avisar el sistema. Un aviso temprano le da tiempo de preparar el modificatorio.",
+   "acciones": [
+    {
+     "click": "button:text-is(\"Códigos y alertas\")"
+    },
+    {
+     "esperar": 3500
+    }
+   ]
+  },
+  {
+   "texto": "Cada modificatorio debe firmarse antes de que venza el contrato anterior. Si el plazo se vence sin que el modificatorio esté firmado, el contrato queda concluido y la persona no puede seguir prestando servicios.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "El sistema también calcula la fecha final acumulada y el monto total acumulado, teniendo en cuenta el contrato principal y las modificaciones. Esto le ahorra cálculos manuales que suelen generar errores.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Si se cancela una adenda emitida por error, el sistema la marca como anulada, y vuelve a estar disponible ese número de modificación, siempre respetando el máximo de dos.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Revise esta pantalla al inicio de cada semana. Así evitará que una persona continúe trabajando con un contrato vencido. Gracias por su atención.",
+   "acciones": [
+    {
+     "esperar": 1500
+    }
+   ]
+  }
+ ]
+}

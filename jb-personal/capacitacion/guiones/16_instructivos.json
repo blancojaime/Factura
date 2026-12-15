@@ -1,0 +1,113 @@
+{
+ "id": 16,
+ "slug": "instructivos",
+ "modulo": "E",
+ "titulo": "Instructivos y notificación al personal",
+ "siguiente": "Contratos",
+ "pasos": [
+  {
+   "texto": "Los instructivos son comunicaciones generales que la entidad dirige a todo el personal o a ciertos grupos. En este video veremos cómo crearlos, emitirlos y controlar quién fue notificado.",
+   "acciones": [
+    {
+     "ir": "Instructivos"
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  },
+  {
+   "texto": "La pantalla muestra la lista de instructivos con su número, título, fecha y estado: borrador, emitido o anulado. Pulse Nuevo instructivo para crear uno.",
+   "acciones": [
+    {
+     "click": "button:text-is(\"Nuevo instructivo\")"
+    },
+    {
+     "esperar": 1000
+    }
+   ]
+  },
+  {
+   "texto": "Escriba el título y la fecha de emisión, y redacte el contenido. Por ejemplo, un instructivo sobre el cumplimiento del horario de trabajo.",
+   "acciones": [
+    {
+     "llenar": [
+      "input[name=titulo]",
+      "Cumplimiento del horario de trabajo"
+     ]
+    },
+    {
+     "llenar": [
+      "textarea[name=contenido]",
+      "Se instruye al personal registrar su asistencia en el reloj biométrico al ingreso y salida de cada turno."
+     ]
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  },
+  {
+   "texto": "Luego defina a quiénes va dirigido. Puede marcar Todos, o elegir unidades, cargos o personas concretas. El sistema calcula la lista de destinatarios.",
+   "acciones": [
+    {
+     "marcar": "input[name=todos]"
+    },
+    {
+     "esperar": 2000
+    }
+   ]
+  },
+  {
+   "texto": "Pulse Crear. El instructivo queda en borrador. Ábralo con el botón Abrir para revisarlo con Ver PDF, emitirlo, o anularlo si fuera necesario.",
+   "acciones": [
+    {
+     "click": "dialog button:text-is(\"Crear (BORRADOR)\")"
+    },
+    {
+     "esperar": 2000
+    }
+   ]
+  },
+  {
+   "texto": "Al emitirlo recibe su número correlativo, y se genera la tabla de notificación: cada persona destinataria aparece con el estado de si fue notificada.",
+   "acciones": [
+    {
+     "esperar": 3000
+    }
+   ]
+  },
+  {
+   "texto": "Los instructivos son útiles para comunicar disposiciones que afectan a todo el personal: horarios, uso del reloj biométrico, plazos para entregar documentos, o cambios en los procedimientos. Redáctelos de forma clara y breve.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Un instructivo en borrador puede editarse tantas veces como sea necesario. Una vez emitido, su contenido queda fijo, y cualquier cambio requiere anularlo y emitir uno nuevo. Revíselo bien antes de emitir.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Guarde el PDF del instructivo emitido junto con la lista de notificación firmada. Juntos forman el respaldo completo ante cualquier consulta o auditoría posterior.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Marque cada notificación a medida que el personal firma o confirma la recepción. Así, ante una consulta o una auditoría, usted demuestra quién conoció el instructivo y cuándo. Gracias por su atención.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  }
+ ]
+}

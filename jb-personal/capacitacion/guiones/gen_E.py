@@ -1,0 +1,138 @@
+import json, pathlib
+D = pathlib.Path(__file__).parent
+def guardar(g):
+    (D / f"{g['id']:02d}_{g['slug']}.json").write_text(json.dumps(g, ensure_ascii=False, indent=1), encoding="utf-8")
+CER = {"click": "dialog button:text-is(\"Cerrar\")"}
+
+guardar({"id": 15, "slug": "memorandums", "modulo": "E", "titulo": "Memorándums y control de cites", "siguiente": "Instructivos", "pasos": [
+ {"texto": "En este video aprenderá a redactar memorándums de designación, de aceptación de renuncia y de agradecimiento, y a controlar la numeración de los cites. Es el módulo que usan Recursos Humanos y la Unidad Jurídica.",
+  "acciones": [{"ir": "Memorándums"}, {"esperar": 1500}]},
+ {"texto": "La pantalla tiene tres pestañas. Memorándums, donde se redactan y se emiten. Control de cites, que lleva el registro numerado. Y Membrete y plantillas, donde se configura el encabezado y el texto base de cada tipo.",
+  "acciones": [{"resaltar": ".tabs, .pestanas, [role=tablist]"}, {"esperar": 2500}]},
+ {"texto": "Para crear uno, pulse Nuevo memorándum. Elija el tipo, por ejemplo Designación, y seleccione a la persona. El sistema completa el nombre, el cargo y los demás datos desde su ficha.",
+  "acciones": [{"quitar": 0}, {"click": "button:text-is(\"Nuevo memorándum\")"}, {"esperar": 800}, {"elegir": ["select[name=tipo]", "DESIGNACION"]}, {"elegir": ["select[name=empleado_id]", "1"]}, {"esperar": 1200}]},
+ {"texto": "Complete la fecha, la fecha efectiva y, si corresponde, la referencia. Luego pulse Redactar desde plantilla, y el cuerpo del documento se genera automáticamente. Puede revisarlo y ajustar el texto antes de continuar.",
+  "acciones": [{"llenar": ["input[name=fecha]", "2026-12-01"]}, {"llenar": ["input[name=fecha_efectiva]", "2026-12-02"]}, {"click": "button:text-is(\"Redactar desde plantilla\")"}, {"esperar": 2500}]},
+ {"texto": "Con Guardar borrador conserva el trabajo sin consumir numeración. Con Vista previa PDF ve cómo quedará el documento impreso, con el membrete de la entidad.",
+  "acciones": [{"click": "button:text-is(\"Guardar borrador\")"}, {"esperar": 1500}]},
+ {"texto": "Cuando todo esté correcto, pulse Emitir y asignar cite. El sistema da el siguiente número de la serie, por ejemplo MEMO, número uno, barra dos mil veintiséis. Desde ese momento el documento ya no se edita.",
+  "acciones": [{"click": "button:text-is(\"Emitir (asignar CITE)\")"}, {"esperar": 2500}]},
+ {"texto": "Si hubo un error en un documento emitido, no se borra: se anula indicando el motivo, y se emite uno nuevo. El número anulado queda registrado, para que la serie nunca tenga huecos sin explicación.",
+  "acciones": [{"esperar": 2500}]},
+ {"texto": "Pasemos a Control de cites. Aquí ve cuántos documentos se emitieron, cuántos hay en borrador y cuántos se anularon, además del listado numerado.",
+  "acciones": [{"click": "button:text-is(\"Control de cites\")"}, {"esperar": 2500}]},
+ {"texto": "El botón Descargar libro de registro genera una hoja de Excel con toda la numeración, lista para presentarla a la Unidad de Auditoría Interna o archivarla.",
+  "acciones": [{"resaltar": "button:has-text(\"Descargar libro de registro\")"}, {"esperar": 2500}]},
+ {"texto": "Por último, en Membrete y plantillas puede cambiar el encabezado y los textos base de cada tipo de memorándum, para que reflejen el lenguaje de su entidad. Gracias por su atención.",
+  "acciones": [{"quitar": 0}, {"click": "button:text-is(\"Membrete y plantillas\")"}, {"esperar": 3000}]},
+]})
+
+guardar({"id": 16, "slug": "instructivos", "modulo": "E", "titulo": "Instructivos y notificación al personal", "siguiente": "Contratos", "pasos": [
+ {"texto": "Los instructivos son comunicaciones generales que la entidad dirige a todo el personal o a ciertos grupos. En este video veremos cómo crearlos, emitirlos y controlar quién fue notificado.",
+  "acciones": [{"ir": "Instructivos"}, {"esperar": 1500}]},
+ {"texto": "La pantalla muestra la lista de instructivos con su número, título, fecha y estado: borrador, emitido o anulado. Pulse Nuevo instructivo para crear uno.",
+  "acciones": [{"click": "button:text-is(\"Nuevo instructivo\")"}, {"esperar": 1000}]},
+ {"texto": "Escriba el título y la fecha de emisión, y redacte el contenido. Por ejemplo, un instructivo sobre el cumplimiento del horario de trabajo.",
+  "acciones": [{"llenar": ["input[name=titulo]", "Cumplimiento del horario de trabajo"]}, {"llenar": ["textarea[name=contenido]", "Se instruye al personal registrar su asistencia en el reloj biométrico al ingreso y salida de cada turno."]}, {"esperar": 1500}]},
+ {"texto": "Luego defina a quiénes va dirigido. Puede marcar Todos, o elegir unidades, cargos o personas concretas. El sistema calcula la lista de destinatarios.",
+  "acciones": [{"marcar": "input[name=todos]"}, {"esperar": 2000}]},
+ {"texto": "Pulse Crear. El instructivo queda en borrador. Ábralo con el botón Abrir para revisarlo con Ver PDF, emitirlo, o anularlo si fuera necesario.",
+  "acciones": [{"click": "dialog button:text-is(\"Crear (BORRADOR)\")"}, {"esperar": 2000}]},
+ {"texto": "Al emitirlo recibe su número correlativo, y se genera la tabla de notificación: cada persona destinataria aparece con el estado de si fue notificada.",
+  "acciones": [{"esperar": 3000}]},
+ {"texto": "Marque cada notificación a medida que el personal firma o confirma la recepción. Así, ante una consulta o una auditoría, usted demuestra quién conoció el instructivo y cuándo. Gracias por su atención.",
+  "acciones": [{"esperar": 2500}]},
+]})
+
+guardar({"id": 17, "slug": "contratos", "modulo": "E", "titulo": "Contratos: crear, calcular el fin y emitir con código", "siguiente": "Adendas y modificatorios", "pasos": [
+ {"texto": "Este módulo genera los contratos de personal eventual y de consultores en línea, a partir de los modelos de la entidad. En este video veremos cómo crear un contrato, calcular su fecha de finalización y emitirlo con su código.",
+  "acciones": [{"ir": "Contratos y adendas"}, {"esperar": 1500}]},
+ {"texto": "Hay cuatro pestañas: Contratos y adendas, Vencimientos, Modelos en Word, y Códigos y alertas. Empezamos en la primera, donde está la lista de contratos de la entidad.",
+  "acciones": [{"esperar": 2500}]},
+ {"texto": "Pulse Nuevo contrato. Elija a la persona de la lista; si todavía no está registrada, puede elegir Nuevo para ingresar sus datos aquí mismo. Después elija la modalidad: personal eventual o consultor en línea.",
+  "acciones": [{"click": "button:text-is(\"Nuevo contrato\")"}, {"esperar": 1000}, {"elegir": ["select[name=empleado_id]", "4"]}, {"esperar": 1500}]},
+ {"texto": "Complete el cargo, la unidad, la partida presupuestaria y el monto mensual. Luego indique la fecha de inicio y el plazo, por ejemplo tres meses.",
+  "acciones": [{"llenar": ["input[name=monto]", "4200"]}, {"llenar": ["input[name=fecha_inicio]", "2026-12-01"]}, {"llenar": ["input[name=plazo_valor]", "3"]}, {"esperar": 1500}]},
+ {"texto": "El sistema calcula solo la fecha de finalización a partir del inicio y del plazo, contando meses comerciales de treinta días. Y calcula también el monto total del contrato. Puede revisarlos antes de seguir.",
+  "acciones": [{"resaltar": "input[name=fecha_fin]"}, {"esperar": 3000}]},
+ {"texto": "Complete el objeto del contrato y la fecha de suscripción. Más abajo hay una sección plegable, Datos del proceso de contratación, que veremos en otro video.",
+  "acciones": [{"quitar": 0}, {"llenar": ["input[name=fecha_suscripcion]", "2026-11-30"]}, {"esperar": 2000}]},
+ {"texto": "Con Guardar borrador conserva el contrato sin código. Cuando esté listo, pulse Guardar y emitir. El sistema asigna el código del contrato, con el formato configurado por su entidad, y lo bloquea para evitar cambios.",
+  "acciones": [{"click": "button:has-text(\"Guardar y emitir\")"}, {"esperar": 3000}]},
+ {"texto": "Con el botón Descargar Word obtiene el contrato listo, con todos los datos ya completados, para revisarlo, imprimirlo y firmarlo. Si el contrato se emite por error, puede anularlo indicando el motivo.",
+  "acciones": [{"esperar": 2500}]},
+ {"texto": "Recuerde: los textos legales de los modelos deben ser validados por la Unidad Jurídica de su entidad. El sistema automatiza la redacción, pero la responsabilidad del contenido es siempre de la entidad. Gracias por su atención.",
+  "acciones": [{"esperar": 1500}]},
+]})
+
+guardar({"id": 18, "slug": "adendas", "modulo": "E", "titulo": "Contratos modificatorios: máximo dos, vencimientos y alertas", "siguiente": "Modelos en Word y datos del proceso", "pasos": [
+ {"texto": "Cuando un contrato necesita ampliarse, se firma un contrato modificatorio. En este video veremos cómo se crean, cuál es el límite, y cómo el sistema avisa de los vencimientos.",
+  "acciones": [{"ir": "Contratos y adendas"}, {"esperar": 1500}]},
+ {"texto": "En la lista de contratos, abra uno que ya esté emitido. Verá sus datos y, en la parte inferior, los botones de acción.",
+  "acciones": [{"esperar": 2500}]},
+ {"texto": "Pulse Crear adenda. El sistema genera el primer contrato modificatorio, tomando los datos del contrato principal. Usted solo indica la nueva fecha de finalización y, si corresponde, el nuevo monto.",
+  "acciones": [{"esperar": 2500}]},
+ {"texto": "Según la norma de su entidad, un contrato puede tener como máximo dos modificatorios. El sistema lo controla: después del segundo, ya no permite crear otro, y deberá hacerse una nueva contratación.",
+  "acciones": [{"esperar": 3000}]},
+ {"texto": "Cada modificatorio tiene su propio código, su propio documento en Word, y su estado. El monto total del contrato se actualiza automáticamente, sumando los días comerciales ampliados.",
+  "acciones": [{"esperar": 2500}]},
+ {"texto": "Ahora vamos a la pestaña Vencimientos. Esta tabla le muestra qué contratos están por vencer, ordenados por la fecha, con los días que faltan. Los más urgentes aparecen resaltados.",
+  "acciones": [{"click": "button:text-is(\"Vencimientos\")"}, {"esperar": 3000}]},
+ {"texto": "En la pestaña Códigos y alertas se configura la numeración de los contratos y cuántos días antes del vencimiento debe avisar el sistema. Un aviso temprano le da tiempo de preparar el modificatorio.",
+  "acciones": [{"click": "button:text-is(\"Códigos y alertas\")"}, {"esperar": 3500}]},
+ {"texto": "Revise esta pantalla al inicio de cada semana. Así evitará que una persona continúe trabajando con un contrato vencido. Gracias por su atención.",
+  "acciones": [{"esperar": 1500}]},
+]})
+
+guardar({"id": 19, "slug": "modelos_datos_proceso", "modulo": "E", "titulo": "Modelos en Word y datos del proceso de contratación", "siguiente": "Archivo del personal", "pasos": [
+ {"texto": "Los contratos se generan a partir de modelos en Word. En este video veremos cómo ver y ajustar esos modelos, y cómo completar los datos del proceso de contratación.",
+  "acciones": [{"ir": "Contratos y adendas"}, {"click": "button:text-is(\"Modelos (.docx)\")"}, {"esperar": 2000}]},
+ {"texto": "La pestaña Modelos muestra los seis modelos base del sistema: el contrato principal del consultor, los dos contratos modificatorios, el contrato eventual y la adenda. Puede usar los que vienen, o cargar los propios de su entidad.",
+  "acciones": [{"resaltar": "table"}, {"esperar": 3000}]},
+ {"texto": "Cada modelo usa marcas entre llaves, por ejemplo nombre del contratado o monto. El sistema reemplaza esas marcas con los datos del contrato. Si quiere un modelo propio, escríbalo en Word con esas mismas marcas y cárguelo aquí.",
+  "acciones": [{"quitar": 0}, {"esperar": 3000}]},
+ {"texto": "Volvamos a un contrato nuevo. En la sección plegable Datos del proceso de contratación, usted puede ingresar los datos que completan las cláusulas: la convocatoria, la modalidad, el lugar de firma y otros.",
+  "acciones": [{"click": "button:text-is(\"Contratos y adendas\")"}, {"click": "button:text-is(\"Nuevo contrato\")"}, {"esperar": 1000}, {"click": "summary:has-text(\"Datos del proceso\")"}, {"esperar": 2500}]},
+ {"texto": "Todos estos campos son opcionales. Lo que queda vacío se marca en el Word como corchete, Completar, para que no se olvide revisarlo antes de firmar.",
+  "acciones": [{"bajar": 300}, {"esperar": 2500}]},
+ {"texto": "Se recomienda llenar estos datos desde el origen, porque así el contrato sale casi completo. La Unidad Jurídica solo necesita revisar el texto final. Gracias por su atención.",
+  "acciones": [{"click": "dialog button:text-is(\"Cerrar\")"}, {"esperar": 1500}]},
+]})
+
+guardar({"id": 20, "slug": "archivo_ficha", "modulo": "E", "titulo": "Archivo del personal: ficha, carga de documentos, faltantes y vencidos", "siguiente": "Reportes del archivo y documentos requeridos", "pasos": [
+ {"texto": "El archivo del personal es el módulo que organiza los documentos de cada funcionario: el carnet, el título, los certificados y los demás requisitos. En este video veremos cómo usar la ficha de cada persona.",
+  "acciones": [{"ir": "Archivo de personal"}, {"esperar": 1500}]},
+ {"texto": "En la pestaña Personal y documentos aparece cada persona con el avance de su archivo: cuántos documentos entregó, cuántos faltan y cuántos están vencidos. Los filtros permiten ver, por ejemplo, solo a quienes tienen faltantes.",
+  "acciones": [{"resaltar": "table"}, {"esperar": 3000}]},
+ {"texto": "Pulse Abrir archivo en la fila de una persona. Se abre su ficha, con la lista de los documentos requeridos para su modalidad: ítem, eventual o consultor.",
+  "acciones": [{"quitar": 0}, {"click": "button:has-text(\"Abrir archivo\") >> nth=0"}, {"esperar": 2000}]},
+ {"texto": "Cada fila indica el documento, su estado, y la fecha de vencimiento si corresponde. Los estados son: pendiente, entregado, entregado físicamente, no aplica y vencido.",
+  "acciones": [{"resaltar": "dialog table"}, {"esperar": 3000}]},
+ {"texto": "Para cargar un documento digital, pulse Cargar PDF o foto, y elija el archivo. Puede ser un PDF o una imagen del escaneo. El sistema lo guarda y marca el documento como entregado.",
+  "acciones": [{"quitar": 0}, {"archivo": ["dialog input[type=file] >> nth=0", "/home/user/Factura/jb-personal/capacitacion/datos/documento_demo.pdf"]}, {"esperar": 2500}]},
+ {"texto": "Si la persona entregó el documento en papel, use Entregó físico. Y si un requisito no le corresponde, por ejemplo la libreta militar de una mujer, use No aplica. Así el avance del archivo es siempre real.",
+  "acciones": [{"resaltar": "dialog button:has-text(\"No aplica\") >> nth=0"}, {"esperar": 3000}]},
+ {"texto": "Si un documento tiene fecha de vencimiento, como un certificado, el sistema lo marca como vencido cuando pasa la fecha, para que solicite la actualización.",
+  "acciones": [{"quitar": 0}, {"esperar": 2500}]},
+ {"texto": "Los botones Reporte PDF y Reporte Word, en la parte superior de la ficha, generan el estado del archivo de esa persona. Los veremos con detalle en el siguiente video. Gracias por su atención.",
+  "acciones": [{"resaltar": "dialog button:has-text(\"Reporte PDF\")"}, {"esperar": 2500}]},
+]})
+
+guardar({"id": 21, "slug": "archivo_reportes", "modulo": "E", "titulo": "Reportes del archivo y documentos requeridos", "siguiente": "Respaldos y restauración", "pasos": [
+ {"texto": "En este video aprenderá a emitir los reportes del archivo del personal, y a configurar la lista de documentos requeridos según los modelos de su entidad.",
+  "acciones": [{"ir": "Archivo de personal"}, {"esperar": 1500}]},
+ {"texto": "Desde la pestaña Personal y documentos puede obtener un reporte por persona, en PDF o en Word, con la lista de documentos entregados, faltantes y vencidos. Es útil cuando una persona necesita saber qué le falta.",
+  "acciones": [{"esperar": 2500}]},
+ {"texto": "También hay un informe institucional en Word, que resume el estado del archivo de todo el personal. Se le asigna un cite, y queda listo para dirigirlo a la autoridad correspondiente.",
+  "acciones": [{"resaltar": "button:has-text(\"informe\"), button:has-text(\"Informe\")"}, {"esperar": 3000}]},
+ {"texto": "Para el análisis, el botón Matriz en Excel genera una tabla con una fila por persona y una columna por documento, ideal para filtrar y ordenar.",
+  "acciones": [{"quitar": 0}, {"esperar": 2500}]},
+ {"texto": "Ahora pasamos a la pestaña Documentos requeridos. Aquí está la lista base de requisitos para cada modalidad, adaptada a los requisitos de su entidad: para personal de ítem, y para consultores.",
+  "acciones": [{"click": "button:text-is(\"Documentos requeridos\")"}, {"esperar": 3000}]},
+ {"texto": "Para añadir un requisito nuevo, pulse Agregar documento, escriba su nombre y elija a qué modalidades aplica. Desde ese momento aparecerá en la ficha de todas las personas correspondientes.",
+  "acciones": [{"click": "button:text-is(\"Agregar documento\")"}, {"esperar": 2500}, {"click": "dialog button:text-is(\"Cerrar\")"}]},
+ {"texto": "Y si cambió demasiado la lista, el botón Restaurar lista base vuelve a los requisitos originales del sistema, sin perder los documentos ya cargados.",
+  "acciones": [{"resaltar": "button:has-text(\"Restaurar lista base\")"}, {"esperar": 3000}]},
+ {"texto": "Con esto terminamos el módulo de contratos y archivo. Ya sabe cómo generar contratos, controlar su vigencia y mantener ordenado el archivo del personal. Gracias por su atención.",
+  "acciones": [{"quitar": 0}]},
+]})

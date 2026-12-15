@@ -1,0 +1,165 @@
+{
+ "id": 15,
+ "slug": "memorandums",
+ "modulo": "E",
+ "titulo": "Memorándums y control de cites",
+ "siguiente": "Instructivos",
+ "pasos": [
+  {
+   "texto": "En este video aprenderá a redactar memorándums de designación, de aceptación de renuncia y de agradecimiento, y a controlar la numeración de los cites. Es el módulo que usan Recursos Humanos y la Unidad Jurídica.",
+   "acciones": [
+    {
+     "ir": "Memorándums"
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  },
+  {
+   "texto": "La pantalla tiene tres pestañas. Memorándums, donde se redactan y se emiten. Control de cites, que lleva el registro numerado. Y Membrete y plantillas, donde se configura el encabezado y el texto base de cada tipo.",
+   "acciones": [
+    {
+     "resaltar": ".tabs, .pestanas, [role=tablist]"
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Para crear uno, pulse Nuevo memorándum. Elija el tipo, por ejemplo Designación, y seleccione a la persona. El sistema completa el nombre, el cargo y los demás datos desde su ficha.",
+   "acciones": [
+    {
+     "quitar": 0
+    },
+    {
+     "click": "button:text-is(\"Nuevo memorándum\")"
+    },
+    {
+     "esperar": 800
+    },
+    {
+     "elegir": [
+      "select[name=tipo]",
+      "DESIGNACION"
+     ]
+    },
+    {
+     "elegir": [
+      "select[name=empleado_id]",
+      "1"
+     ]
+    },
+    {
+     "esperar": 1200
+    }
+   ]
+  },
+  {
+   "texto": "Complete la fecha, la fecha efectiva y, si corresponde, la referencia. Luego pulse Redactar desde plantilla, y el cuerpo del documento se genera automáticamente. Puede revisarlo y ajustar el texto antes de continuar.",
+   "acciones": [
+    {
+     "llenar": [
+      "input[name=fecha]",
+      "2026-12-01"
+     ]
+    },
+    {
+     "llenar": [
+      "input[name=fecha_efectiva]",
+      "2026-12-02"
+     ]
+    },
+    {
+     "click": "button:text-is(\"Redactar desde plantilla\")"
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Con Guardar borrador conserva el trabajo sin consumir numeración. Con Vista previa PDF ve cómo quedará el documento impreso, con el membrete de la entidad.",
+   "acciones": [
+    {
+     "click": "button:text-is(\"Guardar borrador\")"
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  },
+  {
+   "texto": "Cuando todo esté correcto, pulse Emitir y asignar cite. El sistema da el siguiente número de la serie, por ejemplo MEMO, número uno, barra dos mil veintiséis. Desde ese momento el documento ya no se edita.",
+   "acciones": [
+    {
+     "click": "button:text-is(\"Emitir (asignar CITE)\")"
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Si hubo un error en un documento emitido, no se borra: se anula indicando el motivo, y se emite uno nuevo. El número anulado queda registrado, para que la serie nunca tenga huecos sin explicación.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Pasemos a Control de cites. Aquí ve cuántos documentos se emitieron, cuántos hay en borrador y cuántos se anularon, además del listado numerado.",
+   "acciones": [
+    {
+     "click": "button:text-is(\"Control de cites\")"
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "El botón Descargar libro de registro genera una hoja de Excel con toda la numeración, lista para presentarla a la Unidad de Auditoría Interna o archivarla.",
+   "acciones": [
+    {
+     "resaltar": "button:has-text(\"Descargar libro de registro\")"
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Una buena práctica: use siempre las plantillas, y revise el texto antes de emitir. Un memorándum de designación, por ejemplo, debe mencionar correctamente el cargo, la unidad y la fecha de inicio. Un error en estos datos genera trámites de corrección.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Recuerde que el número de cite es correlativo y único. Por eso el sistema no permite editar ni borrar un documento emitido. Si hay un error, se anula con su motivo y se emite uno nuevo con el siguiente número.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Por último, en Membrete y plantillas puede cambiar el encabezado y los textos base de cada tipo de memorándum, para que reflejen el lenguaje de su entidad. Gracias por su atención.",
+   "acciones": [
+    {
+     "quitar": 0
+    },
+    {
+     "click": "button:text-is(\"Membrete y plantillas\")"
+    },
+    {
+     "esperar": 3000
+    }
+   ]
+  }
+ ]
+}

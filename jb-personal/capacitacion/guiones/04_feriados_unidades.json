@@ -1,0 +1,158 @@
+{
+ "id": 4,
+ "slug": "feriados_unidades",
+ "modulo": "B",
+ "titulo": "Unidades organizacionales, feriados y calendario",
+ "siguiente": "Registrar y editar personal",
+ "pasos": [
+  {
+   "texto": "En este video aprenderá a mantener dos datos que el sistema necesita para calcular bien la asistencia: las unidades organizacionales y los feriados del año.",
+   "acciones": [
+    {
+     "ir": "Configuración"
+    }
+   ]
+  },
+  {
+   "texto": "Empecemos por los feriados. Un feriado es un día en que el personal no está obligado a asistir, por lo que el sistema no cuenta falta ni retraso ese día.",
+   "acciones": [
+    {
+     "bajar": 2600
+    },
+    {
+     "esperar": 1200
+    }
+   ]
+  },
+  {
+   "texto": "Al final de la pantalla de Configuración encontrará la tarjeta Feriados con el año en curso. Ahí aparece la lista de los feriados ya cargados, con su fecha y su descripción.",
+   "acciones": [
+    {
+     "resaltar": "div.card:has(h3:text(\"Feriados\"))"
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  },
+  {
+   "texto": "Para agregar uno nuevo, elija la fecha, escriba una descripción, por ejemplo, Aniversario del municipio, y pulse Agregar. Los feriados nacionales se cargan al comenzar el año, y los municipales los debe registrar usted.",
+   "acciones": [
+    {
+     "quitar": 0
+    },
+    {
+     "llenar": [
+      "div.card:has(h3:text(\"Feriados\")) input[type=date]",
+      "2026-11-26"
+     ]
+    },
+    {
+     "llenar": [
+      "div.card:has(h3:text(\"Feriados\")) input[placeholder=Descripción]",
+      "Aniversario del municipio"
+     ]
+    },
+    {
+     "click": "div.card:has(h3:text(\"Feriados\")) button:text-is(\"Agregar\")"
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  },
+  {
+   "texto": "El feriado aparece de inmediato en la lista. Si se equivoca, pulse el botón de quitar de esa fila y vuelva a registrarlo. Después de agregar un feriado, recuerde reprocesar el periodo si ya lo había procesado.",
+   "acciones": [
+    {
+     "resaltar": "div.card:has(h3:text(\"Feriados\")) table"
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  },
+  {
+   "texto": "Ahora las unidades organizacionales, que son las direcciones, secretarías o áreas donde trabaja el personal. Sirven para agrupar los reportes y para dirigir memorándums e instructivos.",
+   "acciones": [
+    {
+     "quitar": 0
+    },
+    {
+     "ir": "Personal"
+    }
+   ]
+  },
+  {
+   "texto": "No hace falta crear las unidades una por una. Se registran solas cuando usted las escribe por primera vez en la ficha de un servidor, o cuando las incluye en la planilla de importación de personal.",
+   "acciones": [
+    {
+     "click": "button:text-is(\"Nuevo servidor\")"
+    },
+    {
+     "esperar": 800
+    }
+   ]
+  },
+  {
+   "texto": "Observe el campo Unidad organizacional: al escribir, el sistema le sugiere las unidades que ya existen. Elija una de la lista, o escriba una nueva si todavía no existe.",
+   "acciones": [
+    {
+     "click": "dialog input[name=unidad]"
+    },
+    {
+     "llenar": [
+      "dialog input[name=unidad]",
+      "Dirección de Planificación"
+     ]
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  },
+  {
+   "texto": "Cuide escribir siempre el nombre igual, con las mismas tildes y mayúsculas, para no duplicar unidades. Por ejemplo, Dirección de Planificación y Direccion de Planificacion serían dos unidades distintas.",
+   "acciones": [
+    {
+     "esperar": 2000
+    }
+   ]
+  },
+  {
+   "texto": "Recuerde que si falta un feriado, el sistema contará ese día como laboral, y a quien no asista le registrará una falta injustificada. Por eso, al comenzar cada gestión, cargue todos los feriados nacionales, departamentales y municipales.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Los feriados que se declaran de forma extraordinaria durante el año, por decreto o por resolución, también deben cargarse apenas se conozcan. Si ya había procesado el periodo, deberá volver a procesarlo para que la planilla los considere.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "En cuanto a las unidades, mantenga actualizada la estructura organizacional. Cuando alguien cambia de unidad, edite su ficha, y los reportes por unidad mostrarán la información correcta desde ese momento.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Con los feriados al día y las unidades bien escritas, el sistema calcula correctamente los días laborables de cada mes. En el siguiente video registraremos al personal. Gracias por su atención.",
+   "acciones": [
+    {
+     "click": "dialog button:text-is(\"Cerrar\")"
+    },
+    {
+     "esperar": 800
+    }
+   ]
+  }
+ ]
+}

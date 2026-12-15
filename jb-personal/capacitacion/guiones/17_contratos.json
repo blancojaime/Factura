@@ -1,0 +1,153 @@
+{
+ "id": 17,
+ "slug": "contratos",
+ "modulo": "E",
+ "titulo": "Contratos: crear, calcular el fin y emitir con código",
+ "siguiente": "Adendas y modificatorios",
+ "pasos": [
+  {
+   "texto": "Este módulo genera los contratos de personal eventual y de consultores en línea, a partir de los modelos de la entidad. En este video veremos cómo crear un contrato, calcular su fecha de finalización y emitirlo con su código.",
+   "acciones": [
+    {
+     "ir": "Contratos y adendas"
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  },
+  {
+   "texto": "Hay cuatro pestañas: Contratos y adendas, Vencimientos, Modelos en Word, y Códigos y alertas. Empezamos en la primera, donde está la lista de contratos de la entidad.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Pulse Nuevo contrato. Elija a la persona de la lista; si todavía no está registrada, puede elegir Nuevo para ingresar sus datos aquí mismo. Después elija la modalidad: personal eventual o consultor en línea.",
+   "acciones": [
+    {
+     "click": "button:text-is(\"Nuevo contrato\")"
+    },
+    {
+     "esperar": 1000
+    },
+    {
+     "elegir": [
+      "select[name=empleado_id]",
+      "4"
+     ]
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  },
+  {
+   "texto": "Complete el cargo, la unidad, la partida presupuestaria y el monto mensual. Luego indique la fecha de inicio y el plazo, por ejemplo tres meses.",
+   "acciones": [
+    {
+     "llenar": [
+      "input[name=monto]",
+      "4200"
+     ]
+    },
+    {
+     "llenar": [
+      "input[name=fecha_inicio]",
+      "2026-12-01"
+     ]
+    },
+    {
+     "llenar": [
+      "input[name=plazo_valor]",
+      "3"
+     ]
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  },
+  {
+   "texto": "El sistema calcula solo la fecha de finalización a partir del inicio y del plazo, contando meses comerciales de treinta días. Y calcula también el monto total del contrato. Puede revisarlos antes de seguir.",
+   "acciones": [
+    {
+     "resaltar": "input[name=fecha_fin]"
+    },
+    {
+     "esperar": 3000
+    }
+   ]
+  },
+  {
+   "texto": "Complete el objeto del contrato y la fecha de suscripción. Más abajo hay una sección plegable, Datos del proceso de contratación, que veremos en otro video.",
+   "acciones": [
+    {
+     "quitar": 0
+    },
+    {
+     "llenar": [
+      "input[name=fecha_suscripcion]",
+      "2026-11-30"
+     ]
+    },
+    {
+     "esperar": 2000
+    }
+   ]
+  },
+  {
+   "texto": "Con Guardar borrador conserva el contrato sin código. Cuando esté listo, pulse Guardar y emitir. El sistema asigna el código del contrato, con el formato configurado por su entidad, y lo bloquea para evitar cambios.",
+   "acciones": [
+    {
+     "click": "button:has-text(\"Guardar y emitir\")"
+    },
+    {
+     "esperar": 3000
+    }
+   ]
+  },
+  {
+   "texto": "Con el botón Descargar Word obtiene el contrato listo, con todos los datos ya completados, para revisarlo, imprimirlo y firmarlo. Si el contrato se emite por error, puede anularlo indicando el motivo.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Si el contrato corresponde a una persona que aún no está registrada, puede crearla aquí mismo, y el sistema la agrega a la lista de Personal con los datos del contrato. Así evita registrar la misma información dos veces.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "La modalidad determina el modelo de Word que se utiliza: el del consultor en línea, que tiene veinticuatro cláusulas, o el del personal eventual. Elegir bien la modalidad desde el inicio evita tener que rehacer el documento.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Revise siempre el monto total y la fecha de fin antes de emitir. Una vez emitido el contrato, esos datos solo se modifican mediante un contrato modificatorio.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Recuerde: los textos legales de los modelos deben ser validados por la Unidad Jurídica de su entidad. El sistema automatiza la redacción, pero la responsabilidad del contenido es siempre de la entidad. Gracias por su atención.",
+   "acciones": [
+    {
+     "esperar": 1500
+    }
+   ]
+  }
+ ]
+}

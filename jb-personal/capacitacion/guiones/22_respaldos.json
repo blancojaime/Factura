@@ -1,0 +1,130 @@
+{
+ "id": 22,
+ "slug": "respaldos",
+ "modulo": "F",
+ "titulo": "Respaldos y restauración",
+ "siguiente": "Auditoría y bitácora",
+ "pasos": [
+  {
+   "texto": "La información de personal y de asistencia es valiosa. En este video aprenderá a proteger sus datos con copias de seguridad, y a verificarlas.",
+   "acciones": [
+    {
+     "ir": "Respaldos"
+    }
+   ]
+  },
+  {
+   "texto": "Entre a la opción Respaldos, que solo ve el Administrador. La primera tarjeta crea una copia de seguridad cifrada de toda la base de datos. El cifrado usa una contraseña que usted elige, y sin ella el respaldo no se puede abrir.",
+   "acciones": [
+    {
+     "resaltar": ".card >> nth=0"
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Escriba una contraseña de al menos ocho caracteres y anótela en un lugar seguro, separado de la computadora. Esto es muy importante: si la pierde, nadie podrá recuperar el respaldo.",
+   "acciones": [
+    {
+     "quitar": 0
+    },
+    {
+     "llenar": [
+      "input[type=password]",
+      "RespaldoSeguro#26"
+     ]
+    },
+    {
+     "esperar": 800
+    }
+   ]
+  },
+  {
+   "texto": "En Destino puede indicar una carpeta o una memoria USB, por ejemplo la unidad E, para que además de guardarse en la computadora, se copie allí. Es la mejor práctica: nunca deje los respaldos solo en el mismo equipo.",
+   "acciones": [
+    {
+     "llenar": [
+      "input[placeholder^=\"Opcional\"]",
+      ""
+     ]
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  },
+  {
+   "texto": "Pulse Crear respaldo. En pocos segundos el respaldo queda registrado en la lista, con su fecha, el nombre del archivo, el tamaño, el usuario y una huella de verificación, llamada SHA-256.",
+   "acciones": [
+    {
+     "click": "button:text-is(\"Crear respaldo\")"
+    },
+    {
+     "esperar": 3500
+    }
+   ]
+  },
+  {
+   "texto": "La huella SHA-256 sirve para comprobar que el archivo no se dañó ni fue modificado. Puede descargar el respaldo con el botón Descargar, y guardar el archivo y su huella en una memoria USB o en un disco externo.",
+   "acciones": [
+    {
+     "resaltar": "table"
+    },
+    {
+     "esperar": 3000
+    }
+   ]
+  },
+  {
+   "texto": "La segunda tarjeta sirve para verificar y restaurar. Elija el archivo de respaldo, escriba su huella y la contraseña, y pulse Verificar integridad para comprobar que está sano, sin tocar los datos actuales.",
+   "acciones": [
+    {
+     "quitar": 0
+    },
+    {
+     "resaltar": ".card >> nth=1"
+    },
+    {
+     "esperar": 3000
+    }
+   ]
+  },
+  {
+   "texto": "El botón Restaurar reemplaza todos los datos actuales por los del respaldo. Antes de hacerlo el sistema guarda una copia de lo que había, por seguridad. Úselo solo ante una pérdida de datos o un problema grave, y con la guía del administrador del sistema.",
+   "acciones": [
+    {
+     "resaltar": "button:text-is(\"Restaurar\")"
+    },
+    {
+     "esperar": 3000
+    }
+   ]
+  },
+  {
+   "texto": "Practique al menos una vez la verificación de un respaldo, en un momento tranquilo y no en una emergencia. Así comprobará que su contraseña y su archivo funcionan, y sabrá cómo proceder cuando realmente lo necesite.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Defina un responsable y una frecuencia. Por ejemplo, el Administrador hace un respaldo cada viernes y otro al cerrar cada periodo, y entrega una copia a la unidad de sistemas.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Recomendaciones: haga un respaldo al cerrar cada periodo, antes de actualizar el programa y antes de importaciones grandes. Y guarde copias fuera de la computadora. Gracias por su atención.",
+   "acciones": [
+    {
+     "quitar": 0
+    }
+   ]
+  }
+ ]
+}

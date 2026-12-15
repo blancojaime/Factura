@@ -1,0 +1,133 @@
+{
+ "id": 24,
+ "slug": "problemas_frecuentes",
+ "modulo": "F",
+ "titulo": "Problemas frecuentes y cómo pedir ayuda",
+ "siguiente": null,
+ "pasos": [
+  {
+   "texto": "Para terminar esta capacitación, repasaremos los problemas más frecuentes que tienen los usuarios, y cómo resolverlos o dónde pedir ayuda.",
+   "acciones": [
+    {
+     "ir": "Inicio / Planilla"
+    }
+   ]
+  },
+  {
+   "texto": "Primer problema: el sistema no abre en el navegador. Verifique que la dirección sea la correcta, la que indicó el administrador. Si no abre, en el menú Inicio de Windows, dentro de JB-Personal, hay un acceso llamado Diagnóstico, que revisa el servicio y muestra qué falla.",
+   "acciones": [
+    {
+     "esperar": 3000
+    }
+   ]
+  },
+  {
+   "texto": "Segundo problema: aparecen faltas que no corresponden. Casi siempre se debe a que el código del reloj de la persona, en su ficha, no coincide con el del reloj, o a que falta importar las marcaciones. Revise la pantalla Marcaciones, en la lista de identificadores sin servidor asociado.",
+   "acciones": [
+    {
+     "ir": "Marcaciones"
+    },
+    {
+     "bajar": 500
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Tercer problema: no deja registrar un permiso, una multa o una importación. Probablemente el periodo ya está cerrado. Pida al Administrador que lo reabra, si corresponde, indicando el motivo.",
+   "acciones": [
+    {
+     "bajar": -800
+    },
+    {
+     "ir": "Permisos y boletas"
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Cuarto problema: un mensaje de error en rojo. Léalo con atención: casi siempre dice exactamente qué dato falta o está mal, por ejemplo una fecha fuera de rango, un código repetido, o un campo obligatorio vacío.",
+   "acciones": [
+    {
+     "ir": "Personal"
+    },
+    {
+     "click": "button:text-is(\"Nuevo servidor\")"
+    },
+    {
+     "esperar": 800
+    },
+    {
+     "click": "dialog button:text-is(\"Guardar\")"
+    },
+    {
+     "esperar": 2000
+    }
+   ]
+  },
+  {
+   "texto": "Quinto problema: un dato se registró mal. La mayoría de los datos se pueden corregir editando la ficha. Los documentos emitidos, como memorándums y contratos, no se editan: se anulan con un motivo y se emiten de nuevo, porque la numeración no se reutiliza.",
+   "acciones": [
+    {
+     "click": "dialog button:text-is(\"Cerrar\")"
+    },
+    {
+     "ir": "Memorándums"
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Antes de cualquier actualización del programa o cambio grande, haga siempre un respaldo, como vimos en el video de respaldos. Sus datos nunca se pierden al actualizar, pero un respaldo le da tranquilidad.",
+   "acciones": [
+    {
+     "ir": "Respaldos"
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Si el problema persiste, anote qué estaba haciendo, qué mensaje apareció y la hora, y comuníquese con el administrador del sistema o con su proveedor. La bitácora de auditoría ayuda a reconstruir lo ocurrido.",
+   "acciones": [
+    {
+     "ir": "Auditoría"
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Si olvidó su contraseña, solo el Administrador puede restablecerla desde la opción Usuarios. Por seguridad, el sistema no envía contraseñas por correo ni las muestra a nadie.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Finalmente, recuerde revisar el manual de usuario, que se incluye con el programa, y está disponible en el menú Inicio, dentro de la carpeta JB-Personal. Contiene la explicación detallada de cada pantalla.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Con esto concluye la capacitación de JB-Personal. Recuerde que puede volver a ver cualquier video las veces que necesite, y que el manual de usuario tiene el detalle de cada pantalla. Gracias por su atención, y mucho éxito en su trabajo con el sistema.",
+   "acciones": [
+    {
+     "ir": "Inicio / Planilla"
+    }
+   ]
+  }
+ ]
+}

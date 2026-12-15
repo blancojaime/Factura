@@ -1,0 +1,76 @@
+import json, pathlib
+D = pathlib.Path(__file__).parent
+def guardar(g):
+    (D / f"{g['id']:02d}_{g['slug']}.json").write_text(json.dumps(g, ensure_ascii=False, indent=1), encoding="utf-8")
+DATOS = str(D.parent / "datos" / "personal_demo.xlsx")
+
+guardar({"id": 4, "slug": "feriados_unidades", "modulo": "B", "titulo": "Unidades organizacionales, feriados y calendario", "siguiente": "Registrar y editar personal", "pasos": [
+ {"texto": "En este video aprenderá a mantener dos datos que el sistema necesita para calcular bien la asistencia: las unidades organizacionales y los feriados del año.",
+  "acciones": [{"ir": "Configuración"}]},
+ {"texto": "Empecemos por los feriados. Un feriado es un día en que el personal no está obligado a asistir, por lo que el sistema no cuenta falta ni retraso ese día.",
+  "acciones": [{"bajar": 2600}, {"esperar": 1200}]},
+ {"texto": "Al final de la pantalla de Configuración encontrará la tarjeta Feriados con el año en curso. Ahí aparece la lista de los feriados ya cargados, con su fecha y su descripción.",
+  "acciones": [{"resaltar": "div.card:has(h3:text(\"Feriados\"))"}, {"esperar": 1500}]},
+ {"texto": "Para agregar uno nuevo, elija la fecha, escriba una descripción, por ejemplo, Aniversario del municipio, y pulse Agregar. Los feriados nacionales se cargan al comenzar el año, y los municipales los debe registrar usted.",
+  "acciones": [{"quitar": 0}, {"llenar": ["div.card:has(h3:text(\"Feriados\")) input[type=date]", "2026-11-26"]}, {"llenar": ["div.card:has(h3:text(\"Feriados\")) input[placeholder=Descripción]", "Aniversario del municipio"]},
+              {"click": "div.card:has(h3:text(\"Feriados\")) button:text-is(\"Agregar\")"}, {"esperar": 1500}]},
+ {"texto": "El feriado aparece de inmediato en la lista. Si se equivoca, pulse el botón de quitar de esa fila y vuelva a registrarlo. Después de agregar un feriado, recuerde reprocesar el periodo si ya lo había procesado.",
+  "acciones": [{"resaltar": "div.card:has(h3:text(\"Feriados\")) table"}, {"esperar": 1500}]},
+ {"texto": "Ahora las unidades organizacionales, que son las direcciones, secretarías o áreas donde trabaja el personal. Sirven para agrupar los reportes y para dirigir memorándums e instructivos.",
+  "acciones": [{"quitar": 0}, {"ir": "Personal"}]},
+ {"texto": "No hace falta crear las unidades una por una. Se registran solas cuando usted las escribe por primera vez en la ficha de un servidor, o cuando las incluye en la planilla de importación de personal.",
+  "acciones": [{"click": "button:text-is(\"Nuevo servidor\")"}, {"esperar": 800}]},
+ {"texto": "Observe el campo Unidad organizacional: al escribir, el sistema le sugiere las unidades que ya existen. Elija una de la lista, o escriba una nueva si todavía no existe.",
+  "acciones": [{"click": "dialog input[name=unidad]"}, {"llenar": ["dialog input[name=unidad]", "Dirección de Planificación"]}, {"esperar": 1500}]},
+ {"texto": "Cuide escribir siempre el nombre igual, con las mismas tildes y mayúsculas, para no duplicar unidades. Por ejemplo, Dirección de Planificación y Direccion de Planificacion serían dos unidades distintas.",
+  "acciones": [{"esperar": 2000}]},
+ {"texto": "Con los feriados al día y las unidades bien escritas, el sistema calcula correctamente los días laborables de cada mes. En el siguiente video registraremos al personal. Gracias por su atención.",
+  "acciones": [{"click": "dialog button:text-is(\"Cerrar\")"}, {"esperar": 800}]},
+]})
+
+guardar({"id": 5, "slug": "registrar_personal", "modulo": "B", "titulo": "Registrar y editar personal: ítem, eventual y consultor", "siguiente": "Importar personal desde Excel o CSV", "pasos": [
+ {"texto": "En este video aprenderá a registrar un servidor, a buscarlo y a modificar sus datos. El sistema maneja tres modalidades: personal permanente con ítem, personal eventual y consultores individuales de línea.",
+  "acciones": [{"ir": "Personal"}]},
+ {"texto": "Entre a la opción Personal. Aparece la lista de todos los servidores con su código, cédula, cargo, unidad, modalidad, haber o honorario y estado. Arriba hay un cuadro de búsqueda: escriba parte del apellido o de la cédula y la lista se filtra al instante.",
+  "acciones": [{"resaltar": "table"}, {"esperar": 1500}, {"quitar": 0}, {"llenar": ["input >> nth=0", "Flores"]}, {"esperar": 1500}, {"llenar": ["input >> nth=0", ""]}]},
+ {"texto": "Para registrar a una persona nueva, pulse Nuevo servidor. Se abre la ficha con tres partes: datos de identificación, datos personales y contrato vigente.",
+  "acciones": [{"click": "button:text-is(\"Nuevo servidor\")"}, {"esperar": 800}]},
+ {"texto": "Primero, el código del reloj. Es el número con el que la persona marca en el reloj biométrico, y debe ser único. Luego la cédula de identidad, con su complemento y lugar de expedición si corresponde, y el número de cuenta de la Gestora, si lo tiene.",
+  "acciones": [{"llenar": ["dialog input[name=codigo]", "9201"]}, {"llenar": ["dialog input[name=ci]", "9200001"]}, {"llenar": ["dialog input[name=expedido]", "LP"]}]},
+ {"texto": "Después los nombres, los apellidos y el cargo. Escriba el cargo tal como figura en el manual de puestos o en el memorándum de designación.",
+  "acciones": [{"llenar": ["dialog input[name=nombres]", "Mariana"]}, {"llenar": ["dialog input[name=apellidos]", "Ejemplo Condori"]}, {"llenar": ["dialog input[name=cargo]", "Técnico en Contabilidad"]},
+              {"llenar": ["dialog input[name=unidad]", "Dirección Financiera"]}]},
+ {"texto": "Si la persona tiene un horario distinto al horario por defecto, elíjalo aquí. Los datos personales, como domicilio, profesión y estado civil, son opcionales para la asistencia, pero se usan después para generar los contratos, así que conviene registrarlos ahora.",
+  "acciones": [{"llenar": ["dialog input[name=domicilio]", "Calle Ejemplo N° 123, Zona Central"]}, {"llenar": ["dialog input[name=profesion]", "Contadora"]}, {"esperar": 800}]},
+ {"texto": "Ahora el contrato vigente. Elija la modalidad: Permanente, para personal con ítem; Eventual; o Consultor en Línea. Indique la partida presupuestaria y el haber básico, o el honorario mensual si es consultor.",
+  "acciones": [{"elegir": ["dialog select[name=modalidad]", "PERMANENTE"]}, {"llenar": ["dialog input[name=partida]", "11000"]}, {"llenar": ["dialog input[name=haber_basico]", "5200"]}]},
+ {"texto": "Complete la fecha de ingreso y, si es contrato por tiempo definido, la fecha de fin. También puede anotar el número del memorándum o del contrato de designación. Cuando todo esté correcto, pulse Guardar.",
+  "acciones": [{"llenar": ["dialog input[name=fecha_inicio]", "2026-03-02"]}, {"llenar": ["dialog input[name=nro_documento]", "MEMO-014/2026"]}, {"click": "dialog button:text-is(\"Guardar\")"}, {"esperar": 1800}]},
+ {"texto": "La persona ya aparece en la lista. Para modificar sus datos, pulse Ver o editar en su fila, cambie lo necesario y guarde de nuevo. Un cambio de haber o de cargo queda registrado en la auditoría.",
+  "acciones": [{"llenar": ["input >> nth=0", "Ejemplo Condori"]}, {"esperar": 1200}, {"click": "tbody tr:has-text(\"Ejemplo Condori\") button:text-is(\"Ver / editar\")"}, {"esperar": 2000}]},
+ {"texto": "Si la persona deja la institución, no se borra: en su ficha use el botón Registrar baja, e indique la fecha efectiva y la causal, como renuncia o fin de contrato. Así su historial queda conservado y aparece en la planilla de personal desvinculado.",
+  "acciones": [{"resaltar": "dialog button:text-is(\"Registrar baja\")"}, {"esperar": 1500}]},
+ {"texto": "Recuerde: el código del reloj y la cédula no pueden repetirse. Con esto ya sabe registrar y mantener la ficha del personal. En el siguiente video veremos cómo cargar a muchas personas a la vez. Gracias por su atención.",
+  "acciones": [{"quitar": 0}, {"click": "dialog button:text-is(\"Cerrar\")"}]},
+]})
+
+guardar({"id": 6, "slug": "importar_personal", "modulo": "B", "titulo": "Importar personal desde Excel o CSV", "siguiente": "Importar marcaciones del reloj biométrico", "pasos": [
+ {"texto": "Cuando hay que registrar a decenas de personas, no conviene hacerlo una por una. En este video aprenderá a cargar todo el personal de una sola vez desde una planilla de Excel o un archivo CSV.",
+  "acciones": [{"ir": "Personal"}]},
+ {"texto": "Primero descargue la plantilla. En la pantalla Personal, pulse Descargar plantilla Excel. Se guarda un archivo con las columnas que el sistema espera, y una fila de ejemplo.",
+  "acciones": [{"click": "button:text-is(\"Descargar plantilla Excel\")"}, {"esperar": 1500}]},
+ {"texto": "Abra la plantilla en Excel y llene una fila por persona. Las columnas son: código del reloj, cédula, complemento, nombres, apellidos, cargo, unidad organizacional, modalidad, partida, haber básico, bono de antigüedad, fecha de ingreso, fecha de fin, estado y número de memorándum o contrato.",
+  "acciones": [{"esperar": 2500}]},
+ {"texto": "Tenga en cuenta tres reglas. La modalidad debe escribirse como Permanente, Eventual o Consultor en Línea. Las fechas van en formato día, mes y año. Y el código del reloj y la cédula no se pueden repetir entre personas.",
+  "acciones": [{"esperar": 2500}]},
+ {"texto": "Ya con el archivo listo, vuelva al sistema. En Importación masiva, pulse el selector de archivo y elija su planilla. Puede ser un archivo de Excel, o un CSV separado por punto y coma.",
+  "acciones": [{"archivo": ["input[type=file]", DATOS]}, {"esperar": 1500}]},
+ {"texto": "Luego pulse Importar. El sistema revisa cada fila, crea a las personas nuevas y actualiza a las que ya existían, identificándolas por su cédula.",
+  "acciones": [{"click": "button:text-is(\"Importar\")"}, {"esperar": 2500}]},
+ {"texto": "Al terminar, un mensaje indica cuántas personas se crearon, cuántas se actualizaron y cuántos errores hubo. Si hay errores, el sistema los lista con el número de fila y el motivo, para que los corrija en el archivo y vuelva a importarlo. Las filas correctas ya quedan guardadas.",
+  "acciones": [{"resaltar": ".muted[style*=pre-wrap]"}, {"esperar": 2000}]},
+ {"texto": "Verifique la carga buscando a alguna de las personas importadas. Como ve, aparecen con su unidad y su modalidad. Las unidades nuevas se crearon automáticamente.",
+  "acciones": [{"quitar": 0}, {"llenar": ["input >> nth=0", "Demostración"]}, {"esperar": 2000}]},
+ {"texto": "Un consejo final: antes de una importación grande, haga un respaldo desde la opción Respaldos, que veremos más adelante. Así podrá volver atrás ante cualquier imprevisto. Gracias por su atención, y nos vemos en el siguiente video.",
+  "acciones": [{"llenar": ["input >> nth=0", ""]}]},
+]})

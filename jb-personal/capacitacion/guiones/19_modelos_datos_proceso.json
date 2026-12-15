@@ -1,0 +1,111 @@
+{
+ "id": 19,
+ "slug": "modelos_datos_proceso",
+ "modulo": "E",
+ "titulo": "Modelos en Word y datos del proceso de contratación",
+ "siguiente": "Archivo del personal",
+ "pasos": [
+  {
+   "texto": "Los contratos se generan a partir de modelos en Word. En este video veremos cómo ver y ajustar esos modelos, y cómo completar los datos del proceso de contratación.",
+   "acciones": [
+    {
+     "ir": "Contratos y adendas"
+    },
+    {
+     "click": "button:text-is(\"Modelos (.docx)\")"
+    },
+    {
+     "esperar": 2000
+    }
+   ]
+  },
+  {
+   "texto": "La pestaña Modelos muestra los seis modelos base del sistema: el contrato principal del consultor, los dos contratos modificatorios, el contrato eventual y la adenda. Puede usar los que vienen, o cargar los propios de su entidad.",
+   "acciones": [
+    {
+     "resaltar": "table"
+    },
+    {
+     "esperar": 3000
+    }
+   ]
+  },
+  {
+   "texto": "Cada modelo usa marcas entre llaves, por ejemplo nombre del contratado o monto. El sistema reemplaza esas marcas con los datos del contrato. Si quiere un modelo propio, escríbalo en Word con esas mismas marcas y cárguelo aquí.",
+   "acciones": [
+    {
+     "quitar": 0
+    },
+    {
+     "esperar": 3000
+    }
+   ]
+  },
+  {
+   "texto": "Volvamos a un contrato nuevo. En la sección plegable Datos del proceso de contratación, usted puede ingresar los datos que completan las cláusulas: la convocatoria, la modalidad, el lugar de firma y otros.",
+   "acciones": [
+    {
+     "click": "button:text-is(\"Contratos y adendas\")"
+    },
+    {
+     "click": "button:text-is(\"Nuevo contrato\")"
+    },
+    {
+     "esperar": 1000
+    },
+    {
+     "click": "summary:has-text(\"Datos del proceso\")"
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Todos estos campos son opcionales. Lo que queda vacío se marca en el Word como corchete, Completar, para que no se olvide revisarlo antes de firmar.",
+   "acciones": [
+    {
+     "bajar": 300
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Si su entidad usa un modelo propio, pídale a la Unidad Jurídica que lo prepare en Word, con las marcas del sistema. Una vez cargado, puede elegir cuál usar en cada contrato nuevo, desde la lista de modelos.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "El sistema guarda una copia del modelo con el que se emitió cada contrato. Así, aunque después cambie el modelo, el documento anterior siempre se puede regenerar tal como se firmó.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Tenga en cuenta que el sistema ya incluye los modelos base de la entidad. No es necesario crear nada para empezar a trabajar: solo ajuste los textos si la Unidad Jurídica lo indica.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Se recomienda llenar estos datos desde el origen, porque así el contrato sale casi completo. La Unidad Jurídica solo necesita revisar el texto final. Gracias por su atención.",
+   "acciones": [
+    {
+     "click": "dialog button:text-is(\"Cerrar\")"
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  }
+ ]
+}

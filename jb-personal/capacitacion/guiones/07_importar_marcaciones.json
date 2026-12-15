@@ -1,0 +1,147 @@
+{
+ "id": 7,
+ "slug": "importar_marcaciones",
+ "modulo": "C",
+ "demo_minimo": true,
+ "titulo": "Importar marcaciones del reloj biométrico",
+ "siguiente": "Asistencia diaria: faltas y atrasos",
+ "pasos": [
+  {
+   "texto": "En este video aprenderá a traer al sistema las marcaciones que registra el reloj biométrico durante el mes. Es el primer paso del ciclo mensual de asistencia.",
+   "acciones": [
+    {
+     "ir": "Marcaciones"
+    }
+   ]
+  },
+  {
+   "texto": "Primero, descargue el archivo desde el reloj. Casi todos los relojes permiten exportar las marcaciones a una memoria USB, en un archivo con extensión punto dat, punto txt, punto csv o Excel. El sistema entiende los formatos de las marcas más comunes.",
+   "acciones": [
+    {
+     "resaltar": "input[type=file]"
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  },
+  {
+   "texto": "En la pantalla Marcaciones, elija el archivo del reloj con el selector de archivo. Aquí usaremos un archivo de demostración con las marcaciones de noviembre.",
+   "acciones": [
+    {
+     "quitar": 0
+    },
+    {
+     "archivo": [
+      "input[type=file]",
+      "/home/user/Factura/jb-personal/capacitacion/datos/marcas_demo_nov2026.dat"
+     ]
+    },
+    {
+     "esperar": 1200
+    }
+   ]
+  },
+  {
+   "texto": "Deje el perfil en Automático: el sistema detecta solo la estructura del archivo. Revise el formato de fecha. En Bolivia lo normal es día, mes y año, pero este archivo trae la fecha como año, mes y día, así que elegimos esa opción.",
+   "acciones": [
+    {
+     "elegir": [
+      "select >> nth=1",
+      "ymd"
+     ]
+    },
+    {
+     "esperar": 1200
+    }
+   ]
+  },
+  {
+   "texto": "Pulse Importar. El sistema lee cada línea, descarta las repetidas y guarda las marcas nuevas, tal como las entregó el reloj. Las marcas no se pueden editar después, y eso es una garantía de transparencia para el control de asistencia.",
+   "acciones": [
+    {
+     "click": "button:text-is(\"Importar\")"
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "El resultado indica cuántas marcas se leyeron, cuántas son nuevas, cuántas ya estaban duplicadas y cuántas se rechazaron, con el motivo. Si importa dos veces el mismo archivo, la segunda vez todas figurarán como duplicadas y no se cuentan de nuevo.",
+   "acciones": [
+    {
+     "resaltar": "pre.muted"
+    },
+    {
+     "esperar": 2000
+    }
+   ]
+  },
+  {
+   "texto": "Más abajo aparece la lista de identificadores del reloj que no corresponden a ningún servidor registrado. Si ve alguno, significa que esa persona marcó pero no está registrada, o que su código del reloj está mal escrito en su ficha. Corríjalo en Personal.",
+   "acciones": [
+    {
+     "quitar": 0
+    },
+    {
+     "bajar": 500
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  },
+  {
+   "texto": "Finalmente, la tabla Lotes importados guarda la historia de cada importación: el archivo, el formato, el usuario que lo cargó, la fecha y una huella digital que garantiza que el archivo no fue alterado.",
+   "acciones": [
+    {
+     "bajar": 500
+    },
+    {
+     "esperar": 2000
+    }
+   ]
+  },
+  {
+   "texto": "Si su reloj entrega un formato poco común y el sistema no lo reconoce, pulse Analizar estructura. Una pantalla le muestra las primeras filas del archivo y usted indica qué columna es la cédula, cuál la fecha y cuál la hora. Puede guardar esa configuración como perfil para usarla la próxima vez.",
+   "acciones": [
+    {
+     "bajar": -2000
+    },
+    {
+     "archivo": [
+      "input[type=file]",
+      "/home/user/Factura/jb-personal/capacitacion/datos/marcas_demo_nov2026.dat"
+     ]
+    },
+    {
+     "click": "button:text-is(\"Analizar estructura…\")"
+    },
+    {
+     "esperar": 3000
+    }
+   ]
+  },
+  {
+   "texto": "Con las marcaciones cargadas, el siguiente paso es procesar el periodo desde la pantalla de Inicio. Allí el sistema cruza las marcaciones con el horario, los permisos y los feriados para calcular faltas y retrasos. Lo veremos en los próximos videos. Gracias por su atención.",
+   "acciones": [
+    {
+     "click": "dialog button:text-is(\"Cerrar\")"
+    },
+    {
+     "esperar": 700
+    },
+    {
+     "ir": "Inicio / Planilla"
+    },
+    {
+     "click": "button:text-is(\"Procesar periodo\")"
+    },
+    {
+     "esperar": 2000
+    }
+   ]
+  }
+ ]
+}

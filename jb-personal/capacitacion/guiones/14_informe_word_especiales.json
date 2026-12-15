@@ -1,0 +1,113 @@
+{
+ "id": 14,
+ "slug": "informe_word_especiales",
+ "modulo": "D",
+ "titulo": "Informe en Word y planillas de nuevo personal y desvinculados",
+ "siguiente": "Memorándums y control de cites",
+ "pasos": [
+  {
+   "texto": "En este video veremos el informe técnico de asistencia en Word, y las dos planillas especiales: la de nuevo personal y la de personal desvinculado.",
+   "acciones": [
+    {
+     "ir": "Reportes"
+    }
+   ]
+  },
+  {
+   "texto": "El reporte uno es el Informe de asistencia de personal, en formato Word. Es un informe técnico completo y editable, con membrete, antecedentes, marco normativo, análisis, cuadro resumen, conclusiones y recomendaciones, y espacio para las firmas.",
+   "acciones": [
+    {
+     "resaltar": ".card:has(b:text-matches(\"^1\\\\.\"))"
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Esta es la primera página del informe. Como es un documento Word, usted puede modificarlo: ajustar el texto, agregar observaciones o cambiar el formato antes de firmarlo y enviarlo.",
+   "acciones": [
+    {
+     "quitar": 0
+    },
+    {
+     "visor": "/api/reportes/2026/11/informe.docx"
+    },
+    {
+     "esperar": 3500
+    },
+    {
+     "cerrar_visor": 0
+    }
+   ]
+  },
+  {
+   "texto": "Observe la casilla Emitir con número correlativo oficial. Si no la marca, el informe sale como borrador y no consume número. Si la marca, el sistema le asigna el siguiente cite correlativo y el informe queda como documento oficial. Marque la casilla solo cuando el informe sea definitivo.",
+   "acciones": [
+    {
+     "resaltar": ".card:has(b:text-matches(\"^1\\\\.\")) input[type=checkbox]"
+    },
+    {
+     "esperar": 3000
+    }
+   ]
+  },
+  {
+   "texto": "El reporte dos es la Planilla de nuevo personal. Lista las altas del periodo, es decir, las personas que ingresaron en el mes, con su designación o contrato, su partida presupuestaria y la fecha de vigencia. Se alimenta sola con los datos de la ficha de personal.",
+   "acciones": [
+    {
+     "quitar": 0
+    },
+    {
+     "resaltar": ".card:has(b:text-matches(\"^2\\\\.\"))"
+    },
+    {
+     "esperar": 3000
+    }
+   ]
+  },
+  {
+   "texto": "El reporte tres es la Planilla de personal desvinculado. Muestra las bajas del periodo, con la causal, por ejemplo renuncia o fin de contrato, y la fecha efectiva. Para que una persona aparezca aquí, hay que registrar su baja en su ficha, en la pantalla Personal, o emitir su memorándum de aceptación de renuncia.",
+   "acciones": [
+    {
+     "resaltar": ".card:has(b:text-matches(\"^3\\\\.\"))"
+    },
+    {
+     "esperar": 3500
+    }
+   ]
+  },
+  {
+   "texto": "El informe en Word es editable: puede ajustar el texto, agregar su firma y el sello, y completar cualquier observación particular de su entidad antes de remitirlo a la autoridad.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Las planillas de nuevo personal y de desvinculados son especialmente útiles, porque toman automáticamente las fechas de ingreso y de retiro de cada ficha. Por eso es importante mantener esas fechas al día.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Conserve en el archivo una copia de cada informe enviado, junto con el cite que le corresponde. Es la forma más simple de demostrar que se cumplió con los plazos de presentación.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Estas planillas se entregan habitualmente junto con la planilla de sueldos, como respaldo de los cambios de personal del mes. Gracias por su atención, y nos vemos en el siguiente video.",
+   "acciones": [
+    {
+     "quitar": 0
+    }
+   ]
+  }
+ ]
+}

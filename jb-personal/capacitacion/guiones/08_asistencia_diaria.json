@@ -1,0 +1,154 @@
+{
+ "id": 8,
+ "slug": "asistencia_diaria",
+ "modulo": "C",
+ "titulo": "Asistencia diaria: revisar faltas y atrasos",
+ "siguiente": "Permisos y boletas",
+ "pasos": [
+  {
+   "texto": "En este video aprenderá a revisar la asistencia de cada servidor día por día, después de procesar el periodo.",
+   "acciones": [
+    {
+     "ir": "Asistencia diaria"
+    }
+   ]
+  },
+  {
+   "texto": "Entre a Asistencia diaria. Arriba se elige el mes, el año y el servidor. Para cada día laborable, el sistema muestra la fecha, las marcas del reloj, el estado, los minutos de retraso, si fue falta, si está justificado y las observaciones.",
+   "acciones": [
+    {
+     "resaltar": ".card.row"
+    },
+    {
+     "esperar": 1500
+    },
+    {
+     "quitar": 0
+    },
+    {
+     "resaltar": "table"
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Los estados más frecuentes son: Presente, cuando marcó entrada y salida correctamente; Retraso, cuando llegó después de la hora más la tolerancia; y Falta, cuando no hay marcas en el día y no existe un permiso aprobado.",
+   "acciones": [
+    {
+     "quitar": 0
+    },
+    {
+     "bajar": 400
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Veamos a una persona con novedades. Elijamos a la servidora que tuvo faltas durante el mes. Las filas con falta aparecen marcadas con un color distinto, y la columna Falta indica cuántos días se descuentan.",
+   "acciones": [
+    {
+     "bajar": -800
+    },
+    {
+     "elegir": [
+      "select >> nth=1",
+      "4"
+     ]
+    },
+    {
+     "esperar": 2500
+    },
+    {
+     "bajar": 400
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  },
+  {
+   "texto": "Si un día figura como falta pero la persona sí asistió, revise dos cosas. Primero, que su código del reloj en la ficha de personal coincida con el del reloj. Segundo, que la marcación haya sido importada en Marcaciones. Las marcas no se editan: si faltó una, se regulariza con un permiso de olvido de marcación.",
+   "acciones": [
+    {
+     "bajar": -800
+    },
+    {
+     "esperar": 2000
+    }
+   ]
+  },
+  {
+   "texto": "Veamos ahora a una persona con retrasos. El sistema aplica la tolerancia del horario y, superada esta, calcula los minutos de retraso. Esos minutos se acumulan en el mes y se sancionan según la escala configurada.",
+   "acciones": [
+    {
+     "elegir": [
+      "select >> nth=1",
+      "2"
+     ]
+    },
+    {
+     "esperar": 2500
+    },
+    {
+     "bajar": 300
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  },
+  {
+   "texto": "Observe también las observaciones. Cuando el día está cubierto por un permiso, aparece el número de la boleta, y el día figura como justificado y no como falta. Esa es la forma correcta de justificar una ausencia.",
+   "acciones": [
+    {
+     "bajar": 700
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Para cada día, el sistema compara las marcaciones del reloj con el horario de la persona y determina si hay atraso, falta, salida anticipada o jornada completa. Los permisos aprobados y los feriados se descuentan automáticamente.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Si una persona olvidó marcar pero sí trabajó, no se modifica la marcación: se registra un permiso o una justificación con su respaldo, de modo que la corrección queda documentada y transparente.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Haga esta revisión varias veces al mes, no solo al final. Es mucho más fácil aclarar un atraso de hace tres días que uno de hace tres semanas, y evita sorpresas al procesar el periodo.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "El resumen del mes de todos los servidores está en la pantalla de Inicio, en la liquidación individual: faltas, minutos de retraso, descuentos y líquido pagable. Gracias por su atención, y nos vemos en el siguiente video.",
+   "acciones": [
+    {
+     "ir": "Inicio / Planilla"
+    },
+    {
+     "resaltar": "table"
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  }
+ ]
+}

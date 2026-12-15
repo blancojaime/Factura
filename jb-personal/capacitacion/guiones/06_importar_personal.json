@@ -1,0 +1,132 @@
+{
+ "id": 6,
+ "slug": "importar_personal",
+ "modulo": "B",
+ "titulo": "Importar personal desde Excel o CSV",
+ "siguiente": "Importar marcaciones del reloj biométrico",
+ "pasos": [
+  {
+   "texto": "Cuando hay que registrar a decenas de personas, no conviene hacerlo una por una. En este video aprenderá a cargar todo el personal de una sola vez desde una planilla de Excel o un archivo CSV.",
+   "acciones": [
+    {
+     "ir": "Personal"
+    }
+   ]
+  },
+  {
+   "texto": "Primero descargue la plantilla. En la pantalla Personal, pulse Descargar plantilla Excel. Se guarda un archivo con las columnas que el sistema espera, y una fila de ejemplo.",
+   "acciones": [
+    {
+     "click": "button:text-is(\"Descargar plantilla Excel\")"
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  },
+  {
+   "texto": "Abra la plantilla en Excel y llene una fila por persona. Las columnas son: código del reloj, cédula, complemento, nombres, apellidos, cargo, unidad organizacional, modalidad, partida, haber básico, bono de antigüedad, fecha de ingreso, fecha de fin, estado y número de memorándum o contrato.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Tenga en cuenta tres reglas. La modalidad debe escribirse como Permanente, Eventual o Consultor en Línea. Las fechas van en formato día, mes y año. Y el código del reloj y la cédula no se pueden repetir entre personas.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Ya con el archivo listo, vuelva al sistema. En Importación masiva, pulse el selector de archivo y elija su planilla. Puede ser un archivo de Excel, o un CSV separado por punto y coma.",
+   "acciones": [
+    {
+     "archivo": [
+      "input[type=file]",
+      "/home/user/Factura/jb-personal/capacitacion/datos/personal_demo.xlsx"
+     ]
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  },
+  {
+   "texto": "Luego pulse Importar. El sistema revisa cada fila, crea a las personas nuevas y actualiza a las que ya existían, identificándolas por su cédula.",
+   "acciones": [
+    {
+     "click": "button:text-is(\"Importar\")"
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Al terminar, un mensaje indica cuántas personas se crearon, cuántas se actualizaron y cuántos errores hubo. Si hay errores, el sistema los lista con el número de fila y el motivo, para que los corrija en el archivo y vuelva a importarlo. Las filas correctas ya quedan guardadas.",
+   "acciones": [
+    {
+     "resaltar": ".muted[style*=pre-wrap]"
+    },
+    {
+     "esperar": 2000
+    }
+   ]
+  },
+  {
+   "texto": "Verifique la carga buscando a alguna de las personas importadas. Como ve, aparecen con su unidad y su modalidad. Las unidades nuevas se crearon automáticamente.",
+   "acciones": [
+    {
+     "quitar": 0
+    },
+    {
+     "llenar": [
+      "input >> nth=0",
+      "Demostración"
+     ]
+    },
+    {
+     "esperar": 2000
+    }
+   ]
+  },
+  {
+   "texto": "Antes de importar, descargue siempre la plantilla oficial desde la pantalla de Personal. Así se asegura de que las columnas tengan los nombres correctos y estén en el orden que el sistema espera.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Si una fila tiene un problema, por ejemplo una cédula repetida o una fecha mal escrita, el sistema no la rechaza en silencio: le muestra un informe con el número de fila y el motivo, para que lo corrija en el archivo y lo vuelva a importar.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Las personas que ya existen se actualizan y las nuevas se crean, de modo que puede volver a importar el mismo archivo sin duplicar a nadie. Revise siempre el resultado en la lista de Personal.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Un consejo final: antes de una importación grande, haga un respaldo desde la opción Respaldos, que veremos más adelante. Así podrá volver atrás ante cualquier imprevisto. Gracias por su atención, y nos vemos en el siguiente video.",
+   "acciones": [
+    {
+     "llenar": [
+      "input >> nth=0",
+      ""
+     ]
+    }
+   ]
+  }
+ ]
+}

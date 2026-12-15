@@ -1,0 +1,165 @@
+{
+ "id": 9,
+ "slug": "permisos_boletas",
+ "modulo": "C",
+ "titulo": "Permisos y boletas en PDF, incluidos permisos por horas",
+ "siguiente": "Consultor en línea: día justificado",
+ "pasos": [
+  {
+   "texto": "En este video aprenderá a registrar permisos y licencias, a aprobarlos y a imprimir la boleta de permiso en PDF.",
+   "acciones": [
+    {
+     "ir": "Permisos y boletas"
+    }
+   ]
+  },
+  {
+   "texto": "Entre a Permisos y boletas. La lista muestra las solicitudes del mes elegido: el número de boleta, el servidor, el tipo, las fechas y horas, si es con o sin goce de haberes, quién autoriza y el estado: pendiente, aprobado, rechazado o anulado.",
+   "acciones": [
+    {
+     "resaltar": "table"
+    },
+    {
+     "esperar": 2500
+    },
+    {
+     "quitar": 0
+    }
+   ]
+  },
+  {
+   "texto": "Para registrar una solicitud, pulse Nueva solicitud. Elija al servidor y el tipo de permiso. El sistema incluye los tipos más usados: licencia médica, duelo, matrimonio, paternidad, lactancia, cumpleaños, comisión oficial, y permisos particulares con o sin goce de haberes.",
+   "acciones": [
+    {
+     "click": "button:text-is(\"Nueva solicitud\")"
+    },
+    {
+     "esperar": 800
+    },
+    {
+     "elegir": [
+      "dialog select[name=empleado_id]",
+      "1"
+     ]
+    },
+    {
+     "elegir": [
+      "dialog select[name=tipo_codigo]",
+      "PARTICULAR_CGH"
+     ]
+    }
+   ]
+  },
+  {
+   "texto": "Indique la fecha. Si el permiso es por un día completo, deje las horas vacías. Si es por horas, por ejemplo una salida de dos horas por la tarde, llene la hora desde y la hora hasta, y el sistema descontará solamente esas horas.",
+   "acciones": [
+    {
+     "llenar": [
+      "dialog input[name=fecha_desde]",
+      "2026-11-16"
+     ]
+    },
+    {
+     "llenar": [
+      "dialog input[name=hora_desde]",
+      "15:00"
+     ]
+    },
+    {
+     "llenar": [
+      "dialog input[name=hora_hasta]",
+      "17:00"
+     ]
+    }
+   ]
+  },
+  {
+   "texto": "Escriba el motivo y el documento de respaldo, si lo hay. En Autorizado por, anote el nombre del inmediato superior. Para los consultores es obligatorio el fiscal de servicio. Si el permiso ya fue autorizado, marque Aprobar de inmediato.",
+   "acciones": [
+    {
+     "llenar": [
+      "dialog input[name=motivo]",
+      "Trámite personal en el Banco Unión"
+     ]
+    },
+    {
+     "llenar": [
+      "dialog input[name=autorizado_por]",
+      "Director Financiero"
+     ]
+    },
+    {
+     "marcar": "dialog input[name=aprobar]"
+    }
+   ]
+  },
+  {
+   "texto": "Pulse Registrar. El sistema asigna un número de boleta correlativo y recalcula la asistencia del mes: esas dos horas quedan justificadas y no se cuentan como retraso ni como falta.",
+   "acciones": [
+    {
+     "click": "dialog button:text-is(\"Registrar\")"
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Esta es la boleta de permiso en PDF. Lleva los datos del servidor, el tipo, el periodo, el motivo, las firmas de solicitante y de quien autoriza, y el número correlativo. Puede imprimirla desde el botón Boleta PDF de cada fila.",
+   "acciones": [
+    {
+     "visor": "/api/permisos/2/boleta.pdf"
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Si la solicitud queda en estado pendiente, use el botón Aprobar cuando el superior la autorice, o Rechazar si no procede. Una solicitud aprobada que ya no corresponde se puede Anular, y la asistencia se vuelve a calcular.",
+   "acciones": [
+    {
+     "cerrar_visor": 0
+    },
+    {
+     "resaltar": "table"
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Tenga presente que no todos los permisos tienen el mismo efecto. Algunos, como la licencia médica con respaldo, no generan descuento. Otros, como los permisos particulares sin goce de haber, sí se descuentan en la planilla, y el sistema lo hace automáticamente.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Los permisos por horas se descuentan proporcionalmente. El sistema convierte las horas en la fracción de día correspondiente, y aplica el descuento según el haber de la persona.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Guarde la boleta firmada en el archivo de la persona. Es el respaldo ante cualquier revisión posterior, y evita discusiones sobre si el permiso fue o no autorizado.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Recuerde que no se pueden registrar permisos en un periodo ya cerrado. Gracias por su atención, y nos vemos en el siguiente video.",
+   "acciones": [
+    {
+     "quitar": 0
+    }
+   ]
+  }
+ ]
+}

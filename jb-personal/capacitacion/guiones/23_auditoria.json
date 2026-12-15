@@ -1,0 +1,93 @@
+{
+ "id": 23,
+ "slug": "auditoria",
+ "modulo": "F",
+ "titulo": "Auditoría y bitácora del sistema",
+ "siguiente": "Problemas frecuentes y cómo pedir ayuda",
+ "pasos": [
+  {
+   "texto": "Todo lo que se hace en JB-Personal queda registrado. En este video veremos la bitácora de auditoría, que muestra quién hizo qué y cuándo.",
+   "acciones": [
+    {
+     "ir": "Auditoría"
+    }
+   ]
+  },
+  {
+   "texto": "Entre a Auditoría. La tabla muestra, de la acción más reciente a la más antigua, el número de registro, la fecha y hora, el usuario, la acción, el elemento afectado y un detalle.",
+   "acciones": [
+    {
+     "resaltar": "table"
+    },
+    {
+     "esperar": 3000
+    }
+   ]
+  },
+  {
+   "texto": "Aquí aparecen, por ejemplo, el ingreso de usuarios, la creación de personal, la importación de marcaciones, el procesamiento y el cierre de periodos, los permisos, las multas, la emisión de contratos y la descarga de reportes.",
+   "acciones": [
+    {
+     "bajar": 400
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Cada registro lleva una huella digital que depende de los registros anteriores. Esto forma una cadena: si alguien intentara modificar o borrar un registro antiguo, la cadena se rompería y el sistema lo detectaría.",
+   "acciones": [
+    {
+     "bajar": -800
+    },
+    {
+     "esperar": 2000
+    }
+   ]
+  },
+  {
+   "texto": "Para comprobarlo, pulse Verificar integridad de la cadena. El sistema recorre todos los registros y confirma que ninguno fue alterado. Si todo está bien, muestra el mensaje Cadena íntegra, con la cantidad de registros revisados.",
+   "acciones": [
+    {
+     "click": "button:text-is(\"Verificar integridad de la cadena\")"
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "La bitácora es de solo lectura: nadie, ni siquiera el Administrador, puede editarla o borrarla desde el sistema. Por eso es una evidencia confiable ante una auditoría interna o externa.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Cuando haga una auditoría interna, puede descargar la bitácora completa en Excel, desde la misma pantalla, para filtrarla por usuario, por fecha o por tipo de acción.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "La bitácora también ayuda a capacitar: si un usuario cometió un error, puede ver exactamente qué pasos siguió, y corregir el procedimiento en lugar de buscar culpables.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Úsela también para aclarar dudas del día a día. Si alguien pregunta quién cambió el haber de una persona o quién anuló un permiso, la respuesta está en esta pantalla. Gracias por su atención, y nos vemos en el siguiente video.",
+   "acciones": [
+    {
+     "esperar": 1500
+    }
+   ]
+  }
+ ]
+}
