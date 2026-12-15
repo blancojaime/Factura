@@ -24,3 +24,11 @@ def reprocesar(db: Session, u: Usuario, fechas: list[date]):
         p = get_periodo(db, *k)
         if p.procesado_en and p.estado == "ABIERTO":
             procesar_periodo(db, k[0], k[1], u.username)
+
+
+def disposicion(nombre: str, modo: str = "attachment") -> str:
+    """Content-Disposition seguro: fallback ASCII + filename* UTF-8 (RFC 5987); sin comillas ni saltos de línea."""
+    from urllib.parse import quote
+    limpio = "".join(ch for ch in str(nombre) if ch not in '"\\/\r\n\x00').strip() or "archivo"
+    ascii_ = limpio.encode("ascii", "ignore").decode() or "archivo"
+    return f"{modo}; filename=\"{ascii_}\"; filename*=UTF-8''{quote(limpio)}"

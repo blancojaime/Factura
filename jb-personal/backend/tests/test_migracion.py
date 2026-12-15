@@ -50,3 +50,32 @@ print('OK')
 """, datos)
     assert "LIQ ['desc_multas', 'horas_permiso']" in salida and "ASIS ['parcial', 'parcial_sin_goce']" in salida
     assert "TABLAS True" in salida and "USUARIOS 1 EMPLEADOS 1" in salida and "PLANTILLAS 3" in salida and salida.strip().endswith("OK")
+
+
+def test_actualizacion_desde_v12_agrega_modulos_de_contratos_y_archivo():
+    datos = tempfile.mkdtemp()
+    _py("from app.db import init_db; init_db()", datos)
+    db = Path(datos) / "gam_personal.db"
+    con = sqlite3.connect(db)
+    con.execute("INSERT INTO empleado(codigo,ci,complemento,expedido,nombres,apellidos,cargo,nro_cua,activo) VALUES('1','111','','','Ana','Previa','C','',1)")
+    for col in ("domicilio", "profesion", "telefono", "correo", "nacionalidad", "estado_civil"):
+        con.execute(f"ALTER TABLE empleado DROP COLUMN {col}")
+    for t in ("contrato_doc", "contrato_modelo", "contrato_config", "doc_personal", "doc_requisito"):
+        con.execute(f"DROP TABLE {t}")
+    con.commit()
+    con.close()
+    salida = _py("""
+from app.db import init_db, SessionLocal, engine
+from sqlalchemy import text, inspect
+init_db()
+insp = inspect(engine)
+print('COLS', sorted(c['name'] for c in insp.get_columns('empleado') if c['name'] in ('domicilio','profesion','telefono','correo','nacionalidad','estado_civil')))
+print('TABLAS', all(insp.has_table(t) for t in ('contrato_doc','contrato_modelo','contrato_config','doc_personal','doc_requisito')))
+with SessionLocal() as s:
+    print('EMP', s.execute(text("select count(*), max(nacionalidad) from empleado")).fetchone())
+    print('MODELOS', s.execute(text("select count(*) from contrato_modelo where es_base")).scalar(), 'REQ', s.execute(text("select count(*) from doc_requisito")).scalar() > 10)
+init_db()
+print('OK')
+""", datos)
+    assert "COLS ['correo', 'domicilio', 'estado_civil', 'nacionalidad', 'profesion', 'telefono']" in salida and "TABLAS True" in salida
+    assert "EMP (1, 'Boliviana')" in salida and "MODELOS 3 REQ True" in salida and salida.strip().endswith("OK")

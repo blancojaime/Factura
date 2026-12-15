@@ -13,6 +13,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 from datetime import date, datetime, timedelta
@@ -173,4 +174,4 @@ def requiere_bloqueo(metodo: str, ruta: str) -> bool:
     """En modo bloqueado se permiten consultas (GET) y todo lo exento; se impiden escrituras y la generación de reportes."""
     if any(ruta.startswith(x) for x in EXENTAS) or not ruta.startswith("/api/"):
         return False
-    return metodo != "GET" or ruta.startswith("/api/reportes/")
+    return metodo != "GET" or ruta.startswith("/api/reportes/") or bool(re.search(r"(\.(pdf|docx|xlsx)|/(docx|reporte\.pdf|reporte\.docx))$", ruta))

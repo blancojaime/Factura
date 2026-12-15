@@ -227,6 +227,7 @@ def fijar_siguiente(db: Session, gestion: int, numero: int, usuario: str, motivo
 
 def series_cites(db: Session) -> list[dict]:
     """Vista general de TODAS las series de cites del sistema (memorándums, instructivos, boletas, informes)."""
-    nombres = {"MEMORANDUM": "Memorándums", "INSTRUCTIVO": "Instructivos", "BOLETA": "Boletas de permiso", "INFORME_ASIST": "Informes de asistencia"}
+    nombres = {"MEMORANDUM": "Memorándums", "INSTRUCTIVO": "Instructivos", "BOLETA": "Boletas de permiso", "INFORME_ASIST": "Informes de asistencia",
+               "CONTRATO_EV": "Contratos de personal eventual", "CONTRATO_CIL": "Contratos de consultores en línea"}
     return [{"serie": c.tipo, "nombre": nombres.get(c.tipo, c.tipo), "gestion": c.gestion, "ultimo": c.ultimo, "siguiente": c.ultimo + 1}
             for c in db.execute(select(Correlativo).order_by(Correlativo.gestion.desc(), Correlativo.tipo)).scalars()]

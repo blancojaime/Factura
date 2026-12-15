@@ -32,6 +32,12 @@ class EmpleadoIn(BaseModel):
     horario_id: int | None = None
     nro_cua: str = ""
     activo: bool = True
+    domicilio: str = Field(default="", max_length=250)
+    profesion: str = Field(default="", max_length=150)
+    telefono: str = Field(default="", max_length=40)
+    correo: str = Field(default="", max_length=150)
+    nacionalidad: str = Field(default="Boliviana", max_length=60)
+    estado_civil: str = Field(default="", max_length=30)
 
 
 class ContratoIn(BaseModel):
@@ -68,7 +74,8 @@ def _emp(e: Empleado, detalle=True):
     ult = cs[-1] if cs else None
     r = {"id": e.id, "codigo": e.codigo, "ci": e.ci, "complemento": e.complemento, "expedido": e.expedido,
          "nombres": e.nombres, "apellidos": e.apellidos, "cargo": e.cargo, "unidad": e.unidad.nombre if e.unidad else "",
-         "horario_id": e.horario_id, "nro_cua": e.nro_cua, "activo": e.activo,
+         "horario_id": e.horario_id, "nro_cua": e.nro_cua, "activo": e.activo, "domicilio": e.domicilio, "profesion": e.profesion, "telefono": e.telefono,
+         "correo": e.correo, "nacionalidad": e.nacionalidad, "estado_civil": e.estado_civil,
          "modalidad": ult.modalidad if ult else None, "haber_basico": float(ult.haber_basico) if ult else None,
          "fecha_inicio": ult.fecha_inicio.isoformat() if ult else None,
          "fecha_baja": ult.fecha_baja.isoformat() if ult and ult.fecha_baja else None}

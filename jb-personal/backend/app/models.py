@@ -115,6 +115,13 @@ class Empleado(Base):
     nro_cua: Mapped[str] = mapped_column(String(20), default="")
     activo: Mapped[bool] = mapped_column(Boolean, default=True)
     creado: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    # datos básicos para contratos y archivo de personal (v1.3)
+    domicilio: Mapped[str] = mapped_column(String(250), default="", server_default=text("''"))
+    profesion: Mapped[str] = mapped_column(String(150), default="", server_default=text("''"))
+    telefono: Mapped[str] = mapped_column(String(40), default="", server_default=text("''"))
+    correo: Mapped[str] = mapped_column(String(150), default="", server_default=text("''"))
+    nacionalidad: Mapped[str] = mapped_column(String(60), default="Boliviana", server_default=text("'Boliviana'"))
+    estado_civil: Mapped[str] = mapped_column(String(30), default="", server_default=text("''"))
     unidad: Mapped[UnidadOrganizacional | None] = relationship(lazy="joined")
     contratos: Mapped[list["Contrato"]] = relationship(back_populates="empleado", order_by="Contrato.fecha_inicio",
                                                        lazy="selectin")
@@ -464,3 +471,120 @@ class Memorandum(Base):
     emitido_por: Mapped[str] = mapped_column(String(60), default="")
     emitido_en: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     empleado: Mapped[Empleado | None] = relationship(lazy="joined")
+
+
+# ----------------------------------------------------------------- Contratos y adendas (v1.3)
+class ContratoConfig(Base):
+    """Parámetros de la codificación y de los alertas de contratos (una fila, id=1)."""
+    __tablename__ = "contrato_config"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    prefijo_principal: Mapped[str] = mapped_column(String(20), default="CT")      # CT-EV-021/2026
+    prefijo_adenda: Mapped[str] = mapped_column(String(20), default="AD")         # CT-EV-021/2026-AD01
+    dias_alerta: Mapped[int] = mapped_column(Integer, default=30)
+    bloquear_exceso_gestion: Mapped[bool] = mapped_column(Boolean, default=False)  # si True: no emite contratos que pasen del 31/12
+
+
+class ContratoModelo(Base):
+    """Modelo .docx con marcadores {{VARIABLE}} para elaborar contratos y adendas."""
+    __tablename__ = "contrato_modelo"
+    __table_args__ = (CheckConstraint("tipo in ('PRINCIPAL','ADENDA')", name="ck_cmodelo_tipo"),
+                      CheckConstraint("modalidad in ('EVENTUAL','CONSULTOR_LINEA','TODAS')", name="ck_cmodelo_mod"))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nombre: Mapped[str] = mapped_column(String(150), unique=True)
+    tipo: Mapped[str] = mapped_column(String(10))
+    modalidad: Mapped[str] = mapped_column(String(20), default="TODAS")
+    adenda_nro: Mapped[int] = mapped_column(Integer, default=0)                   # adendas: 0 cualquiera · 1 primera · 2 segunda y siguientes
+    descripcion: Mapped[str] = mapped_column(String(300), default="")
+    archivo: Mapped[bytes] = mapped_column(LargeBinary)
+    nombre_archivo: Mapped[str] = mapped_column(String(200), default="")
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    activo: Mapped[bool] = mapped_column(Boolean, default=True)
+    es_base: Mapped[bool] = mapped_column(Boolean, default=False)                 # modelo de ejemplo entregado con el sistema
+    sha256: Mapped[str] = mapped_column(String(64), default="")
+    creado_por: Mapped[str] = mapped_column(String(60), default="")
+    creado: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class ContratoDoc(Base):
+    """Contrato principal o adenda elaborados por el sistema (documento legal), con su codificación automática."""
+    __tablename__ = "contrato_doc"
+    __table_args__ = (CheckConstraint("tipo in ('PRINCIPAL','ADENDA')", name="ck_cdoc_tipo"),
+                      CheckConstraint("estado in ('BORRADOR','EMITIDO','ANULADO')", name="ck_cdoc_estado"),
+                      CheckConstraint("plazo_unidad in ('MESES','DIAS')", name="ck_cdoc_unidad"),
+                      UniqueConstraint("codigo", name="uq_cdoc_codigo"),
+                      Index("ix_cdoc_emp", "empleado_id", "fecha_inicio"))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    tipo: Mapped[str] = mapped_column(String(10))
+    estado: Mapped[str] = mapped_column(String(10), default="BORRADOR")
+    codigo: Mapped[str | None] = mapped_column(String(60), nullable=True)           # se asigna al EMITIR
+    serie: Mapped[str] = mapped_column(String(20), default="")                      # CT-EV / CT-CIL
+    gestion: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    correlativo: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    principal_id: Mapped[int | None] = mapped_column(ForeignKey("contrato_doc.id"), nullable=True)
+    nro_adenda: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    empleado_id: Mapped[int] = mapped_column(ForeignKey("empleado.id"))
+    contrato_id: Mapped[int | None] = mapped_column(ForeignKey("contrato.id"), nullable=True)   # contrato de planilla vinculado
+    modalidad: Mapped[str] = mapped_column(String(20))
+    cargo: Mapped[str] = mapped_column(String(250))
+    unidad: Mapped[str] = mapped_column(String(200), default="")
+    partida: Mapped[str] = mapped_column(String(10), default="")
+    monto: Mapped[Decimal] = mapped_column(MONEY)                                    # haber / honorario mensual
+    fecha_inicio: Mapped[date] = mapped_column(Date)
+    plazo_valor: Mapped[int] = mapped_column(Integer)
+    plazo_unidad: Mapped[str] = mapped_column(String(6), default="MESES")
+    fecha_fin: Mapped[date] = mapped_column(Date)                                    # CALCULADA a partir del inicio y el plazo
+    fecha_fin_anterior: Mapped[date | None] = mapped_column(Date, nullable=True)     # en adendas: fin que se amplía
+    fecha_suscripcion: Mapped[date] = mapped_column(Date)
+    modelo_id: Mapped[int | None] = mapped_column(ForeignKey("contrato_modelo.id"), nullable=True)
+    modelo_nombre: Mapped[str] = mapped_column(String(150), default="")              # instantánea del modelo usado
+    modelo_version: Mapped[int] = mapped_column(Integer, default=0)
+    objeto: Mapped[str] = mapped_column(Text, default="")
+    datos: Mapped[str] = mapped_column(Text, default="{}")                           # JSON: supervisor, funciones, observaciones…
+    advertencias: Mapped[str] = mapped_column(Text, default="[]")
+    motivo_anulacion: Mapped[str] = mapped_column(String(300), default="")
+    creado_por: Mapped[str] = mapped_column(String(60), default="")
+    creado: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    emitido_por: Mapped[str] = mapped_column(String(60), default="")
+    emitido_en: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    empleado: Mapped[Empleado] = relationship(lazy="joined")
+
+
+# ----------------------------------------------------------------- Archivo de documentación del personal (v1.3)
+class DocRequisito(Base):
+    """Documento que se exige al personal (configurable: se pueden agregar, quitar y reordenar)."""
+    __tablename__ = "doc_requisito"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nombre: Mapped[str] = mapped_column(String(200), unique=True)
+    descripcion: Mapped[str] = mapped_column(String(400), default="")
+    aplica_item: Mapped[bool] = mapped_column(Boolean, default=True)               # personal permanente / con ítem
+    aplica_eventual: Mapped[bool] = mapped_column(Boolean, default=True)
+    aplica_consultor: Mapped[bool] = mapped_column(Boolean, default=True)
+    obligatorio: Mapped[bool] = mapped_column(Boolean, default=True)
+    requiere_vencimiento: Mapped[bool] = mapped_column(Boolean, default=False)     # p. ej. certificados con vigencia
+    orden: Mapped[int] = mapped_column(Integer, default=100)
+    activo: Mapped[bool] = mapped_column(Boolean, default=True)
+    es_base: Mapped[bool] = mapped_column(Boolean, default=False)
+    clave: Mapped[str] = mapped_column(String(20), default="")                      # CONTRATO · ADENDA · MEMO_DESIGNACION: se vincula con documentos del sistema
+
+
+class DocPersonal(Base):
+    """Estado de un documento de un servidor: ENTREGADO (con o sin copia digital) o NO_APLICA. Sin fila = FALTANTE."""
+    __tablename__ = "doc_personal"
+    __table_args__ = (UniqueConstraint("empleado_id", "requisito_id", name="uq_doc_personal"),
+                      CheckConstraint("estado in ('ENTREGADO','NO_APLICA')", name="ck_docp_estado"))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    empleado_id: Mapped[int] = mapped_column(ForeignKey("empleado.id"))
+    requisito_id: Mapped[int] = mapped_column(ForeignKey("doc_requisito.id"))
+    estado: Mapped[str] = mapped_column(String(10), default="ENTREGADO")
+    fecha_entrega: Mapped[date | None] = mapped_column(Date, nullable=True)
+    folio: Mapped[str] = mapped_column(String(40), default="")
+    observacion: Mapped[str] = mapped_column(String(300), default="")
+    vence: Mapped[date | None] = mapped_column(Date, nullable=True)
+    archivo: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    nombre_archivo: Mapped[str] = mapped_column(String(200), default="")
+    mime: Mapped[str] = mapped_column(String(40), default="")
+    tamano: Mapped[int] = mapped_column(Integer, default=0)
+    sha256: Mapped[str] = mapped_column(String(64), default="")
+    actualizado_por: Mapped[str] = mapped_column(String(60), default="")
+    actualizado: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    requisito: Mapped[DocRequisito] = relationship(lazy="joined")
