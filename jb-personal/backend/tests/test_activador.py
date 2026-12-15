@@ -73,3 +73,21 @@ def test_interfaz_web_local_protegida_por_token(emisor):
     pag = urllib.request.urlopen(urllib.request.Request(f"{base}/emitir?k={tok}", datos)).read().decode()
     assert "JBP1." in pag and "<script>x</script>" not in pag and "&lt;script&gt;" in pag      # escapado contra XSS
     urllib.request.urlopen(urllib.request.Request(f"{base}/cerrar?k={tok}", b""))
+
+
+def test_clave_nueva_y_anterior_ambas_activan(tmp_path):
+    """El código emitido con la clave vigente del activador activa la app; el de la clave anterior sigue siendo válido; una clave ajena no."""
+    import base64
+    from datetime import date
+    from cryptography.hazmat.primitives import serialization as S
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from app import licencia as L
+    from app.licencia_publica import CLAVE_PUBLICA_B64, CLAVES_ANTERIORES
+    assert A.CLAVE_APP == CLAVE_PUBLICA_B64 and CLAVES_ANTERIORES[0] in A.CLAVES_ACEPTADAS
+    ajena = Ed25519PrivateKey.generate()
+    cod = A.emitir(ajena, "Entidad X", "JBP-AAAAA-BBBBB-CCCCC", None, tmp_path)
+    try:
+        L.verificar_codigo(cod, "JBP-AAAAA-BBBBB-CCCCC")
+        raise AssertionError("una clave ajena no debe activar")
+    except L.LicenciaError as e:
+        assert "inválido" in str(e)

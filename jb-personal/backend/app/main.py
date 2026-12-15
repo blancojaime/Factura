@@ -4,7 +4,7 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__, config, licencia as lic
@@ -76,4 +76,6 @@ if config.FRONTEND_DIR.is_dir():
 
     @app.get("/", include_in_schema=False)
     def index():
-        return FileResponse(config.FRONTEND_DIR / "index.html")
+        # los archivos de la interfaz llevan la versión en la URL: tras actualizar, el navegador nunca usa copias viejas
+        html = (config.FRONTEND_DIR / "index.html").read_text(encoding="utf-8").replace('/static/app.js"', f'/static/app.js?v={__version__}"').replace('/static/styles.css"', f'/static/styles.css?v={__version__}"')
+        return HTMLResponse(html, headers={"Cache-Control": "no-cache, must-revalidate"})

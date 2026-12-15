@@ -4,6 +4,9 @@
 
 Sistema para Gobiernos Autónomos Municipales: personal permanente, eventual y consultores en línea; importación de relojes biométricos de **distintas marcas**, motor de asistencia, permisos con boleta PDF, instructivos con cite correlativo, planillas, informe `.docx`, consolidado para la UAI/CGE (`.txt/.csv` y `.xlsx`), respaldos cifrados y **activación por licencia**.
 
+## Novedades de la versión 1.3.3
+* Corrige la **activación** («código inválido o alterado»): la aplicación acepta la clave de licencias vigente y la anterior; nuevo JB-Activador 1.2.0. El instalador reemplaza versiones anteriores de forma robusta (libera el puerto, abre la dirección con la versión para evitar copias viejas del navegador y avisa si responde otra versión).
+
 ## Novedades de la versión 1.3.2
 * La interfaz ya no se guarda en el navegador (tras actualizar se ven los módulos nuevos sin vaciar la caché) y el menú lateral muestra la versión instalada. **JB-Activador 1.1.0** verifica que su clave coincida con la de la aplicación.
 
@@ -53,7 +56,7 @@ En Windows use el instalador (`desktop/JBPersonal_Setup.exe`, ver el manual). La
 | `db/` | DDL SQL de SQLite y PostgreSQL |
 | `datos_prueba/` | Dataset de 5 servidores (CSV/DAT/XLSX) y script de carga |
 | `docs/` | **`Manual_JB-Personal.docx` / `.pdf`** (manual completo con capturas) · `ARQUITECTURA.md` · `MANUAL_IMPLEMENTACION.md` · `GUIA_PRUEBAS.md` |
-| `descargas/` | **`JB-Personal_v1.3.2.zip`**: instalador, manuales, hash y leeme en un solo comprimido |
+| `descargas/` | **`JB-Personal_v1.3.3.zip`**: instalador, manuales, hash y leeme en un solo comprimido |
 
 ## Instaladores
 ```bash

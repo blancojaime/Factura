@@ -24,7 +24,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from sqlalchemy.orm import Session
 
 from . import audit, config
-from .licencia_publica import CLAVE_PUBLICA_B64
+from .licencia_publica import CLAVE_PUBLICA_B64, CLAVES_ANTERIORES
 from .models import Licencia
 
 PRODUCTO = "JB-Personal"
@@ -72,10 +72,19 @@ def verificar_codigo(codigo: str, equipo: str | None = None, hoy: date | None = 
         raise LicenciaError("El código de activación tiene un formato inválido")
     if pref != PREFIJO:
         raise LicenciaError("El código de activación no corresponde a esta versión de JB-Personal")
+    valido = False
+    for clave in [CLAVE_PUBLICA_B64, *CLAVES_ANTERIORES]:
+        try:
+            Ed25519PublicKey.from_public_bytes(base64.b64decode(clave)).verify(_b64d(firma), _b64d(datos))
+            valido = True
+            break
+        except (InvalidSignature, ValueError):
+            continue
     try:
-        Ed25519PublicKey.from_public_bytes(base64.b64decode(CLAVE_PUBLICA_B64)).verify(_b64d(firma), _b64d(datos))
-        d = json.loads(_b64d(datos))
-    except (InvalidSignature, ValueError, json.JSONDecodeError):
+        d = json.loads(_b64d(datos)) if valido else None
+    except (ValueError, json.JSONDecodeError):
+        d = None
+    if not valido or not isinstance(d, dict):
         raise LicenciaError("Código de activación inválido o alterado")
     if d.get("p") != PRODUCTO:
         raise LicenciaError("El código no es para JB-Personal")

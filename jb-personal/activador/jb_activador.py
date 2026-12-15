@@ -13,9 +13,10 @@ Opción global:        --datos CARPETA   (carpeta de la clave y del historial; p
 """
 from __future__ import annotations
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 # Clave pública que lleva incorporada JB-Personal (backend/app/licencia_publica.py). Si la clave privada de este equipo no corresponde, las licencias NO activarán.
-CLAVE_APP = "z8KrQF3i+jnfcKV7MJlOhJL9ifHCdND5azJ+0HOgTGE="
+CLAVE_APP = "QG9ywfr1otWjxCQkjEVvwuaQmbwtqhcdRWqvtyn+D8w="
+CLAVES_ACEPTADAS = (CLAVE_APP, "z8KrQF3i+jnfcKV7MJlOhJL9ifHCdND5azJ+0HOgTGE=")   # vigente y anterior
 
 import argparse
 import base64
@@ -60,6 +61,14 @@ def cargar_clave(datos: Path, crear: bool = True) -> tuple[Ed25519PrivateKey, bo
     junto = Path(__file__).resolve().parent / "clave_privada.pem"
     if not f.exists() and junto.exists():
         shutil.copy(junto, f)
+    elif f.exists() and junto.exists():                     # clave de la PC que NO corresponde a la aplicación: se reemplaza por la incluida (la anterior queda como .bak)
+        try:
+            actual = publica_b64(S.load_pem_private_key(f.read_bytes(), None))
+            if actual not in CLAVES_ACEPTADAS and publica_b64(S.load_pem_private_key(junto.read_bytes(), None)) in CLAVES_ACEPTADAS:
+                f.rename(datos / f"clave_privada.{datetime.now():%Y%m%d%H%M%S}.bak")
+                shutil.copy(junto, f)
+        except (ValueError, OSError):
+            pass
     nueva = False
     if not f.exists():
         if not crear:
@@ -133,7 +142,7 @@ def pagina(token: str, datos: Path, msg: str = "", codigo: str = "", entidad: st
                   f'JB-Personal → Licencia (o se guarda como <code>licencia.jbp</code> en la carpeta de datos).</div>'
                   f'<label>Código</label><textarea readonly onclick="this.select()">{e(codigo)}</textarea>'
                   f'<a href="/licencia.jbp?k={token}&c={e(codigo)}"><button class="s" type="button">Descargar licencia.jbp</button></a>')
-    if msg == CLAVE_APP:
+    if msg in CLAVES_ACEPTADAS:
         verif = '<div class="ok">✔ La clave de este activador <b>coincide</b> con la de JB-Personal: las licencias emitidas activarán la aplicación.</div>'
     else:
         verif = ('<div class="mal">✘ La clave de este activador <b>NO coincide</b> con la incorporada en JB-Personal: las licencias emitidas no activarán. '

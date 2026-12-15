@@ -1,7 +1,7 @@
 <#  Registra JB-Personal como TAREA PROGRAMADA de arranque (SYSTEM): se inicia con el equipo, sin sesion de usuario,
     y se reinicia sola si falla. Parametros: -Dir <carpeta de instalacion>  [-Red]  [-Puerto 8765]
     -Red  : escucha en todas las interfaces y abre el puerto en el Firewall de Windows (acceso desde otras PC).      #>
-param([Parameter(Mandatory=$true)][string]$Dir, [switch]$Red, [int]$Puerto = 8765)
+param([Parameter(Mandatory=$true)][string]$Dir, [switch]$Red, [int]$Puerto = 8765, [string]$Version = "")
 $ErrorActionPreference = 'Stop'
 $Tarea = 'JB-Personal'
 $Datos = Join-Path $env:ProgramData 'JB-Personal'
@@ -23,7 +23,7 @@ if ($Red) { New-NetFirewallRule -DisplayName 'JB-Personal' -Direction Inbound -P
 
 Start-ScheduledTask -TaskName $Tarea
 for ($i = 0; $i -lt 40; $i++) {
-    try { $r = Invoke-WebRequest -UseBasicParsing -Uri "http://127.0.0.1:$Puerto/api/salud" -TimeoutSec 2; if ($r.StatusCode -eq 200) { Write-Output "OK: JB-Personal responde en http://127.0.0.1:$Puerto/"; exit 0 } } catch { Start-Sleep -Seconds 1 }
+    try { $r = Invoke-WebRequest -UseBasicParsing -Uri "http://127.0.0.1:$Puerto/api/salud" -TimeoutSec 2; if ($r.StatusCode -eq 200) { $v = ($r.Content | ConvertFrom-Json).version; if ($Version -and $v -ne $Version) { Write-Output "AVISO: responde la version $v y se esperaba $Version (hay otra instancia activa)"; exit 3 }; Write-Output "OK: JB-Personal $v responde en http://127.0.0.1:$Puerto/"; exit 0 } } catch { Start-Sleep -Seconds 1 }
 }
 Write-Output "AVISO: el servicio se registro pero no respondio en 40 s. Revise $Datos\logs\servicio.log"
 exit 2

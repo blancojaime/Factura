@@ -280,3 +280,9 @@ def test_interfaz_sin_cache_y_version(client):
     assert "no-cache" in client.get("/static/app.js").headers.get("cache-control", "")
     from app import __version__
     assert client.get("/api/salud").json()["version"] == __version__
+
+
+def test_index_con_version_en_los_recursos(client):
+    from app import __version__
+    t = client.get("/").text
+    assert f"/static/app.js?v={__version__}" in t and f"/static/styles.css?v={__version__}" in t

@@ -27,7 +27,7 @@ Actualizar: ejecute el instalador nuevo sobre el anterior (conserva datos y lice
 ## 3. Construir los instaladores
 ```bash
 cd jb-personal/desktop
-python build_installer.py --version 1.3.2 --manual ../docs/Manual_JB-Personal.pdf ../docs/Manual_JB-Personal.docx   # -> JBPersonal_Setup.exe
+python build_installer.py --version 1.3.3 --manual ../docs/Manual_JB-Personal.pdf ../docs/Manual_JB-Personal.docx   # -> JBPersonal_Setup.exe
 python build_activador.py --clave-privada RUTA/clave_privada.pem                                                    # -> JBActivador_Setup.exe (solo emisor)
 ```
 Requiere Python 3.9+, NSIS (`makensis`) e Internet. Los `.exe` y la clave privada **no se versionan**.

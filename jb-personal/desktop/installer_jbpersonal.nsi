@@ -27,23 +27,27 @@ BrandingText "JB-Personal · Jaime Blanco — Consultor Administrativo Financier
 !insertmacro MUI_LANGUAGE "Spanish"
 
 Function AbrirApp
-  ExecShell "open" "http://127.0.0.1:${PUERTO}/"
+  ExecShell "open" "http://127.0.0.1:${PUERTO}/?v=${VERSION}"
 FunctionEnd
 
 Section "JB-Personal (servicio)" SEC_APP
   SectionIn RO
   SetShellVarContext all
-  ; si ya estaba instalado: detener el servicio para poder reemplazar archivos
+  ; si ya estaba instalado: detener el servicio (y cualquier proceso que use el puerto) para poder reemplazar archivos
   IfFileExists "$INSTDIR\desktop\windows\detener_servicio.ps1" 0 +2
-    nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\desktop\windows\detener_servicio.ps1" -Dir "$INSTDIR"'
+    nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\desktop\windows\detener_servicio.ps1" -Dir "$INSTDIR" -Puerto ${PUERTO}'
+  SetOverwrite on
+  ; se borran los programas anteriores (la carpeta de datos está aparte, en ProgramData, y no se toca)
+  RMDir /r "$INSTDIR\backend"
+  RMDir /r "$INSTDIR\frontend"
   SetOutPath "$INSTDIR"
   File /r "${STAGE}\*.*"
   File "${ICON}"
   CreateDirectory "$SMPROGRAMS\JB-Personal"
-  WriteINIStr "$SMPROGRAMS\JB-Personal\JB-Personal.url" "InternetShortcut" "URL" "http://127.0.0.1:${PUERTO}/"
+  WriteINIStr "$SMPROGRAMS\JB-Personal\JB-Personal.url" "InternetShortcut" "URL" "http://127.0.0.1:${PUERTO}/?v=${VERSION}"
   WriteINIStr "$SMPROGRAMS\JB-Personal\JB-Personal.url" "InternetShortcut" "IconFile" "$INSTDIR\jb-personal.ico"
   WriteINIStr "$SMPROGRAMS\JB-Personal\JB-Personal.url" "InternetShortcut" "IconIndex" "0"
-  WriteINIStr "$DESKTOP\JB-Personal.url" "InternetShortcut" "URL" "http://127.0.0.1:${PUERTO}/"
+  WriteINIStr "$DESKTOP\JB-Personal.url" "InternetShortcut" "URL" "http://127.0.0.1:${PUERTO}/?v=${VERSION}"
   WriteINIStr "$DESKTOP\JB-Personal.url" "InternetShortcut" "IconFile" "$INSTDIR\jb-personal.ico"
   WriteINIStr "$DESKTOP\JB-Personal.url" "InternetShortcut" "IconIndex" "0"
   CreateShortcut "$SMPROGRAMS\JB-Personal\Administrar el servicio.lnk" "$INSTDIR\desktop\windows\Administrar JB-Personal.bat" "" "$INSTDIR\jb-personal.ico"
@@ -63,10 +67,10 @@ SectionEnd
 
 Section "-Registrar servicio"
   DetailPrint "Registrando el servicio de arranque…"
-  nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\desktop\windows\instalar_servicio.ps1" -Dir "$INSTDIR" -Puerto ${PUERTO}'
+  nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\desktop\windows\instalar_servicio.ps1" -Dir "$INSTDIR" -Puerto ${PUERTO} -Version ${VERSION}'
   Pop $2
   StrCmp $2 "0" ok
-    MessageBox MB_ICONEXCLAMATION "El servicio se instaló pero no respondió a tiempo (código $2).$\r$\nRevise C:\ProgramData\JB-Personal\logs\servicio.log o ejecute «Diagnostico (si no abre)» del menú Inicio."
+    MessageBox MB_ICONEXCLAMATION "El servicio se instaló pero no respondió a tiempo o responde con otra versión (código $2).$\r$\nSe esperaba la versión ${VERSION}. Reinicie la PC o ejecute «Diagnostico (si no abre)» del menú Inicio; revise C:\ProgramData\JB-Personal\logs\servicio.log"
   ok:
 SectionEnd
 

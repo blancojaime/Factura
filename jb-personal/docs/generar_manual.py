@@ -17,8 +17,8 @@ from docx.shared import Cm, Pt, RGBColor
 
 AQUI = Path(__file__).resolve().parent
 AZUL = RGBColor(0x8A, 0x3B, 0x12)
-VERSION = "1.3.2"
-NTEST = 189
+VERSION = "1.3.3"
+NTEST = 191
 doc = Document()
 
 # ---------------------------------------------------------------- estilos
@@ -326,7 +326,7 @@ P("Menú Inicio → JB-Personal → **Administrar el servicio** (pide permisos d
 P("**Acceso desde otras PC de la red (opcional):** por defecto el sistema solo responde en la propia PC. Para habilitarlo use el acceso directo **Habilitar acceso desde la red** (menú Inicio → JB-Personal; abre el puerto 8765 en el Firewall para redes de dominio y privadas) y para revertirlo **Solo esta PC**. Luego, desde las otras PC: `http://IP-DE-ESTA-PC:8765/`.")
 P("Para cambiar el puerto o abrir/cerrar el acceso de red a mano edite `C:\\ProgramData\\JB-Personal\\config.ini` (`host = 127.0.0.1` solo esta PC · `host = 0.0.0.0` toda la red; `port = 8765`), reinicie el servicio y, si cambió el puerto, actualice las reglas del Firewall y el acceso directo.")
 H("Actualizar y desinstalar", 3)
-NOTE("**Si después de actualizar no ve los módulos nuevos:** cierre y abra el navegador o pulse Ctrl+F5. Desde la v1.3.2 la interfaz no se guarda en caché y el menú lateral muestra la versión instalada («JB-Personal v1.3.2»): si muestra otra, el servicio anterior sigue activo; reinicie el servicio o la PC.", "Consejo")
+NOTE("**Si después de actualizar no ve los módulos nuevos:** cierre y abra el navegador o pulse Ctrl+F5. Desde la v1.3.3 la interfaz no se guarda en caché, los archivos llevan la versión en la dirección y el menú lateral muestra la versión instalada («JB-Personal v1.3.3»); también puede comprobarla abriendo http://127.0.0.1:8765/api/salud. El instalador detiene cualquier proceso que use el puerto 8765, reemplaza el programa y avisa si responde otra versión: si muestra otra, el servicio anterior sigue activo; reinicie el servicio o la PC.", "Consejo")
 P("**Actualizar:** ejecute el instalador nuevo sobre el anterior: detiene el servicio, reemplaza el programa y lo vuelve a iniciar; los datos y la licencia se conservan. Si la base de datos viene de una versión anterior, **al iniciar se agregan automáticamente las tablas y columnas nuevas** (sin tocar los datos existentes). Haga un respaldo antes. "
   "**Desinstalar:** menú Inicio → JB-Personal → Desinstalar (o Configuración → Aplicaciones). Se elimina el programa, el servicio y la regla de firewall; los datos permanecen en `C:\\ProgramData\\JB-Personal`.")
 NOTE("El instalador se construyó en un entorno Linux con NSIS y Python embebido oficial; **no pudo ejecutarse en Windows durante el desarrollo** (el modo servicio del lanzador sí se probó en Linux). "
@@ -339,7 +339,7 @@ N(["Instale y confirme que abre en el navegador.", "Cierre la sesión de Windows
 H("3.3 Construir los instaladores (personal de Sistemas)", 2)
 P("Pueden construirse desde Linux, macOS o Windows con Python 3.9+, NSIS (`makensis`) e Internet:")
 CODE("""cd jb-personal/desktop
-python build_installer.py --version 1.1.0 --manual ../docs/Manual_JB-Personal.pdf ../docs/Manual_JB-Personal.docx
+python build_installer.py --version 1.3.3 --manual ../docs/Manual_JB-Personal.pdf ../docs/Manual_JB-Personal.docx
 #   -> desktop/JBPersonal_Setup.exe          (aplicación, para las entidades)
 python build_activador.py --clave-privada RUTA/clave_privada.pem
 #   -> desktop/JBActivador_Setup.exe         (herramienta del emisor, NO se entrega a las entidades)""")
@@ -865,7 +865,7 @@ B(["Los textos legales de las plantillas de memorándum provienen de los modelos
 # ================================================================= ANEXO A
 SALTO()
 H("Anexo A. Manual del JB-Activador (emisor de licencias)")
-NOTE("**JB-Activador 1.1.0:** al abrirse muestra si la clave de su equipo **coincide** con la incorporada en JB-Personal (verde) o **no coincide** (rojo: las licencias no activarían). El instalador del activador se entrega **sin clave**: al instalar sobre una PC que ya tenía el activador usa la clave existente en %APPDATA%\\JB-Activador. En una PC nueva, copie allí su `clave_privada.pem` original **antes** de emitir; si no, se genera una clave nueva que no sirve para las aplicaciones ya instaladas.", "Importante")
+NOTE("**JB-Activador 1.2.0:** al abrirse muestra si la clave de su equipo **coincide** con la incorporada en JB-Personal (verde) o **no coincide** (rojo: las licencias no activarían). El activador se entrega **solo a su dueño** (nunca a GitHub ni a las entidades) junto con su `clave_privada.pem`: **respáldela fuera de la PC**. JB-Personal 1.3.3 acepta la clave vigente y la anterior, por lo que las licencias ya emitidas siguen válidas. Si en la PC existe una clave que no corresponde a la aplicación, el activador la reemplaza por la incluida y guarda la otra como .bak.", "Importante")
 NOTE("Este anexo es **solo para el emisor** (Jaime Blanco). El JB-Activador y su clave privada **no se entregan a las entidades**.", "Confidencial")
 H("A.1 Qué es y cómo funciona", 2)
 P("El JB-Activador es una herramienta externa e independiente de JB-Personal. Con una **clave privada Ed25519** firma un «código de activación» que contiene: producto, nombre de la entidad, "
