@@ -67,7 +67,7 @@
      "esperar": 2500
     },
     {
-     "click": "dialog button:text-is(\"Cerrar\")"
+     "click": "dialog button:text-is(\"Cancelar\")"
     }
    ]
   },

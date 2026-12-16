@@ -130,7 +130,7 @@ guardar({"id": 21, "slug": "archivo_reportes", "modulo": "E", "titulo": "Reporte
  {"texto": "Ahora pasamos a la pestaña Documentos requeridos. Aquí está la lista base de requisitos para cada modalidad, adaptada a los requisitos de su entidad: para personal de ítem, y para consultores.",
   "acciones": [{"click": "button:text-is(\"Documentos requeridos\")"}, {"esperar": 3000}]},
  {"texto": "Para añadir un requisito nuevo, pulse Agregar documento, escriba su nombre y elija a qué modalidades aplica. Desde ese momento aparecerá en la ficha de todas las personas correspondientes.",
-  "acciones": [{"click": "button:text-is(\"Agregar documento\")"}, {"esperar": 2500}, {"click": "dialog button:text-is(\"Cerrar\")"}]},
+  "acciones": [{"click": "button:text-is(\"Agregar documento\")"}, {"esperar": 2500}, {"click": "dialog button:text-is(\"Cancelar\")"}]},
  {"texto": "Y si cambió demasiado la lista, el botón Restaurar lista base vuelve a los requisitos originales del sistema, sin perder los documentos ya cargados.",
   "acciones": [{"resaltar": "button:has-text(\"Restaurar lista base\")"}, {"esperar": 3000}]},
  {"texto": "Con esto terminamos el módulo de contratos y archivo. Ya sabe cómo generar contratos, controlar su vigencia y mantener ordenado el archivo del personal. Gracias por su atención.",
