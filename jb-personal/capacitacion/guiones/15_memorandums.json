@@ -20,7 +20,7 @@
    "texto": "La pantalla tiene tres pestañas. Memorándums, donde se redactan y se emiten. Control de cites, que lleva el registro numerado. Y Membrete y plantillas, donde se configura el encabezado y el texto base de cada tipo.",
    "acciones": [
     {
-     "resaltar": ".tabs, .pestanas, [role=tablist]"
+     "resaltar": "main .row >> nth=0"
     },
     {
      "esperar": 2500
@@ -84,6 +84,12 @@
    "acciones": [
     {
      "click": "button:text-is(\"Guardar borrador\")"
+    },
+    {
+     "esperar": 1800
+    },
+    {
+     "click": "button:text-is(\"Abrir\") >> nth=0"
     },
     {
      "esperar": 1500
