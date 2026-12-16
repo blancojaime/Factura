@@ -13,7 +13,7 @@ from app.database.db import Database  # noqa: E402
 from app.service import Servicio  # noqa: E402
 from app.utils.numfmt import fmt_bo, fmt_pct  # noqa: E402
 
-VERSION = "1.5.0"
+VERSION = "1.6.0"
 EJ = ROOT / "ejemplos"
 
 
@@ -59,6 +59,13 @@ t, c, s, rep = V["t"], V["c"], V["s"], V["rep"]
 m = Manual("JB Reportes SIGEP · Manual de implementación y prueba")
 m.portada("JB Reportes SIGEP", "Manual de implementación y prueba", VERSION)
 
+m.H("Novedades de la versión 1.6.0")
+m.B([("Módulo «7 · Planillas Salariales»: ", "seleccione una carpeta con varios archivos Excel de planillas de estructura similar (numeración distinta; uno o varios meses; una o varias hojas por archivo) y la aplicación los consolida en una sola tabla plana. "
+      "La ÚLTIMA columna es «Mes de la planilla» (por ejemplo, Marzo 2026), tomado del título, de la hoja, del nombre del archivo o de una columna «Mes»."),
+     ("Apertura programática con el Reporte 7: ", "si en las planillas figura la categoría programática (columna, programa/proyecto/actividad o fila de grupo), se normaliza (000.0.001) y se agrega su denominación desde el Reporte 7 y, si existen, la denominación del programa."),
+     ("Tolerante a distintos formatos: ", "reconoce la cabecera (incluso de dos filas), ignora títulos, subtotales, totales y cabeceras repetidas y une las columnas por su nombre; los datos de identidad (Nº, CI, nombre, cargo, ítem) quedan en columnas fijas. Exporta el Excel con resumen por mes (fórmulas SUMIFS), resumen por archivo y avisos. También por línea de comandos: --cli --planillas-dir."),
+     ("Versión anterior 1.5.0: ", "Reporte 8, hoja Planillas, Informe de Planillas y hoja Prev y Compromisos (ver abajo).")])
+m.pagebreak()
 m.H("Novedades de la versión 1.5.0")
 m.B([("Reporte 8 · Cheques (Excel): ", "nuevo reporte con tres bloques (ACR acreedores, EGA gasto y PLA planillas). Los cheques EGA se relacionan con el gasto por la clave C-31 (Nro. Doc. Origen) y aportan Nº de cheque, Nº de recibo, "
       "fecha de entrega, fecha de conciliación y estado a la Tabla Plana Integral y a la hoja «Detalle C-31» (columna Nº Cheque). Si un C-31 tuvo un cheque anulado y reemplazado, se usa el cheque vigente. Además se genera su tabla plana (4_Tabla_Plana_Reporte8_Cheques)."),
@@ -80,7 +87,7 @@ m.B([("Reporte 1 descompuesto: ", "la categoría programática se separa en PRG 
 m.pagebreak()
 m.H("Contenido")
 for x in ["1. Introducción", "2. Requisitos del equipo", "3. Instalación", "4. Activación de la licencia", "5. Configuración inicial", "6. Prueba guiada con los archivos de ejemplo",
-          "7. Uso con sus reportes reales del SIGEP", "8. Tablas planas (Excel)", "9. Informes ejecutivos (Word, PDF y Excel)", "10. Respaldo, historial y actualización", "11. Solución de problemas",
+          "7. Uso con sus reportes reales del SIGEP", "8. Tablas planas (Excel)", "9. Informes ejecutivos (Word, PDF y Excel) · 9.6 Normalización de planillas salariales", "10. Respaldo, historial y actualización", "11. Solución de problemas",
           "Anexo A. Glosario", "Anexo B. Reglas de cruce y control", "Anexo C. Lista de verificación de la prueba (aceptación)"]:
     m.P(x, justify=False)
 m.pagebreak()
@@ -324,6 +331,18 @@ m.IMG("p04_deudas.png", "Figura 19. Identificación de deudas y pagos pendientes
 m.P(f"Antes de firmar el informe: complete los nombres de responsables (pestaña 1) y las denominaciones (pestaña 2) y revise las observaciones de la sección final. (El informe de ejemplo tiene {V['paginas']} páginas.)")
 m.IMG("r01_caratula.png", "Figura 16. Carátula del informe.", 8)
 
+m.H("9.6 Módulo «7 · Planillas Salariales» (normalización)", 2)
+m.P("Use este módulo cuando tenga una carpeta con los Excel de las planillas de sueldos de uno o varios meses. No necesita procesar los demás reportes. Pasos: 1) abra la pestaña «7 · Planillas Salariales»; 2) elija la carpeta de planillas; "
+    "3) (opcional) indique el Reporte 7 o pulse «Usar el R7 cargado» para agregar la denominación de la apertura programática; 4) elija la carpeta de salida y pulse «Normalizar planillas salariales». Se genera Planillas_Salariales_Normalizadas_AAAAMMDD.xlsx.")
+m.T(["Hoja del Excel", "Contenido"], [
+    ["Planillas normalizadas", "Tabla plana: N° correlativo, archivo, hoja y fila de origen, N° en la planilla, CI, nombre, cargo, ítem, categoría programática (000.0.001), apertura programática (denominación del R7), demás columnas de la planilla (importes numéricos) y, como ÚLTIMA columna, «Mes de la planilla». Filtros y fila 1 fija."],
+    ["Resumen por mes", "Filas y totales por mes (fórmulas SUMIFS vivas) de líquido pagable, total ganado, descuentos y haber básico."],
+    ["Resumen por archivo", "Por cada archivo y hoja: filas leídas, mes detectado, dónde se halló el mes y observaciones."],
+    ["Avisos", "Archivos ilegibles, filas sin mes, aperturas que no figuran en el Reporte 7."]], [4.2, 11.9], 8.5)
+m.P("Cómo identifica el mes (en este orden): columna «Mes» de la fila; título sobre la cabecera («PLANILLA DE … MARZO 2026»); nombre de la hoja (Abril, Mayo…); nombre del archivo (Planilla_Marzo, 2026-06). Si no indica el año se usa la gestión de la entidad (pestaña 1). "
+    "Las filas «Subtotal», «Total» y las cabeceras repetidas por salto de página no se incluyen; las filas de grupo con una categoría programática («CATEGORÍA PROGRAMÁTICA: 000.0.001») se propagan a los empleados siguientes. Si un archivo tiene una estructura muy distinta y no se reconoce, aparece en «Resumen por archivo» con su observación; envíe una muestra para ajustar el lector.")
+m.P("Prueba con los ejemplos: la carpeta ejemplos\\planillas contiene 3 archivos (Marzo; Abril y Mayo en dos hojas; Junio con cabecera de dos filas y numeración A-001…) y se obtienen 23 filas, 4 meses (Marzo a Junio 2026), con la apertura programática 000.0.001 «FUNCIONAMIENTO EJECUTIVO MUNICIPAL» y 001.0.001 «FUNCIONAMIENTO CONCEJO MUNICIPAL» tomadas del Reporte 7 de ejemplo.")
+
 # ------------------------------------------------------------------------------------------------------------------ 10-11
 m.H("10. Respaldo, historial y actualización")
 m.B(["Cada proceso queda guardado; en «6 · Historial y Respaldos» puede cargarlo y reexportar sin releer los archivos.",
@@ -372,6 +391,7 @@ m.T(["#", "Prueba", "Resultado esperado", "OK"], [
     ["8", "Tabla Plana Integral", "PRG/PRY/ACT, PRY completo, denominaciones, medio de pago, Nº cheque/transferencia", "☐"],
     ["9", "Generar informes", "Secciones de lo general a lo específico, con interpretación, conclusión y recomendaciones; detalle apaisado", "☐"],
     ["9b", "Informe de Planillas y hojas «Planillas» y «Prev y Compromisos» de los anexos", "Informe_Planillas (Word y PDF); subtotales por beneficiario y por categoría; Nº de cheque en «Detalle C-31»", "☐"],
+    ["9c", "Pestaña «7 · Planillas Salariales» con la carpeta ejemplos\\planillas y el R7 de ejemplo", "23 filas, meses Marzo–Junio 2026, mes como última columna y apertura programática con denominación", "☐"],
     ["10", "Cargar el proceso desde el historial", "Se pueden reexportar tablas e informes", "☐"],
     ["11", "Respaldar y restaurar la BD", "Archivo .db en respaldos; la restauración funciona", "☐"],
     ["12", "Desinstalar desde Aplicaciones y reinstalar", "No quedan archivos del programa; datos y licencia se conservan", "☐"]], [0.8, 5.8, 8.2, 1.2], 8.5)

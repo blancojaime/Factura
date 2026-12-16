@@ -378,12 +378,68 @@ def r8_cheques(docs, d):
 _R10_CACHE: list = []
 
 
+def planillas_salariales(d):
+    """Carpeta ejemplos/planillas: 3 archivos de estructura similar (numeración distinta), uno con 2 meses en hojas y otro con la apertura como fila de grupo."""
+    d = Path(d) / "planillas"; d.mkdir(parents=True, exist_ok=True)
+    pers = [("Pérez Mamani Juan", "4567890", "Profesional I", 101, 6200.0), ("Quispe Condori María", "5123456", "Técnico II", 102, 4800.0),
+            ("Rojas Vargas Carlos", "3987654", "Jefe de Unidad", 103, 8400.0), ("Mamani Flores Ana", "6234567", "Secretaria", 104, 3600.0),
+            ("Choque Ticona Luis", "4789012", "Chofer", 105, 3300.0), ("Villca Apaza Rosa", "5678901", "Analista", 106, 5500.0)]
+    cats = ["000.0.001", "000.0.001", "000.0.001", "001.0.001", "001.0.001", "001.0.001"]
+    cab = ["N°", "Cédula de Identidad", "Apellidos y Nombres", "Cargo", "Ítem", "Haber Básico", "Bono Antigüedad", "Total Ganado", "Aporte AFP", "RC-IVA", "Líquido Pagable"]
+
+    def fila(i, p, mult=1.0, base=0):
+        hb = round(p[4] * mult, 2); bono = round(hb * 0.05, 2); tg = hb + bono; afp = round(tg * 0.1271, 2); iva = round(tg * 0.02, 2)
+        return [base + i + 1, p[1], p[0], p[2], p[3], hb, bono, tg, afp, iva, round(tg - afp - iva, 2)]
+
+    def hoja(ws, titulo, meses_txt, cat_col, rows, ncat=None):
+        ws.append([titulo]); ws.append([meses_txt]); ws.append([])
+        c = cab[:] if not cat_col else cab[:4] + ["Cat. Prg."] + cab[4:]
+        ws.append(c)
+        tot = None
+        for r in rows:
+            ws.append(r)
+        ws.append(["", "", "TOTAL"] + [None] * (len(c) - 3))
+    # Archivo 1: marzo, categoría programática como columna, numeración 1..6
+    wb = openpyxl.Workbook(); ws = wb.active; ws.title = "Planilla"
+    rows = []
+    for i, p in enumerate(pers):
+        r = fila(i, p); r.insert(4, cats[i]); rows.append(r)
+    hoja(ws, "PLANILLA DE SUELDOS DEL PERSONAL PERMANENTE", "Correspondiente al mes de MARZO 2026", True, rows)
+    wb.save(d / "Planilla_01_Marzo.xlsx")
+    # Archivo 2: dos hojas (Abril, Mayo), numeración que empieza en 101, apertura como fila de grupo; en abril falta el último empleado
+    wb = openpyxl.Workbook(); wb.remove(wb.active)
+    for mes, mult, quitar in (("Abril", 1.0, 1), ("Mayo", 1.03, 0)):
+        ws = wb.create_sheet(mes)
+        ws.append(["GOBIERNO AUTÓNOMO — PLANILLA SALARIAL"]); ws.append([]); ws.append(cab)
+        for cat in ("000.0.001", "001.0.001"):
+            ws.append([f"CATEGORÍA PROGRAMÁTICA: {cat}"])
+            idx = [i for i, c in enumerate(cats) if c == cat]
+            sub = []
+            for i in idx:
+                if quitar and i == 5:
+                    continue
+                r = fila(i, pers[i], mult, 100); ws.append(r); sub.append(r)
+            ws.append(["", "", "Subtotal"] + [None] * 3 + [round(sum(r[j] for r in sub), 2) for j in (5, 6, 7, 8, 9, 10)])
+        ws.append(["", "", "TOTAL GENERAL"])
+    wb.save(d / "Planilla_02_Abril_Mayo.xlsx")
+    # Archivo 3: mes en el nombre del archivo (junio 2026), cabecera en 2 filas, numeración con ceros (A-001..)
+    wb = openpyxl.Workbook(); ws = wb.active; ws.title = "Hoja1"
+    ws.append(["Planilla de haberes"]); ws.append([])
+    ws.append(["Nro", "CI", "Nombre", "Cargo", "Cat. Prg.", "Haberes", None, None, "Descuentos", None, "Líquido Pagable"])
+    ws.append([None, None, None, None, None, "Haber Básico", "Bono Antigüedad", "Total Ganado", "Aporte AFP", "RC-IVA", None])
+    for i, p in enumerate(pers):
+        r = fila(i, p, 1.03)
+        ws.append([f"A-{i + 1:03d}", r[1], r[2], r[3], cats[i].replace(".", "-"), r[5], r[6], r[7], r[8], r[9], r[10]])
+    wb.save(d / "Planilla_03_2026-06.xlsx")
+
+
 def main(out="ejemplos"):
     d = Path(out); d.mkdir(parents=True, exist_ok=True)
     docs, r10 = construir()
     _R10_CACHE[:] = r10
     r1_r7(docs, d)
     r8_cheques(docs, d)
+    planillas_salariales(d)
     G = r9(docs, d)
     tot = r10_pdf(r10, d)
     control_pdf(docs, G, d)

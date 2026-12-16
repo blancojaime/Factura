@@ -15,6 +15,24 @@ def cli(argv):
             st.reconfigure(encoding="utf-8", errors="replace")
         except Exception:  # noqa: BLE001
             pass
+    if "--planillas-dir" in argv:                              # módulo independiente: normalización de planillas salariales
+        ap = argparse.ArgumentParser(prog="JBReportesSIGEP --cli --planillas-dir")
+        ap.add_argument("--cli", action="store_true"); ap.add_argument("--planillas-dir", required=True, help="Carpeta con los Excel de planillas salariales")
+        ap.add_argument("--r7", help="Reporte 7 (Excel) para agregar la denominación de la apertura programática")
+        ap.add_argument("--salida", required=True); ap.add_argument("--db"); ap.add_argument("--gestion", type=int)
+        ap.add_argument("--recursivo", action="store_true", help="Incluir subcarpetas")
+        a = ap.parse_args(argv)
+        from app import licencia
+        est = licencia.estado()
+        if not est.ok:
+            sys.exit("Licencia: " + est.mensaje)
+        print("Licencia:", est.mensaje)
+        from app.database.db import Database
+        from app.service import Servicio
+        sv = Servicio(Database(a.db) if a.db else Database())
+        out, _ = sv.normalizar_planillas(a.planillas_dir, a.salida, a.r7, a.gestion, a.recursivo, log=print)
+        print("\nArchivo generado:\n  ", out)
+        return
     ap = argparse.ArgumentParser(prog="JBReportesSIGEP --cli")
     ap.add_argument("--cli", action="store_true")
     ap.add_argument("--r1", required=True); ap.add_argument("--r7"); ap.add_argument("--r8", help="Reporte 8 Cheques (Excel, opcional)"); ap.add_argument("--r9", required=True)

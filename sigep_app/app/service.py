@@ -283,6 +283,30 @@ class Servicio:
                          d["resumen"], {}, r8)
 
     # ------------------------------------------------------------------ 3. exportaciones
+    def normalizar_planillas(self, carpeta: str | Path, salida: str | Path, r7: str | Path | None = None, gestion: int | None = None,
+                             recursivo: bool = False, log=_noop) -> tuple[Path, object]:
+        """Módulo «Normalización de planillas salariales»: une los Excel de una carpeta en una tabla plana (último campo: mes) y
+        agrega la denominación de la apertura programática desde el Reporte 7 (si se indica)."""
+        from app.etl import planillas_salariales as ps
+        r7_df = None
+        if r7:
+            an = excel_reader.analyze(r7, "R7", self.db.get_aliases("R7"))
+            r7_df, _ = excel_reader.load_table(an)
+            log(f"Reporte 7 cargado: {len(r7_df)} aperturas programáticas.")
+        if gestion is None:
+            try:
+                gestion = int(self.db.get_entidad().get("gestion") or 0) or None
+            except Exception:  # noqa: BLE001
+                gestion = None
+        log(f"Leyendo carpeta: {carpeta}")
+        res = ps.consolidar_carpeta(carpeta, r7=r7_df, programas=self.db.get_programas() or None, gestion=gestion, recursivo=recursivo, log=log)
+        salida = Path(salida); salida.mkdir(parents=True, exist_ok=True)
+        out = ps.exportar_excel(res, salida / f"Planillas_Salariales_Normalizadas_{pd.Timestamp.today():%Y%m%d}.xlsx")
+        for a in res.avisos:
+            log("⚠ " + a)
+        log(f"✔ {res.stats['filas']} filas · {res.stats['archivos']} archivo(s) · meses: {', '.join(res.stats['meses']) or '—'}")
+        return out, res
+
     def exportar_tablas_planas(self, res: Resultado, carpeta: str | Path) -> list[Path]:
         carpeta = Path(carpeta); carpeta.mkdir(parents=True, exist_ok=True)
         tag = f"{res.fecha_corte:%Y%m%d}"

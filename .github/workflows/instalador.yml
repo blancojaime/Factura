@@ -163,7 +163,9 @@ jobs:
           $e = "C:\JBTest\ejemplos"
           Ejecutar C:\JBTest\JBReportesSIGEP.exe ('--cli --r1 "{0}\1_Ejecucion_Presupuestaria.xlsx" --r7 "{0}\7_Estructura_Programatica.xlsx" --r9 "{0}\9_Ejecucion_Prev_Com_Dev_Pag.xlsx" --r10 "{0}\10_Pago_Beneficiarios.pdf" --ctrl "{0}\Devengado_por_CatProg.pdf" --libretas "{0}\Config_Libretas_Ejemplo.xlsx" --programas "{0}\Config_Programas_Ejemplo.xlsx" --fuentes-organismos "{0}\Config_Fuentes_y_Organismos_Ejemplo.xlsx" --corte 2026-06-30 --salida "{1}\salida"' -f $e, $env:RUNNER_TEMP)
           if ((Get-ChildItem "$env:RUNNER_TEMP\salida" -File).Count -lt 8) { throw "faltan archivos de salida" }
-          "Ejemplos procesados OK"
+          Ejecutar C:\JBTest\JBReportesSIGEP.exe ('--cli --planillas-dir "{0}\planillas" --r7 "{0}\7_Estructura_Programatica.xlsx" --gestion 2026 --salida "{1}\salida_planillas"' -f $e, $env:RUNNER_TEMP)
+          if (!(Get-ChildItem "$env:RUNNER_TEMP\salida_planillas" -Filter "Planillas_Salariales_Normalizadas_*.xlsx")) { throw "no se generó la tabla de planillas salariales" }
+          "Ejemplos procesados OK (incluye normalización de planillas)"
 
       - name: "VERIFICACIÓN: reinstalar con la aplicación abierta"
         if: env.MODO != 'prueba'

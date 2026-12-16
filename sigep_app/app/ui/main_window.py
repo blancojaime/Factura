@@ -99,7 +99,7 @@ class App(_Base):
                                    segmented_button_selected_color=VERDE, segmented_button_selected_hover_color=VERDE_HOVER,
                                    segmented_button_unselected_color="#3B5B85", segmented_button_unselected_hover_color="#2C5282", text_color="white")
         self.tabs.pack(fill="both", expand=True, padx=10, pady=8)
-        for t in ("1 · Institución", "2 · Configuración", "3 · Carga y Procesamiento", "4 · Tablas Planas", "5 · Informes", "6 · Historial y Respaldos"):
+        for t in ("1 · Institución", "2 · Configuración", "3 · Carga y Procesamiento", "4 · Tablas Planas", "5 · Informes", "6 · Historial y Respaldos", "7 · Planillas Salariales"):
             self.tabs.add(t)
         self._tab_entidad(self.tabs.tab("1 · Institución"))
         self._tab_libretas(self.tabs.tab("2 · Configuración"))
@@ -107,6 +107,7 @@ class App(_Base):
         self._tab_planas(self.tabs.tab("4 · Tablas Planas"))
         self._tab_informes(self.tabs.tab("5 · Informes"))
         self._tab_catalogos(self.tabs.tab("6 · Historial y Respaldos"))
+        self._tab_planillas_sal(self.tabs.tab("7 · Planillas Salariales"))
         self.status = ctk.CTkLabel(self, text="Listo.", anchor="w", text_color=AZUL, fg_color="#DCE6F1", corner_radius=0, height=26)
         self.status.pack(fill="x", side="bottom")
         self.tabs.pack_configure(pady=(8, 8))
@@ -485,6 +486,12 @@ class App(_Base):
                     self.pb.set(m[1]); self.lbl_pb.configure(text=m[2])
                 elif m[0] == "l":
                     self.console.write(m[1])
+                elif m[0] == "psl":
+                    self.ps_console.write(m[1])
+                elif m[0] == "psok":
+                    self.btn_ps.configure(state="normal"); self.ps_console.write("✔ Archivo generado: " + m[1]); self._status("Planillas normalizadas.")
+                elif m[0] == "pserr":
+                    self.btn_ps.configure(state="normal"); self.ps_console.write("✖ " + m[1]); self._status("Error al normalizar planillas.")
                 elif m[0] == "done":
                     self._finish(m[1])
                 elif m[0] == "err":
@@ -524,6 +531,41 @@ class App(_Base):
             ctk.CTkButton(tab, text=txt, anchor="w", width=620, command=lambda i=i: self._exportar_planas(i)).pack(anchor="w", pady=4)
         ctk.CTkButton(tab, text="Exportar las 3 tablas planas", fg_color=VERDE, hover_color=VERDE_HOVER, width=620, command=lambda: self._exportar_planas(None)).pack(anchor="w", pady=10)
         self.lst_planas = Console(tab, height=200); self.lst_planas.pack(fill="both", expand=True, pady=6)
+
+    # ---- 7. Normalización de planillas salariales ----
+    def _tab_planillas_sal(self, tab):
+        self.ps_dir = ctk.StringVar(value=""); self.ps_out = ctk.StringVar(value=str(config.OUTPUT_DIR())); self.ps_r7 = ctk.StringVar(value="")
+        ctk.CTkLabel(tab, text="Seleccione la carpeta con los Excel de planillas salariales (varios archivos de estructura similar, de uno o varios meses). "
+                     "Se consolidan en UNA tabla plana; la última columna es el mes de la planilla. Si indica el Reporte 7, se agrega la denominación de la apertura programática.",
+                     text_color=GRIS, wraplength=1000, justify="left").pack(anchor="w", pady=(2, 6))
+        self._carpeta_row(tab, "Carpeta de planillas:", self.ps_dir)
+        r = ctk.CTkFrame(tab, fg_color="transparent"); r.pack(fill="x", pady=4)
+        ctk.CTkLabel(r, text="Reporte 7 (opcional):", width=130, anchor="w").pack(side="left")
+        ctk.CTkEntry(r, textvariable=self.ps_r7, width=600).pack(side="left", padx=4)
+        ctk.CTkButton(r, text="Elegir…", width=90, command=lambda: self.ps_r7.set(filedialog.askopenfilename(filetypes=[("Excel", "*.xlsx *.xlsm *.xls")]) or self.ps_r7.get())).pack(side="left", padx=4)
+        ctk.CTkButton(r, text="Usar el R7 cargado", width=140, fg_color=GRIS_BTN, hover_color=GRIS,
+                      command=lambda: self.ps_r7.set(self.zones["R7"].path or "") if "R7" in self.zones else None).pack(side="left")
+        self._carpeta_row(tab, "Carpeta de salida:", self.ps_out)
+        self.ps_rec = ctk.CTkCheckBox(tab, text="Incluir subcarpetas"); self.ps_rec.pack(anchor="w", pady=4)
+        self.btn_ps = ctk.CTkButton(tab, text="Normalizar planillas salariales", fg_color=VERDE, hover_color=VERDE_HOVER, width=420, command=self._normalizar_planillas)
+        self.btn_ps.pack(anchor="w", pady=8)
+        self.ps_console = Console(tab, height=260); self.ps_console.pack(fill="both", expand=True, pady=6)
+
+    def _normalizar_planillas(self):
+        carpeta = self.ps_dir.get().strip()
+        if not carpeta or not Path(carpeta).is_dir():
+            self.ps_console.write("✖ Seleccione la carpeta con los Excel de planillas."); return
+        r7 = self.ps_r7.get().strip() or (self.zones["R7"].path if "R7" in self.zones and self.zones["R7"].path else None)
+        self.ps_console.clear(); self.btn_ps.configure(state="disabled"); self._status("Normalizando planillas…")
+        sal, rec = self.ps_out.get(), bool(self.ps_rec.get())
+
+        def work():
+            try:
+                out, res = self.sv.normalizar_planillas(carpeta, sal, r7, None, rec, log=lambda s: self.q.put(("psl", s)))
+                self.q.put(("psok", str(out)))
+            except Exception as e:  # noqa: BLE001
+                self.q.put(("pserr", str(e)))
+        threading.Thread(target=work, daemon=True).start()
 
     def _carpeta_row(self, tab, label, var):
         r = ctk.CTkFrame(tab, fg_color="transparent"); r.pack(fill="x", pady=4)

@@ -20,16 +20,16 @@ VENTAJAS = [
     ("Cheques: entrega y conciliación", "Nº de cheque, recibo, fecha de entrega, conciliación y estado de cada C-31 de gasto; detecta cheques sin cobrar."),
     ("Se adapta si el SIGEP cambia", "Validación inteligente de columnas: propone el emparejamiento, usted confirma y la aplicación lo recuerda."),
     ("Verificación incorporada", "Controles contra el PDF «Devengado por Cat. Prog.», diferencias R1–R9 explicadas y alertas de gestión."),
-    ("Historial y respaldos", "Cada proceso queda guardado; reexporte cuando quiera y respalde la base con un clic."),
-    ("Instalación y licencia simples", "Un instalador único, activación por llave por equipo, manuales y videos de capacitación incluidos."),
+    ("Normaliza planillas salariales", "Una carpeta con muchos Excel de planillas, de uno o varios meses, se une en UNA tabla plana con el mes al final y la denominación de la apertura programática (Reporte 7)."),
+    ("Instalación, licencia e historial simples", "Instalador único, activación por llave por equipo, historial y respaldos con un clic, manuales y videos de capacitación incluidos."),
 ]
 ENTREGA = ["Tablas planas: Ejecución · Integral Presupuesto-Tesorería · Pagos (R10) · Cheques (R8)", "Informe de Ejecución Presupuestaria y Financiera (Word y PDF)",
-           "Informe de Planillas de Sueldos (Word y PDF)", "Anexos Excel con fórmulas vivas: 14 hojas, incl. Detalle C-31, Planillas y Prev y Compromisos",
+           "Informe de Planillas de Sueldos (Word y PDF)", "Tabla plana de planillas salariales de varios meses (módulo 7)", "Anexos Excel con fórmulas vivas: 14 hojas, incl. Detalle C-31, Planillas y Prev y Compromisos",
            "Auditoría contra el PDF de control y control R1 vs R7"]
 PASOS = ["Instale con JB_Reportes_SIGEP_Instalador.exe y active su licencia.", "Arrastre sus reportes del SIGEP a la ventana y escriba la fecha de corte.",
          "Pulse «Procesar»: obtenga tablas e informes listos para firmar."]
 NOV = ["Reporte 8 · Cheques (ACR / EGA / PLA) relacionado con el C-31", "Hoja «Planillas» con subtotales por beneficiario", "Informe de Planillas con detección de deudas",
-       "Hoja «Prev y Compromisos» por apertura programática"]
+       "Hoja «Prev y Compromisos» por apertura programática", "NUEVO v1.6 · Normalización de planillas salariales: carpeta de Excel → una tabla plana con el mes"]
 
 
 def pdf():
@@ -90,7 +90,7 @@ def pdf():
     yy = y - 0.6 * cm
     for e in ENTREGA:
         yy = txt(1.7 * cm, yy, "•  " + e, "Helvetica", 9.2, w=W / 2 - 2 * cm, lead=11.2)
-    c.setFillColor(AZ); c.setFont("Helvetica-Bold", 13); c.drawString(W / 2 + 0.3 * cm, y, "Novedades de la versión 1.5")
+    c.setFillColor(AZ); c.setFont("Helvetica-Bold", 13); c.drawString(W / 2 + 0.3 * cm, y, "Novedades de la versión 1.6")
     yn = y - 0.6 * cm
     for e in NOV:
         yn = txt(W / 2 + 0.5 * cm, yn, "•  " + e, "Helvetica", 9.2, VE, w=W / 2 - 2.3 * cm, lead=11.2)
@@ -160,7 +160,7 @@ def word():
     par(d, "¿Qué entrega?", 13, True, VE)
     for e in ENTREGA:
         d.add_paragraph(e, style="List Bullet").runs[0].font.size = Pt(10)
-    par(d, "Novedades de la versión 1.5", 13, True, VE)
+    par(d, "Novedades de la versión 1.6", 13, True, VE)
     for e in NOV:
         d.add_paragraph(e, style="List Bullet").runs[0].font.size = Pt(10)
     par(d, "Empiece en 3 pasos", 13, True, VE)
