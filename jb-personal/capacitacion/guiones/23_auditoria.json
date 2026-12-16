@@ -82,6 +82,22 @@
    ]
   },
   {
+   "texto": "Un ejemplo: si en la planilla de un mes aparece una multa que nadie recuerda haber registrado, busque en la bitácora la acción de creación de multa. Verá quién la registró, a qué hora, y con qué referencia. Con esa información, se resuelve la duda en minutos.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Y si necesita demostrar a un auditor que un periodo no se modificó después de cerrado, la bitácora, junto con la verificación de la cadena, es la evidencia más sólida que el sistema le puede ofrecer.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
    "texto": "Úsela también para aclarar dudas del día a día. Si alguien pregunta quién cambió el haber de una persona o quién anuló un permiso, la respuesta está en esta pantalla. Gracias por su atención, y nos vemos en el siguiente video.",
    "acciones": [
     {

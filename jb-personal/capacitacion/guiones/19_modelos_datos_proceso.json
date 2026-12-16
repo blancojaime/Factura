@@ -97,6 +97,30 @@
    ]
   },
   {
+   "texto": "Un ejemplo: la convocatoria, el número de proceso, la fecha de adjudicación y el lugar de suscripción suelen repetirse en varios contratos. Si ya los tiene, cópielos a cada nuevo contrato, y el documento Word saldrá con esos datos listos.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Un consejo final: descargue el Word generado y revíselo con calma, de principio a fin, antes de imprimirlo. Si encuentra una marca sin completar, vuelva al sistema, edite el borrador, y genere el documento nuevamente, sin escribir nada a mano en el Word.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Esta forma de trabajo reduce los errores de transcripción, y asegura que todos los contratos de su entidad tengan el mismo formato y los mismos datos que usted registró en el sistema.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
    "texto": "Se recomienda llenar estos datos desde el origen, porque así el contrato sale casi completo. La Unidad Jurídica solo necesita revisar el texto final. Gracias por su atención.",
    "acciones": [
     {

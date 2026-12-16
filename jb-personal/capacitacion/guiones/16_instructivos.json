@@ -102,6 +102,22 @@
    ]
   },
   {
+   "texto": "Un ejemplo: ante el inicio de la gestión, la entidad emite un instructivo sobre el uso del reloj biométrico. Usted lo crea para todo el personal, lo emite, imprime el PDF y la tabla de notificación, y recoge las firmas. Cada firma se marca en el sistema, y el control queda al día.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Si el instructivo debe llegar solo a algunas unidades o cargos, no marque la casilla Todos. Elija únicamente a los destinatarios, y el sistema generará una lista más corta, evitando notificar a quien no corresponde.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
    "texto": "Marque cada notificación a medida que el personal firma o confirma la recepción. Así, ante una consulta o una auditoría, usted demuestra quién conoció el instructivo y cuándo. Gracias por su atención.",
    "acciones": [
     {

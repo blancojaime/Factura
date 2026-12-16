@@ -95,6 +95,22 @@
    ]
   },
   {
+   "texto": "Un ejemplo: un consultor inicia el uno de enero con un contrato de tres meses. Antes del treinta y uno de marzo se firma el primer modificatorio por tres meses más. Si luego se necesita otra ampliación, se firma el segundo. A partir de allí, ya no se puede ampliar, y toca una nueva contratación.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Use la pestaña Vencimientos como una agenda de trabajo. Cada lunes, revise quién vence en las próximas semanas, y adelante los trámites con la Unidad Jurídica, de modo que el nuevo documento esté firmado a tiempo.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
    "texto": "Revise esta pantalla al inicio de cada semana. Así evitará que una persona continúe trabajando con un contrato vencido. Gracias por su atención.",
    "acciones": [
     {

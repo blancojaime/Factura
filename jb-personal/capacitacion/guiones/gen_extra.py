@@ -66,3 +66,24 @@ for n, extras in EXTRA.items():
     g = json.loads(f.read_text(encoding="utf-8"))
     g["pasos"][-1:-1] = extras
     f.write_text(json.dumps(g, ensure_ascii=False, indent=1), encoding="utf-8")
+
+MAS = {
+10: [E("Un ejemplo práctico: si el consultor firmó su contrato el uno de diciembre, y su día justificado es el quince, registre esa fecha en su ficha. En la planilla de ese mes, el sistema mostrará el día como justificado y no lo considerará falta. Revise este dato cada mes, junto con el informe de cumplimiento."),
+      E("Si la persona consultora trabaja en varias entidades, o tiene su propio calendario, coordine con ella la fecha, y deje el respaldo en su archivo. De esta forma, ante cualquier observación, usted puede demostrar cuándo y por qué se aplicó la regla.")],
+11: [E("Distinga bien entre una multa y un descuento por asistencia. Los atrasos y las faltas se calculan solos, a partir de las marcaciones. La multa, en cambio, es un monto que usted registra manualmente, por una sanción o una obligación específica, y siempre necesita su respaldo documental."),
+      E("Tome como ejemplo una multa de ciento cincuenta bolivianos, registrada en noviembre con la referencia del memorándum. Al procesar el periodo, el monto aparece en la columna Multas, y se resta del líquido pagable de esa persona en la planilla, en el informe y en el consolidado.")],
+16: [E("Un ejemplo: ante el inicio de la gestión, la entidad emite un instructivo sobre el uso del reloj biométrico. Usted lo crea para todo el personal, lo emite, imprime el PDF y la tabla de notificación, y recoge las firmas. Cada firma se marca en el sistema, y el control queda al día."),
+      E("Si el instructivo debe llegar solo a algunas unidades o cargos, no marque la casilla Todos. Elija únicamente a los destinatarios, y el sistema generará una lista más corta, evitando notificar a quien no corresponde.")],
+18: [E("Un ejemplo: un consultor inicia el uno de enero con un contrato de tres meses. Antes del treinta y uno de marzo se firma el primer modificatorio por tres meses más. Si luego se necesita otra ampliación, se firma el segundo. A partir de allí, ya no se puede ampliar, y toca una nueva contratación."),
+      E("Use la pestaña Vencimientos como una agenda de trabajo. Cada lunes, revise quién vence en las próximas semanas, y adelante los trámites con la Unidad Jurídica, de modo que el nuevo documento esté firmado a tiempo.")],
+19: [E("Un ejemplo: la convocatoria, el número de proceso, la fecha de adjudicación y el lugar de suscripción suelen repetirse en varios contratos. Si ya los tiene, cópielos a cada nuevo contrato, y el documento Word saldrá con esos datos listos."),
+      E("Un consejo final: descargue el Word generado y revíselo con calma, de principio a fin, antes de imprimirlo. Si encuentra una marca sin completar, vuelva al sistema, edite el borrador, y genere el documento nuevamente, sin escribir nada a mano en el Word."),
+      E("Esta forma de trabajo reduce los errores de transcripción, y asegura que todos los contratos de su entidad tengan el mismo formato y los mismos datos que usted registró en el sistema.")],
+23: [E("Un ejemplo: si en la planilla de un mes aparece una multa que nadie recuerda haber registrado, busque en la bitácora la acción de creación de multa. Verá quién la registró, a qué hora, y con qué referencia. Con esa información, se resuelve la duda en minutos."),
+      E("Y si necesita demostrar a un auditor que un periodo no se modificó después de cerrado, la bitácora, junto con la verificación de la cadena, es la evidencia más sólida que el sistema le puede ofrecer.")],
+}
+for n, extras in MAS.items():
+    f = next(D.glob(f"{n:02d}_*.json"))
+    g = json.loads(f.read_text(encoding="utf-8"))
+    g["pasos"][-1:-1] = extras
+    f.write_text(json.dumps(g, ensure_ascii=False, indent=1), encoding="utf-8")

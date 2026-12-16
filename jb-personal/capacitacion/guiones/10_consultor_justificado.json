@@ -129,6 +129,22 @@
    ]
   },
   {
+   "texto": "Un ejemplo práctico: si el consultor firmó su contrato el uno de diciembre, y su día justificado es el quince, registre esa fecha en su ficha. En la planilla de ese mes, el sistema mostrará el día como justificado y no lo considerará falta. Revise este dato cada mes, junto con el informe de cumplimiento.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Si la persona consultora trabaja en varias entidades, o tiene su propio calendario, coordine con ella la fecha, y deje el respaldo en su archivo. De esta forma, ante cualquier observación, usted puede demostrar cuándo y por qué se aplicó la regla.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
    "texto": "Revise el resultado en Asistencia diaria, eligiendo al consultor. El día aparece como justificado, con el número de boleta en observaciones. Gracias por su atención, y nos vemos en el siguiente video.",
    "acciones": [
     {

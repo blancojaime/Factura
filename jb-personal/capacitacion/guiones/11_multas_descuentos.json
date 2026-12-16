@@ -140,6 +140,22 @@
    ]
   },
   {
+   "texto": "Distinga bien entre una multa y un descuento por asistencia. Los atrasos y las faltas se calculan solos, a partir de las marcaciones. La multa, en cambio, es un monto que usted registra manualmente, por una sanción o una obligación específica, y siempre necesita su respaldo documental.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Tome como ejemplo una multa de ciento cincuenta bolivianos, registrada en noviembre con la referencia del memorándum. Al procesar el periodo, el monto aparece en la columna Multas, y se resta del líquido pagable de esa persona en la planilla, en el informe y en el consolidado.",
+   "acciones": [
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
    "texto": "Las multas y descuentos aparecen también en las planillas, en el informe y en el consolidado de auditoría. Gracias por su atención, y nos vemos en el siguiente video.",
    "acciones": [
     {
