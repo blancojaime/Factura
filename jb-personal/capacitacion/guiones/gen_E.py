@@ -109,7 +109,7 @@ guardar({"id": 20, "slug": "archivo_ficha", "modulo": "E", "titulo": "Archivo de
  {"texto": "Cada fila indica el documento, su estado, y la fecha de vencimiento si corresponde. Los estados son: pendiente, entregado, entregado físicamente, no aplica y vencido.",
   "acciones": [{"resaltar": "dialog table"}, {"esperar": 3000}]},
  {"texto": "Para cargar un documento digital, pulse Cargar PDF o foto, y elija el archivo. Puede ser un PDF o una imagen del escaneo. El sistema lo guarda y marca el documento como entregado.",
-  "acciones": [{"quitar": 0}, {"archivo": ["dialog input[type=file] >> nth=0", "/home/user/Factura/jb-personal/capacitacion/datos/documento_demo.pdf"]}, {"esperar": 2500}]},
+  "acciones": [{"quitar": 0}, {"click": "dialog button:has-text(\"Cargar PDF/foto\") >> nth=0"}, {"esperar": 1000}, {"archivo": ["dialog[open] input[type=file] >> nth=-1", "/home/user/Factura/jb-personal/capacitacion/datos/documento_demo.pdf"]}, {"esperar": 1500}, {"click": "dialog button[type=submit]:text-is(\"Cargar\")"}, {"esperar": 2000}]},
  {"texto": "Si la persona entregó el documento en papel, use Entregó físico. Y si un requisito no le corresponde, por ejemplo la libreta militar de una mujer, use No aplica. Así el avance del archivo es siempre real.",
   "acciones": [{"resaltar": "dialog button:has-text(\"No aplica\") >> nth=0"}, {"esperar": 3000}]},
  {"texto": "Si un documento tiene fecha de vencimiento, como un certificado, el sistema lo marca como vencido cuando pasa la fecha, para que solicite la actualización.",

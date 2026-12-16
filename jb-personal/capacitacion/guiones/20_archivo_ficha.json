@@ -59,13 +59,25 @@
      "quitar": 0
     },
     {
+     "click": "dialog button:has-text(\"Cargar PDF/foto\") >> nth=0"
+    },
+    {
+     "esperar": 1000
+    },
+    {
      "archivo": [
-      "dialog input[type=file] >> nth=0",
+      "dialog[open] input[type=file] >> nth=-1",
       "/home/user/Factura/jb-personal/capacitacion/datos/documento_demo.pdf"
      ]
     },
     {
-     "esperar": 2500
+     "esperar": 1500
+    },
+    {
+     "click": "dialog button[type=submit]:text-is(\"Cargar\")"
+    },
+    {
+     "esperar": 2000
     }
    ]
   },
