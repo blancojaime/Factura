@@ -433,6 +433,55 @@ def planillas_salariales(d):
     wb.save(d / "Planilla_03_2026-06.xlsx")
 
 
+def planillas_sigep(d):
+    """Planillas en el formato real del SIGEP (reporte RAdpPlanillaSld): celdas combinadas, Planilla Nº/Tipo/Modalidad, período de pago y estructura programática por bloque."""
+    from datetime import datetime, timedelta
+    d = Path(d) / "planillas"
+    spans_h = [("Nombre Completo", 0, 0), ("Doc. de Identificación", 1, 2), ("Nacionalidad", 3, 5), ("Fecha de Nac.", 6, 6), ("Ítem", 7, 9), ("Días Trab.", 10, 11),
+               ("Nro. Cuenta Bancaria", 12, 14), ("Puesto Organiz. / Función (Contratos)", 15, 17), ("Haber Básico", 18, 19), ("Bono Antigueda", 20, 21), ("Otros Ingresos", 22, 23),
+               ("Total Ingresos", 24, 24), ("RC-IVA", 25, 27), ("AFP", 28, 29), ("Otros Descuentos", 30, 31), ("Total Descuentos", 32, 32), ("Liquido Pagable", 33, 34)]
+
+    def put(ws, r, items):                      # items: [(col_ini, col_fin, valor)]
+        for a, b, v in items:
+            ws.cell(r, a + 1, v)
+            if b > a:
+                ws.merge_cells(start_row=r, start_column=a + 1, end_row=r, end_column=b + 1)
+
+    def libro(nombre, nro, tipo, modalidad, mes, gente_por_bloque, afp=True):
+        wb = openpyxl.Workbook(); ws = wb.active; ws.title = "RAdpPlanillaSld"
+        put(ws, 1, [(0, 1, "Entidades     Desde:"), (2, 3, "1262"), (4, 7, "Hasta:"), (8, 10, "1262"), (13, 15, "Planilla Nº:"), (16, 16, f"{nro}.0"), (21, 22, "Tipo "), (23, 25, tipo),
+                    (26, 28, "Modalidad:"), (29, 33, modalidad)])
+        ini = datetime(2026, mes, 1); fin = datetime(2026, mes + 1, 1) - timedelta(days=1)
+        put(ws, 2, [(0, 1, "URH              Desde:"), (2, 3, "1"), (4, 7, "Hasta:"), (8, 10, "1"), (13, 15, "Periodo de Pago: Del"), (16, 16, ini), (17, 18, "Al"), (19, 20, fin),
+                    (21, 22, "Estado:"), (23, 25, "FIRMADO"), (27, 30, "Fecha Elaboración:"), (31, 33, datetime(2026, mes + 1, 7, 16, 40, 15))])
+        put(ws, 3, [(a, b, t) for t, a, b in spans_h])
+        r = 4; tot = [0.0] * 8; n = 0
+        for (prg, pry, act), gente in gente_por_bloque:
+            put(ws, r, [(10, 11, "UE:"), (12, 14, "1"), (15, 17, "Programa:"), (18, 19, str(prg)), (20, 21, "Proyecto:"), (22, 23, str(pry)), (24, 24, "Actividad:"), (25, 27, str(act)),
+                        (28, 29, "Fuente:"), (30, 31, "41"), (32, 32, "Organismo:"), (33, 34, "113")])
+            r += 1
+            for nom, ci, item, cargo, hb in gente:
+                afp_v = round(hb * 0.1271, 2) if afp else 0.0
+                vals = [hb, 0, 0, hb, 0, afp_v, 0, afp_v, round(hb - afp_v, 2)]
+                put(ws, r, [(0, 0, nom), (1, 2, ci), (3, 5, "BO"), (6, 6, datetime(1980, 1, 15)), *([(7, 9, str(item))] if item else []), (10, 11, 30), (12, 14, f"1000{ci}00"),
+                            (15, 17, cargo), (18, 19, hb), (20, 21, 0), (22, 23, 0), (24, 24, hb), (25, 27, 0), (28, 29, afp_v), (30, 31, 0), (32, 32, afp_v), (33, 34, round(hb - afp_v, 2))])
+                for j, v in enumerate((hb, 0, 0, hb, 0, afp_v, 0, afp_v)):
+                    tot[j] += v
+                tot[7] = tot[7]; n += 1; r += 1
+        liq = round(tot[3] - tot[7], 2)
+        for etq in ("Totales por Estructura Programática:", "Totales :"):
+            put(ws, r, [(14, 17, etq), (18, 19, tot[0]), (20, 21, 0), (22, 23, 0), (24, 24, tot[3]), (25, 27, 0), (28, 29, round(tot[5], 2)), (30, 31, 0), (32, 32, round(tot[7], 2)), (33, 34, liq)]); r += 1
+        put(ws, r, [(0, 3, "Total Funcionarios :"), (5, 8, n)])
+        wb.save(d / nombre)
+
+    planta = [(("0", "0", "1"), [("ALVAREZ MAMANI ROSA", "4100001", 101, "DIRECTOR JURIDICO", 7000.0), ("BARRIOS QUISPE LUIS", "4100002", 102, "SECRETARIO MUNICIPAL", 8000.0)]),
+              (("1", "0", "1"), [("CONDORI APAZA ANA", "4100003", 103, "RESPONSABLE DE ARCHIVOS", 3500.0)])]
+    consult = [(("100", "0", "1"), [("DELGADO FLORES JUAN", "6100001", None, "OPERADOR VOLQUETA I", 3500.0), ("ESPINOZA TARQUI MARIA", "6100002", None, "LIMPIEZA I", 2800.0)])]
+    for mes, nom in ((10, "Octubre"), (11, "Noviembre")):
+        libro(f"Planilla_170_Mensual_{nom}_RAdpPlanillaSld.xlsx", 170 + (mes - 10) * 10, "Mensual", "PERSONAL DE PLANTA", mes, planta)
+        libro(f"Planilla_175_Consultores_{nom}_RAdpPlanillaSld.xlsx", 175 + (mes - 10) * 10, "Extraordinaria", "CONSULTORES DE LINEA - 25220", mes, consult, afp=False)
+
+
 def main(out="ejemplos"):
     d = Path(out); d.mkdir(parents=True, exist_ok=True)
     docs, r10 = construir()
@@ -440,6 +489,7 @@ def main(out="ejemplos"):
     r1_r7(docs, d)
     r8_cheques(docs, d)
     planillas_salariales(d)
+    planillas_sigep(d)
     G = r9(docs, d)
     tot = r10_pdf(r10, d)
     control_pdf(docs, G, d)

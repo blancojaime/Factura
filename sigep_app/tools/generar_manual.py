@@ -13,7 +13,7 @@ from app.database.db import Database  # noqa: E402
 from app.service import Servicio  # noqa: E402
 from app.utils.numfmt import fmt_bo, fmt_pct  # noqa: E402
 
-VERSION = "1.6.0"
+VERSION = "1.6.1"
 EJ = ROOT / "ejemplos"
 
 
@@ -59,9 +59,17 @@ t, c, s, rep = V["t"], V["c"], V["s"], V["rep"]
 m = Manual("JB Reportes SIGEP · Manual de implementación y prueba")
 m.portada("JB Reportes SIGEP", "Manual de implementación y prueba", VERSION)
 
+m.H("Novedades de la versión 1.6.1")
+m.B([("Formato real del SIGEP (reporte RAdpPlanillaSld): ", "el módulo de planillas salariales ahora lee con exactitud las planillas exportadas del SIGEP, con sus celdas combinadas: Planilla Nº, Tipo (Mensual / Extraordinaria), Modalidad (Personal de planta, Consultores de línea…), "
+      "Estado, Fecha de elaboración y, sobre todo, el PERÍODO DE PAGO (Del / Al). De ahí se obtiene el mes, que es la última columna (por ejemplo, Octubre 2025). Los PDF del mismo reporte muestran el mes y el período, pero no es necesario cargarlos: el Excel ya trae el período."),
+     ("Estructura programática por bloque: ", "cada bloque «UE · Programa · Proyecto · Actividad · Fuente · Organismo» se aplica a los funcionarios que siguen; se arma la categoría programática (130.0.001) y se agrega su denominación del Reporte 7, y la denominación de la fuente y el organismo si están importadas."),
+     ("Controles automáticos: ", "las filas leídas se comparan con la fila «Totales :» del reporte y con «Total Funcionarios», y se verifica Total Ingresos − Total Descuentos = Líquido Pagable. Si algo no cuadra, aparece en «Resumen por archivo» y en «Avisos»."),
+     ("Mejor tipado: ", "documento de identidad, Nº de cuenta bancaria e ítem quedan como texto (no pierden ceros ni se vuelven notación científica); fechas como fecha; nueva hoja «Resumen por planilla» (mes, Nº de planilla, tipo y modalidad)."),
+     ("Versión anterior 1.6.0: ", "módulo de normalización de planillas salariales (ver abajo).")])
+m.pagebreak()
 m.H("Novedades de la versión 1.6.0")
 m.B([("Módulo «7 · Planillas Salariales»: ", "seleccione una carpeta con varios archivos Excel de planillas de estructura similar (numeración distinta; uno o varios meses; una o varias hojas por archivo) y la aplicación los consolida en una sola tabla plana. "
-      "La ÚLTIMA columna es «Mes de la planilla» (por ejemplo, Marzo 2026), tomado del título, de la hoja, del nombre del archivo o de una columna «Mes»."),
+      "La ÚLTIMA columna es «Mes de la planilla» (por ejemplo, Marzo 2026), tomado del período de pago, del título, de la hoja, del nombre del archivo o de una columna «Mes»."),
      ("Apertura programática con el Reporte 7: ", "si en las planillas figura la categoría programática (columna, programa/proyecto/actividad o fila de grupo), se normaliza (000.0.001) y se agrega su denominación desde el Reporte 7 y, si existen, la denominación del programa."),
      ("Tolerante a distintos formatos: ", "reconoce la cabecera (incluso de dos filas), ignora títulos, subtotales, totales y cabeceras repetidas y une las columnas por su nombre; los datos de identidad (Nº, CI, nombre, cargo, ítem) quedan en columnas fijas. Exporta el Excel con resumen por mes (fórmulas SUMIFS), resumen por archivo y avisos. También por línea de comandos: --cli --planillas-dir."),
      ("Versión anterior 1.5.0: ", "Reporte 8, hoja Planillas, Informe de Planillas y hoja Prev y Compromisos (ver abajo).")])
@@ -335,13 +343,14 @@ m.H("9.6 Módulo «7 · Planillas Salariales» (normalización)", 2)
 m.P("Use este módulo cuando tenga una carpeta con los Excel de las planillas de sueldos de uno o varios meses. No necesita procesar los demás reportes. Pasos: 1) abra la pestaña «7 · Planillas Salariales»; 2) elija la carpeta de planillas; "
     "3) (opcional) indique el Reporte 7 o pulse «Usar el R7 cargado» para agregar la denominación de la apertura programática; 4) elija la carpeta de salida y pulse «Normalizar planillas salariales». Se genera Planillas_Salariales_Normalizadas_AAAAMMDD.xlsx.")
 m.T(["Hoja del Excel", "Contenido"], [
-    ["Planillas normalizadas", "Tabla plana: N° correlativo, archivo, hoja y fila de origen, N° en la planilla, CI, nombre, cargo, ítem, categoría programática (000.0.001), apertura programática (denominación del R7), demás columnas de la planilla (importes numéricos) y, como ÚLTIMA columna, «Mes de la planilla». Filtros y fila 1 fija."],
-    ["Resumen por mes", "Filas y totales por mes (fórmulas SUMIFS vivas) de líquido pagable, total ganado, descuentos y haber básico."],
-    ["Resumen por archivo", "Por cada archivo y hoja: filas leídas, mes detectado, dónde se halló el mes y observaciones."],
+    ["Planillas normalizadas", "Tabla plana: N° correlativo, archivo, hoja y fila de origen, Planilla Nº, tipo, modalidad, período de pago (Del y Al), estado, fecha de elaboración, CI, nombre, cargo, ítem, cuenta bancaria, UE, programa, proyecto, actividad, categoría programática (000.0.001), apertura programática (denominación del R7), fuente y organismo, demás columnas de la planilla (importes numéricos) y, como ÚLTIMA columna, «Mes de la planilla». Filtros y fila 1 fija."],
+    ["Resumen por mes", "Filas y totales por mes (fórmulas SUMIFS vivas) de líquido pagable, total ingresos, descuentos y haber básico."],
+    ["Resumen por planilla", "Filas y totales por mes, Nº de planilla, tipo y modalidad (SUMIFS vivas)."],
+    ["Resumen por archivo", "Por cada archivo y hoja: Nº de planilla, tipo, modalidad, período de pago, mes detectado, filas leídas, funcionarios según el reporte, control contra «Totales» y observaciones."],
     ["Avisos", "Archivos ilegibles, filas sin mes, aperturas que no figuran en el Reporte 7."]], [4.2, 11.9], 8.5)
-m.P("Cómo identifica el mes (en este orden): columna «Mes» de la fila; título sobre la cabecera («PLANILLA DE … MARZO 2026»); nombre de la hoja (Abril, Mayo…); nombre del archivo (Planilla_Marzo, 2026-06). Si no indica el año se usa la gestión de la entidad (pestaña 1). "
+m.P("Cómo identifica el mes (en este orden): columna «Mes» de la fila; PERÍODO DE PAGO del reporte del SIGEP (se toma el mes de la fecha «Del»; las columnas «Periodo de pago (Del)» y «(Al)» quedan en la tabla); título sobre la cabecera («PLANILLA DE … MARZO 2026»); nombre de la hoja (Abril, Mayo…); nombre del archivo (Planilla_Marzo, 2026-06). Si no indica el año se usa la gestión de la entidad (pestaña 1). "
     "Las filas «Subtotal», «Total» y las cabeceras repetidas por salto de página no se incluyen; las filas de grupo con una categoría programática («CATEGORÍA PROGRAMÁTICA: 000.0.001») se propagan a los empleados siguientes. Si un archivo tiene una estructura muy distinta y no se reconoce, aparece en «Resumen por archivo» con su observación; envíe una muestra para ajustar el lector.")
-m.P("Prueba con los ejemplos: la carpeta ejemplos\\planillas contiene 3 archivos (Marzo; Abril y Mayo en dos hojas; Junio con cabecera de dos filas y numeración A-001…) y se obtienen 23 filas, 4 meses (Marzo a Junio 2026), con la apertura programática 000.0.001 «FUNCIONAMIENTO EJECUTIVO MUNICIPAL» y 001.0.001 «FUNCIONAMIENTO CONCEJO MUNICIPAL» tomadas del Reporte 7 de ejemplo.")
+m.P("Prueba con los ejemplos: la carpeta ejemplos\\planillas contiene 7 archivos: tres de formato libre (Marzo; Abril y Mayo en dos hojas; Junio con cabecera de dos filas y numeración A-001…) y cuatro en el formato del SIGEP (RAdpPlanillaSld: planillas 170/175 de Octubre y 180/185 de Noviembre). Se obtienen 33 filas, 6 meses (Marzo, Abril, Mayo, Junio, Octubre y Noviembre de 2026), con las aperturas 000.0.001, 001.0.001 y 100.0.001 y sus denominaciones tomadas del Reporte 7 de ejemplo, y los controles «cuadran con Totales» de las planillas del SIGEP.")
 
 # ------------------------------------------------------------------------------------------------------------------ 10-11
 m.H("10. Respaldo, historial y actualización")
@@ -391,7 +400,7 @@ m.T(["#", "Prueba", "Resultado esperado", "OK"], [
     ["8", "Tabla Plana Integral", "PRG/PRY/ACT, PRY completo, denominaciones, medio de pago, Nº cheque/transferencia", "☐"],
     ["9", "Generar informes", "Secciones de lo general a lo específico, con interpretación, conclusión y recomendaciones; detalle apaisado", "☐"],
     ["9b", "Informe de Planillas y hojas «Planillas» y «Prev y Compromisos» de los anexos", "Informe_Planillas (Word y PDF); subtotales por beneficiario y por categoría; Nº de cheque en «Detalle C-31»", "☐"],
-    ["9c", "Pestaña «7 · Planillas Salariales» con la carpeta ejemplos\\planillas y el R7 de ejemplo", "23 filas, meses Marzo–Junio 2026, mes como última columna y apertura programática con denominación", "☐"],
+    ["9c", "Pestaña «7 · Planillas Salariales» con la carpeta ejemplos\\planillas y el R7 de ejemplo", "33 filas, 6 meses (Marzo–Junio y Octubre–Noviembre 2026), mes como última columna, período de pago y apertura programática con denominación", "☐"],
     ["10", "Cargar el proceso desde el historial", "Se pueden reexportar tablas e informes", "☐"],
     ["11", "Respaldar y restaurar la BD", "Archivo .db en respaldos; la restauración funciona", "☐"],
     ["12", "Desinstalar desde Aplicaciones y reinstalar", "No quedan archivos del programa; datos y licencia se conservan", "☐"]], [0.8, 5.8, 8.2, 1.2], 8.5)

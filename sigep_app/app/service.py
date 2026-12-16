@@ -299,7 +299,8 @@ class Servicio:
             except Exception:  # noqa: BLE001
                 gestion = None
         log(f"Leyendo carpeta: {carpeta}")
-        res = ps.consolidar_carpeta(carpeta, r7=r7_df, programas=self.db.get_programas() or None, gestion=gestion, recursivo=recursivo, log=log)
+        res = ps.consolidar_carpeta(carpeta, r7=r7_df, programas=self.db.get_programas() or None, gestion=gestion, recursivo=recursivo, log=log,
+                                     fuentes=self.db.get_catalogo("catalogo_fuente") or None, organismos=self.db.get_catalogo("catalogo_organismo") or None)
         salida = Path(salida); salida.mkdir(parents=True, exist_ok=True)
         out = ps.exportar_excel(res, salida / f"Planillas_Salariales_Normalizadas_{pd.Timestamp.today():%Y%m%d}.xlsx")
         for a in res.avisos:

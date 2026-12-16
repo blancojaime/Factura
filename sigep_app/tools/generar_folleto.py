@@ -29,7 +29,7 @@ ENTREGA = ["Tablas planas: Ejecución · Integral Presupuesto-Tesorería · Pago
 PASOS = ["Instale con JB_Reportes_SIGEP_Instalador.exe y active su licencia.", "Arrastre sus reportes del SIGEP a la ventana y escriba la fecha de corte.",
          "Pulse «Procesar»: obtenga tablas e informes listos para firmar."]
 NOV = ["Reporte 8 · Cheques (ACR / EGA / PLA) relacionado con el C-31", "Hoja «Planillas» con subtotales por beneficiario", "Informe de Planillas con detección de deudas",
-       "Hoja «Prev y Compromisos» por apertura programática", "NUEVO v1.6 · Normalización de planillas salariales: carpeta de Excel → una tabla plana con el mes"]
+       "Hoja «Prev y Compromisos» por apertura programática", "NUEVO v1.6 · Planillas salariales del SIGEP: carpeta de Excel → una tabla plana con período de pago y mes"]
 
 
 def pdf():
