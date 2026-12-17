@@ -24,6 +24,9 @@ lib/
 test/                                  codificación, repositorio (SQLite) y Excel
 ```
 
+## Manual
+Guía detallada de instalación y pruebas: `docs/MANUAL_INSTALACION_Y_PRUEBAS.md` (también en `.docx` y `.pdf`). Excel de ejemplo en `docs/ejemplos/`.
+
 ## Ejecutar
 ```bash
 flutter pub get

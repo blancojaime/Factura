@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -36,10 +37,37 @@ class ExcelService {
       .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
       .replaceAll(RegExp(r'^_|_$'), '');
 
+  /// Algunos programas (LibreOffice, Google Sheets, openpyxl) escriben las rutas de las hojas
+  /// como absolutas (`/xl/worksheets/sheet1.xml`), lo que la librería `excel` no entiende.
+  /// Se reescriben como relativas antes de leer.
+  static Uint8List normalizar(Uint8List bytes) {
+    try {
+      final zip = ZipDecoder().decodeBytes(bytes);
+      final rels = zip.findFile('xl/_rels/workbook.xml.rels');
+      if (rels == null) return bytes;
+      final xml = utf8.decode(rels.content as List<int>);
+      if (!xml.contains('Target="/xl/')) return bytes;
+      final nuevo = utf8.encode(xml.replaceAll('Target="/xl/', 'Target="'));
+      final out = Archive();
+      for (final f in zip) {
+        if (!f.isFile) continue;
+        if (f.name == rels.name) {
+          out.addFile(ArchiveFile(f.name, nuevo.length, nuevo));
+        } else {
+          final c = f.content as List<int>;
+          out.addFile(ArchiveFile(f.name, c.length, c));
+        }
+      }
+      return Uint8List.fromList(ZipEncoder().encode(out)!);
+    } catch (_) {
+      return bytes;
+    }
+  }
+
   /// Lee la primera hoja con encabezados en la fila 1 y devuelve filas como mapas
   /// {encabezado_normalizado: texto}. Las filas totalmente vacías se omiten.
   static List<Map<String, String>> leerHoja(Uint8List bytes) {
-    final libro = Excel.decodeBytes(bytes);
+    final libro = Excel.decodeBytes(normalizar(bytes));
     if (libro.tables.isEmpty) return [];
     final hoja = libro.tables[libro.tables.keys.first]!;
     if (hoja.maxRows == 0) return [];
