@@ -120,6 +120,7 @@ img('p-08-ssl.jpg', 'Certificado SSL activo (ilustración).', 520);
 h2('Paso 8. Instalar el sistema (formulario de instalación)');
 ol(['Abra en el navegador: **https://su-dominio/install.php**', 'Complete el formulario con los datos del Anexo D.', 'Pulse el botón de instalar.']);
 img('h-01-install-form.jpg', 'Formulario de instalación (captura real). 1 servidor, 2 base de datos, 3 usuario de la base, 4 contraseña de la base, 5 nombre de la entidad, 6 sigla, 7 usuario administrador, 8 contraseña del administrador, 9 botón Instalar.', 580);
+note('warn', '**NO deje “root”.** El formulario propone root y contraseña vacía (valores de XAMPP). En un hosting escriba el usuario y la contraseña de la base de datos que creó en el Paso 3.');
 table(['Campo', 'Qué escribir', 'Ejemplo'], [['Servidor', 'Casi siempre **localhost** (si el proveedor no dice otra cosa)', 'localhost'], ['Nombre de la base', 'El nombre **completo** con prefijo del Paso 3', 'cuenta_correspondencia'], ['Usuario', 'El usuario **completo** del Paso 3', 'cuenta_corruser'], ['Contraseña', 'La de la base de datos (Paso 3)', '••••••••'], ['Nombre de la entidad', 'Nombre oficial', 'Gobierno Autónomo Municipal de …'], ['Sigla', 'Hasta 12 letras, sin espacios (sale en todos los números)', 'GAME'], ['Administrador: nombre', 'Nombre de la persona responsable', 'Administrador del Sistema'], ['Administrador: usuario', 'Un nombre sencillo', 'admin'], ['Administrador: contraseña', 'Mínimo 8 caracteres; use una fuerte', '(la que eligió)']], [2400, 4300, 2660]);
 p('Si todo sale bien, el sistema lo lleva a la pantalla de ingreso. Se crearon la configuración (config/config.php), las tablas de la base de datos y el usuario administrador.');
 img('h-02-install-ok.jpg', 'Al terminar, se muestra la pantalla de ingreso (captura real).', 520);
@@ -152,6 +153,7 @@ table(['Síntoma', 'Causa probable', 'Qué hacer'], [
  ['Error 500 (Internal Server Error)', 'Versión de PHP incorrecta o falta alguna extensión; archivo .htaccess incompatible', 'Verifique PHP 8.1+ y extensiones (Paso 2). Pida al proveedor el “registro de errores” (error_log).'],
  ['Página en blanco', 'Error de PHP oculto', 'Pida al proveedor el error_log y envíelo al responsable técnico.'],
  ['“No se pudo conectar a la base de datos”', 'Nombre, usuario o contraseña incorrectos (falta el prefijo)', 'Revise los 4 datos del Paso 3. Use nombre y usuario **completos con prefijo**.'],
+ ['“Access denied for user …” al instalar', 'Usuario o contraseña de la base de datos incorrectos (o dejó root)', 'Use los datos exactos del Paso 3 y confirme en el panel que el usuario está asociado a la base.'],
  ['“No se pudo escribir config/config.php”', 'Permisos', 'Permisos de config en 775 (Paso 6).'],
  ['Error 403 al abrir el sistema', 'La raíz del dominio no apunta a la carpeta correcta; faltan permisos', 'Revise el Paso 5. Permisos de carpetas 755 y archivos 644.'],
  ['Se ven los archivos privados', 'Raíz del dominio mal configurada', 'Paso 5, Opción 1 (apuntar a public).'],

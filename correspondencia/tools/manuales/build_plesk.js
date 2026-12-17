@@ -42,6 +42,7 @@ ol(['En **Archivos**, entre a httpdocs/correspondencia.', 'Junto a la carpeta **
 note('tip', 'En la mayoría de los servidores Plesk esto ya viene correcto porque los archivos extraídos pertenecen a su usuario del sistema. Solo cámbielo si el instalador dice que no puede escribir.');
 h2('Paso 8. Instalar el sistema');
 ol(['Abra en el navegador: **https://gamlaja.com/install.php**', 'Llene el formulario con los datos de la tabla 1.2 y del Paso 3.', 'Pulse el botón al final del formulario.']);
+note('warn', '**NO deje “root”.** El formulario propone **root** y contraseña vacía porque así se instala en una computadora con XAMPP. En su hosting debe escribir el **usuario y la contraseña de la base de datos que creó en el Paso 3**. Si deja root verá: “Access denied for user root”.');
 img('h-01-install-form.jpg', 'Formulario de instalación (captura real). 1 servidor, 2 base, 3 usuario, 4 contraseña de la base, 5 entidad, 6 sigla, 7 usuario admin, 8 contraseña admin, 9 botón.', 580);
 table(['Campo', 'Qué escribir'], [['Servidor', 'localhost'], ['Nombre de la base', 'La que creó en el Paso 3'], ['Usuario', 'El usuario de la base del Paso 3'], ['Contraseña', 'La contraseña de la base del Paso 3'], ['Nombre de la entidad / Sigla', 'Los datos de su entidad'], ['Administrador: nombre, usuario, contraseña', 'Los que eligió (la contraseña, mínimo 8 caracteres)']], [3300, 6060]);
 img('h-02-install-ok.jpg', 'Al terminar aparece la pantalla de ingreso (captura real).', 520);
@@ -74,6 +75,7 @@ table(['Síntoma', 'Qué hacer'], [
  ['Error 500 o página en blanco', 'Cambie PHP a 8.3 (Paso 2). Pida al proveedor el registro de errores (en Plesk: dominio → Registros).'],
  ['“No se pudo conectar a la base de datos”', 'Revise servidor (localhost), nombre de base, usuario y contraseña del Paso 3, letra por letra.'],
  ['“No se pudo escribir config/config.php”', 'Paso 7: permisos de la carpeta config.'],
+ ['“Access denied for user …” al instalar', 'El usuario o la contraseña de la base de datos están mal (o dejó root). Use exactamente los del Paso 3; en Plesk, Bases de datos → su base → usuarios, confirme que el usuario existe y está asociado a esa base; si duda de la contraseña, cámbiela ahí y escríbala de nuevo en el formulario.'],
  ['Error 403', 'Revise que la raíz sea httpdocs/correspondencia/public y que existan los archivos.'],
  ['Pantalla sin colores (solo texto)', 'La raíz no es /public o falta el .htaccess (muestre archivos ocultos).'],
  ['No deja subir un archivo grande', 'Paso 2: upload_max_filesize y post_max_size; el sistema permite 10 MB por archivo por defecto.'],
