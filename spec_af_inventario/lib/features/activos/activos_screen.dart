@@ -17,10 +17,11 @@ class _ActivosScreenState extends ConsumerState<ActivosScreen> {
   String _texto = '';
   int? _idEdif;
   int? _idAmb;
+  bool _soloPendientes = false;
 
   @override
   Widget build(BuildContext context) {
-    final filtro = ActivoFiltro(texto: _texto, idEdificio: _idEdif, idAmbiente: _idAmb);
+    final filtro = ActivoFiltro(texto: _texto, idEdificio: _idEdif, idAmbiente: _idAmb, soloPendientes: _soloPendientes);
     final activos = ref.watch(activosProvider(filtro));
     final edificios = ref.watch(edificiosProvider).valueOrNull ?? const [];
     final ambientes = _idEdif == null ? const <Fila>[] : (ref.watch(ambientesProvider(_idEdif!)).valueOrNull ?? const []);
@@ -75,6 +76,17 @@ class _ActivosScreenState extends ConsumerState<ActivosScreen> {
             ),
           ]),
         ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: FilterChip(
+              label: const Text('Solo fichas pendientes de completar'),
+              selected: _soloPendientes,
+              onSelected: (v) => setState(() => _soloPendientes = v),
+            ),
+          ),
+        ),
         Expanded(
           child: activos.when(
             loading: () => const Center(child: CircularProgressIndicator()),
@@ -98,7 +110,8 @@ class _ActivosScreenState extends ConsumerState<ActivosScreen> {
                           ),
                         ),
                         title: Text(a['descripcion'].toString(), maxLines: 1, overflow: TextOverflow.ellipsis),
-                        subtitle: Text('${a['codigo_af']} · ${a['estado']}\n${a['des_edificio']} / ${a['des_ambiente']}', maxLines: 2, overflow: TextOverflow.ellipsis),
+                        trailing: a['ficha_completa'] == 1 ? const Icon(Icons.check_circle, color: Colors.green) : const Icon(Icons.pending_actions, color: Colors.orange),
+                        subtitle: Text('${a['codigo_fmt']} · ${a['estado']}\n${a['des_edificio']} / ${a['des_ambiente']}', maxLines: 2, overflow: TextOverflow.ellipsis),
                         isThreeLine: true,
                         onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => ActivoDetalleScreen(idActivo: a['id_activo'] as int))),
                       );

@@ -17,15 +17,17 @@ class ActivoForm extends ConsumerStatefulWidget {
 
 class _ActivoFormState extends ConsumerState<ActivoForm> {
   final _form = GlobalKey<FormState>();
-  static const _txt = ['codigo_ant', 'descripcion', 'marca', 'serie', 'des_responsable', 'cargo_responsable', 'observacion'];
+  static const _txt = ['codigo_ant', 'descripcion', 'color', 'marca', 'serie', 'des_responsable', 'cargo_responsable', 'observacion'];
   static const _num = ['cantidad', 'alto', 'ancho', 'largo', 'costo_unit'];
   late final Map<String, TextEditingController> _c;
-  int? _idEdif, _idAmb, _idCta, _idAux;
-  String _estado = 'BUENO';
+  int? _idEdif, _idAmb;
+  Fila? _aux; // auxiliar elegido (trae su cuenta)
+  String? _estado;
   String? _material;
   bool _donacion = false;
   final _fotos = <String, String?>{'foto_1': null, 'foto_2': null, 'foto_3': null, 'foto_serie': null};
-  String? _previo;
+  String? _previo; // código formateado
+  String? _previoDigitos;
   int _copias = 1;
   bool _guardando = false;
 
@@ -50,9 +52,14 @@ class _ActivoFormState extends ConsumerState<ActivoForm> {
     }
     _idEdif = a?['id_edificio'] as int? ?? widget.idEdificio;
     _idAmb = a?['id_ambiente'] as int? ?? widget.idAmbiente;
-    _idCta = a?['id_cta'] as int?;
-    _idAux = a?['id_aux_cta'] as int?;
-    _estado = a?['estado'] as String? ?? 'BUENO';
+    if (a != null) {
+      _aux = {
+        'id_cta': a['id_cta'], 'id_aux_cta': a['id_aux_cta'], 'cod_aux': a['cod_aux'],
+        'des_auxiliar': a['des_auxiliar'], 'cod_cta': a['cod_cta'], 'descripcion_cuenta': a['descripcion_cuenta'],
+      };
+    }
+    final est = a?['estado'] as String?;
+    _estado = (est == null || est == kEstadoPendiente) ? null : est;
     _material = a?['material'] as String?;
     _donacion = a?['donacion'] == 1;
     for (final k in _fotos.keys) {
@@ -73,35 +80,43 @@ class _ActivoFormState extends ConsumerState<ActivoForm> {
 
   Future<void> _actualizarPrevio() async {
     if (_edicion) {
-      _previo = widget.activo!['codigo_af'] as String;
+      _previo = widget.activo!['codigo_fmt'] as String;
+      _previoDigitos = widget.activo!['codigo_af'] as String;
       return;
     }
-    if (_idEdif == null || _idAmb == null || _idCta == null || _idAux == null) {
-      setState(() => _previo = null);
+    if (_idEdif == null || _idAmb == null || _aux == null) {
+      setState(() => _previo = _previoDigitos = null);
       return;
     }
-    final c = await ref.read(repositoryProvider).previsualizarCodigo(_idEdif!, _idAmb!, _idCta!, _idAux!);
-    if (mounted) setState(() => _previo = c);
+    final c = await ref.read(repositoryProvider).previsualizarCodigo(_idEdif!, _idAmb!, _aux!['id_cta'] as int, _aux!['id_aux_cta'] as int);
+    if (mounted) {
+      setState(() {
+        _previo = c?.formateado;
+        _previoDigitos = c?.codigo;
+      });
+    }
   }
 
   double? _d(String k) => double.tryParse(_c[k]!.text.trim().replaceAll(',', '.'));
 
   Future<void> _guardar() async {
     if (!_form.currentState!.validate()) return;
-    if (_idEdif == null || _idAmb == null || _idCta == null || _idAux == null) {
-      aviso(context, 'Seleccione edificio, ambiente, cuenta y auxiliar.', error: true);
+    if (_idEdif == null || _idAmb == null || _aux == null) {
+      aviso(context, 'Seleccione edificio, ambiente y auxiliar contable.', error: true);
       return;
     }
     setState(() => _guardando = true);
     final datos = <String, Object?>{
       'id_edificio': _idEdif,
       'id_ambiente': _idAmb,
-      'id_cta': _idCta,
-      'id_aux_cta': _idAux,
+      'id_cta': _aux!['id_cta'],
+      'id_aux_cta': _aux!['id_aux_cta'],
       'codigo_ant': nullSiVacio(_c['codigo_ant']!.text),
       'descripcion': _c['descripcion']!.text.trim(),
       'cantidad': int.tryParse(_c['cantidad']!.text.trim()) ?? 1,
       'estado': _estado,
+      'ficha_completa': 1,
+      'color': nullSiVacio(_c['color']!.text),
       'material': _material,
       'marca': nullSiVacio(_c['marca']!.text),
       'serie': nullSiVacio(_c['serie']!.text),
@@ -141,8 +156,6 @@ class _ActivoFormState extends ConsumerState<ActivoForm> {
     const sep = SizedBox(height: 12);
     final edificios = ref.watch(edificiosProvider).valueOrNull ?? const <Fila>[];
     final ambientes = _idEdif == null ? const <Fila>[] : (ref.watch(ambientesProvider(_idEdif!)).valueOrNull ?? const <Fila>[]);
-    final cuentas = ref.watch(cuentasProvider).valueOrNull ?? const <Fila>[];
-    final aux = _idCta == null ? const <Fila>[] : (ref.watch(auxiliaresProvider(_idCta!)).valueOrNull ?? const <Fila>[]);
 
     DropdownButtonFormField<int> combo(String et, int? valor, List<Fila> items, String idKey, String Function(Fila) texto, void Function(int?) alCambiar) {
       return DropdownButtonFormField<int>(
@@ -170,7 +183,7 @@ class _ActivoFormState extends ConsumerState<ActivoForm> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    _previo == null ? 'Código: complete la ubicación' : 'Código: $_previo  (${_previo!.length}/15)',
+                    _previo == null ? 'Código: complete la ubicación' : 'Código: $_previo  (${_previoDigitos?.length ?? 0}/15 dígitos)',
                     style: const TextStyle(fontFamily: 'monospace', fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                 ),
@@ -194,18 +207,27 @@ class _ActivoFormState extends ConsumerState<ActivoForm> {
             _actualizarPrevio();
           }),
           sep,
-          combo('Cuenta', _idCta, cuentas, 'id_cta', (c) => '${c['cod_cta']} · ${c['descripcion_cuenta']}', (v) {
-            setState(() {
-              _idCta = v;
-              _idAux = null;
-            });
-            _actualizarPrevio();
-          }),
-          sep,
-          combo('Auxiliar', _idAux, aux, 'id_aux_cta', (x) => '${x['cod_aux']} · ${x['des_auxiliar']}', (v) {
-            setState(() => _idAux = v);
-            _actualizarPrevio();
-          }),
+          InputDecorator(
+            decoration: const InputDecoration(labelText: 'Auxiliar contable *'),
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: Text(_aux == null ? 'Toque para buscar (silla, mesa, camilla…)' : '${_aux!['cod_aux']} · ${_aux!['des_auxiliar']}'),
+              subtitle: _aux == null ? null : Text('Cuenta contable: ${_aux!['cod_cta']} · ${_aux!['descripcion_cuenta']}'),
+              trailing: _edicion ? const Icon(Icons.lock_outline) : const Icon(Icons.search),
+              onTap: _edicion
+                  ? null
+                  : () async {
+                      final r = await elegirAuxiliar(context);
+                      if (r == null) return;
+                      setState(() {
+                        _aux = r;
+                        if (_c['descripcion']!.text.trim().isEmpty) _c['descripcion']!.text = r['des_auxiliar'].toString();
+                      });
+                      _actualizarPrevio();
+                    },
+            ),
+          ),
           const Divider(height: 32),
           TextFormField(controller: _c['descripcion'], decoration: const InputDecoration(labelText: 'Descripción *'), textCapitalization: TextCapitalization.characters, validator: requerido),
           sep,
@@ -217,7 +239,8 @@ class _ActivoFormState extends ConsumerState<ActivoForm> {
                 initialValue: _estado,
                 decoration: const InputDecoration(labelText: 'Estado *'),
                 items: kEstados.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
-                onChanged: (v) => setState(() => _estado = v ?? 'BUENO'),
+                validator: (v) => v == null ? 'Seleccione' : null,
+                onChanged: (v) => setState(() => _estado = v),
               ),
             ),
           ]),
@@ -234,6 +257,8 @@ class _ActivoFormState extends ConsumerState<ActivoForm> {
             const SizedBox(width: 12),
             Expanded(child: TextFormField(controller: _c['marca'], decoration: const InputDecoration(labelText: 'Marca'))),
           ]),
+          sep,
+          TextFormField(controller: _c['color'], decoration: const InputDecoration(labelText: 'Color')),
           sep,
           Row(children: [
             Expanded(child: TextFormField(controller: _c['serie'], decoration: const InputDecoration(labelText: 'Serie'))),
@@ -256,7 +281,7 @@ class _ActivoFormState extends ConsumerState<ActivoForm> {
           sep,
           TextFormField(controller: _c['observacion'], decoration: const InputDecoration(labelText: 'Observación'), maxLines: 2),
           const SizedBox(height: 16),
-          Text('Fotografías', style: Theme.of(context).textTheme.titleSmall),
+          Text('Fotografías (se sugieren 3: general, detalle y placa/serie)', style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 8),
           Wrap(spacing: 12, runSpacing: 12, children: [
             for (final e in const {'foto_1': 'Foto 1', 'foto_2': 'Foto 2', 'foto_3': 'Foto 3', 'foto_serie': 'Serie / placa'}.entries)

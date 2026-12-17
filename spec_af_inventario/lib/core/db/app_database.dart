@@ -10,6 +10,7 @@ class AppDatabase {
   static final AppDatabase instance = AppDatabase._();
 
   static const _nombreDb = 'spec_af.db';
+  static const versionEsquema = 2;
   Database? _db;
 
   /// Permite inyectar una base (tests).
@@ -25,9 +26,10 @@ class AppDatabase {
     final path = await dbPath();
     return openDatabase(
       path,
-      version: 1,
+      version: versionEsquema,
       onConfigure: (d) async => d.execute('PRAGMA foreign_keys = ON'),
       onCreate: crearEsquema,
+      onUpgrade: migrar,
     );
   }
 
@@ -59,6 +61,7 @@ CREATE TABLE ambientes (
   cod_amb TEXT NOT NULL,
   des_ambiente TEXT NOT NULL,
   observacion TEXT,
+  responsable TEXT,
   UNIQUE (id_edificio, cod_amb),
   FOREIGN KEY (id_edificio) REFERENCES edificios (id_edificio) ON DELETE CASCADE
 )''');
@@ -109,6 +112,12 @@ CREATE TABLE activos_fijos (
   foto_serie TEXT,
   observacion TEXT,
   fecha_registro TEXT,
+  color TEXT,
+  uid TEXT,
+  inventariador TEXT,
+  fecha_modificacion TEXT,
+  ficha_completa INTEGER DEFAULT 0,
+  sticker_impreso INTEGER DEFAULT 0,
   UNIQUE (id_edificio, id_ambiente, id_cta, id_aux_cta, correlativo),
   FOREIGN KEY (id_edificio) REFERENCES edificios (id_edificio),
   FOREIGN KEY (id_ambiente) REFERENCES ambientes (id_ambiente),
@@ -124,11 +133,54 @@ CREATE TABLE config_codificacion (
   len_corr INTEGER DEFAULT 5,
   CHECK (len_edif + len_amb + len_cta + len_aux + len_corr <= 15)
 )''');
+    b.execute(_ddlConfigApp);
+    b.execute(_ddlActas);
     b.execute('CREATE INDEX idx_amb_edif ON ambientes (id_edificio)');
     b.execute('CREATE INDEX idx_aux_cta ON aux_cta (id_cta)');
     b.execute('CREATE INDEX idx_af_edif_amb ON activos_fijos (id_edificio, id_ambiente)');
+    b.execute('CREATE INDEX idx_af_uid ON activos_fijos (uid)');
     b.execute(
         'INSERT INTO config_codificacion (len_edif, len_amb, len_cta, len_aux, len_corr) VALUES (3, 2, 2, 3, 5)');
     await b.commit(noResult: true);
+  }
+
+  static const _ddlConfigApp = '''
+CREATE TABLE config_app (
+  clave TEXT PRIMARY KEY,
+  valor TEXT
+)''';
+
+  static const _ddlActas = '''
+CREATE TABLE actas_visita (
+  id_acta INTEGER PRIMARY KEY AUTOINCREMENT,
+  id_edificio INTEGER NOT NULL,
+  fecha TEXT NOT NULL,
+  firmantes TEXT,
+  observacion TEXT,
+  FOREIGN KEY (id_edificio) REFERENCES edificios (id_edificio) ON DELETE CASCADE
+)''';
+
+  /// Migraciones incrementales (las bases de la versión 1 conservan sus datos).
+  static Future<void> migrar(Database d, int desde, int hasta) async {
+    if (desde < 2) {
+      final b = d.batch();
+      for (final c in [
+        'color TEXT',
+        'uid TEXT',
+        'inventariador TEXT',
+        'fecha_modificacion TEXT',
+        'ficha_completa INTEGER DEFAULT 1',
+        'sticker_impreso INTEGER DEFAULT 0',
+      ]) {
+        b.execute('ALTER TABLE activos_fijos ADD COLUMN $c');
+      }
+      b.execute('ALTER TABLE ambientes ADD COLUMN responsable TEXT');
+      b.execute("UPDATE activos_fijos SET uid = 'v1-' || lower(hex(randomblob(6))) WHERE uid IS NULL");
+      b.execute('UPDATE activos_fijos SET fecha_modificacion = fecha_registro WHERE fecha_modificacion IS NULL');
+      b.execute(_ddlConfigApp);
+      b.execute(_ddlActas);
+      b.execute('CREATE INDEX IF NOT EXISTS idx_af_uid ON activos_fijos (uid)');
+      await b.commit(noResult: true);
+    }
   }
 }

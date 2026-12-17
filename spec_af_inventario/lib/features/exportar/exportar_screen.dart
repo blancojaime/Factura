@@ -49,13 +49,13 @@ class _ExportarScreenState extends ConsumerState<ExportarScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final svc = ref.read(excelServiceProvider);
+    final svc = ref.read(paqueteServiceProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Exportar y respaldo')),
       body: Stack(children: [
         ListView(padding: const EdgeInsets.all(16), children: [
           _card(Icons.table_view, 'Exportar a Excel (.xlsx)', 'Hojas: AUXILIAR (activos), EDIFICIOS, AMBIENTES, CUENTAS y AUX_CTA.', 'Exportar Excel', () => _ejecutar(svc.exportarExcel, 'Inventario SPEC-AF')),
-          _card(Icons.folder_zip, 'Exportar Excel + fotos (.zip)', 'Paquete con el Excel y la carpeta fotos/ para enviar por WhatsApp, Bluetooth, cable o correo.', 'Exportar ZIP', () => _ejecutar(svc.exportarZip, 'Inventario SPEC-AF con fotos')),
+          _card(Icons.folder_zip, 'Exportar Excel + fotos (.zip)', 'Paquete con el Excel y la carpeta fotos/ para enviar por WhatsApp, Bluetooth, cable o correo.', 'Exportar ZIP', () => _ejecutar(() => svc.exportarZip(), 'Inventario SPEC-AF con fotos')),
           const Divider(height: 32),
           _card(Icons.backup, 'Respaldo local completo', 'Base de datos + fotos. Guárdelo en otro dispositivo o en la nube cuando tenga conexión.', 'Crear respaldo', () => _ejecutar(BackupService.crear, 'Respaldo SPEC-AF')),
           _card(Icons.restore, 'Restaurar respaldo', 'Reemplaza los datos actuales con un respaldo (.zip) creado por esta aplicación.', 'Restaurar…', _restaurar),

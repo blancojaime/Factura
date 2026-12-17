@@ -14,7 +14,8 @@ void main() {
     final db = await databaseFactoryFfi.openDatabase(
       inMemoryDatabasePath,
       options: OpenDatabaseOptions(
-        version: 1,
+        singleInstance: false,
+        version: AppDatabase.versionEsquema,
         onConfigure: (d) => d.execute('PRAGMA foreign_keys = ON'),
         onCreate: AppDatabase.crearEsquema,
       ),

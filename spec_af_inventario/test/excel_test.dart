@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:spec_af_inventario/core/db/app_database.dart';
 import 'package:spec_af_inventario/core/db/repository.dart';
 import 'package:spec_af_inventario/core/utils/excel_service.dart';
+import 'package:spec_af_inventario/core/utils/paquete_service.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 Uint8List _xlsx(List<List<Object>> filas) {
@@ -25,7 +26,8 @@ void main() {
     final db = await databaseFactoryFfi.openDatabase(
       inMemoryDatabasePath,
       options: OpenDatabaseOptions(
-        version: 1,
+        singleInstance: false,
+        version: AppDatabase.versionEsquema,
         onConfigure: (d) => d.execute('PRAGMA foreign_keys = ON'),
         onCreate: AppDatabase.crearEsquema,
       ),
@@ -65,11 +67,12 @@ void main() {
       'descripcion': 'SILLA', 'estado': 'BUENO', 'cantidad': 2, 'costo_unit': 150.5,
     });
 
-    final libro = await svc.construirLibro();
+    final libro = (await PaqueteService(repo).construirLibro()).libro;
     final leido = Excel.decodeBytes(libro.save()!);
-    expect(leido.tables.keys, containsAll(['AUXILIAR', 'EDIFICIOS', 'AMBIENTES', 'CUENTAS', 'AUX_CTA']));
+    expect(leido.tables.keys, containsAll(['AUXILIAR', 'EDIFICIOS', 'AMBIENTES', 'CUENTAS', 'AUX_CTA', 'CONFIG']));
     final fila = leido.tables['AUXILIAR']!.rows[1];
-    expect(fila.first!.value.toString(), '001010100400001');
-    expect(fila.first!.value.toString().length, 15);
+    expect(fila[0]!.value.toString(), '001-01-01.004-00001'); // CODIGO_AF con separadores
+    expect(fila[1]!.value.toString(), '001010100400001'); // CODIGO_15 (15 dígitos)
+    expect(fila[1]!.value.toString().length, 15);
   });
 }

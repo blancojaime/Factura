@@ -1,4 +1,8 @@
+import 'dart:math';
+
 import 'package:sqflite/sqflite.dart';
+
+import '../models/entidad.dart';
 
 import '../utils/codificacion.dart';
 import 'app_database.dart';
@@ -14,19 +18,23 @@ const kSectores = [
   'OTROS',
 ];
 const kEstados = ['BUENO', 'REGULAR', 'MALO', 'DE BAJA'];
+
+/// Estado provisorio de un activo recién codificado, antes de completar su ficha.
+const kEstadoPendiente = 'PENDIENTE';
 const kMateriales = ['MADERA', 'MELAMINA', 'METAL', 'PLASTICO', 'VIDRIO', 'CUERO', 'TELA', 'OTRO'];
 
 class ActivoFiltro {
   final String texto;
   final int? idEdificio;
   final int? idAmbiente;
-  const ActivoFiltro({this.texto = '', this.idEdificio, this.idAmbiente});
+  final bool soloPendientes; // fichas sin completar
+  const ActivoFiltro({this.texto = '', this.idEdificio, this.idAmbiente, this.soloPendientes = false});
 
   @override
   bool operator ==(Object other) =>
-      other is ActivoFiltro && other.texto == texto && other.idEdificio == idEdificio && other.idAmbiente == idAmbiente;
+      other is ActivoFiltro && other.texto == texto && other.idEdificio == idEdificio && other.idAmbiente == idAmbiente && other.soloPendientes == soloPendientes;
   @override
-  int get hashCode => Object.hash(texto, idEdificio, idAmbiente);
+  int get hashCode => Object.hash(texto, idEdificio, idAmbiente, soloPendientes);
 }
 
 /// Columnas editables de `activos_fijos` (lista blanca para insertar/actualizar).
@@ -34,6 +42,7 @@ const kCamposActivo = [
   'id_edificio', 'id_ambiente', 'id_cta', 'id_aux_cta', 'codigo_ant', 'descripcion', 'cantidad',
   'estado', 'material', 'marca', 'serie', 'alto', 'ancho', 'largo', 'costo_unit', 'donacion',
   'des_responsable', 'cargo_responsable', 'foto_1', 'foto_2', 'foto_3', 'foto_serie', 'observacion',
+  'color', 'ficha_completa', 'sticker_impreso',
 ];
 
 class Repository {
@@ -238,7 +247,7 @@ FROM ambientes m WHERE m.id_edificio = ? ORDER BY m.cod_amb''', [idEdificio]);
 
   // ───────────────────────── Activos fijos ─────────────────────────
   static const _selectActivo = '''
-SELECT a.*, e.cod_edif, e.descripcion AS des_edificio, m.cod_amb, m.des_ambiente,
+SELECT a.*, e.cod_edif, e.descripcion AS des_edificio, m.cod_amb, m.des_ambiente, m.responsable AS resp_ambiente,
        c.cod_cta, c.descripcion_cuenta, x.cod_aux, x.des_auxiliar
 FROM activos_fijos a
 JOIN edificios e ON e.id_edificio = a.id_edificio
@@ -258,76 +267,135 @@ JOIN aux_cta x ON x.id_aux_cta = a.id_aux_cta''';
       where.add('a.id_ambiente = ?');
       args.add(f.idAmbiente);
     }
+    if (f.soloPendientes) where.add('COALESCE(a.ficha_completa, 0) = 0');
     final t = f.texto.trim();
     if (t.isNotEmpty) {
       where.add('(a.codigo_af LIKE ? OR a.descripcion LIKE ? OR a.serie LIKE ? OR a.marca LIKE ? OR a.codigo_ant LIKE ?)');
       args.addAll(List.filled(5, '%$t%'));
     }
-    return d.rawQuery(
+    final r = await d.rawQuery(
         '$_selectActivo ${where.isEmpty ? '' : 'WHERE ${where.join(' AND ')}'} ORDER BY a.codigo_af', args);
+    return r.map(_conFormato).toList();
+  }
+
+  /// Agrega `codigo_fmt` (EDIF-AMB-CTA.AUX-CORR) a una fila de activo.
+  static Fila _conFormato(Fila r) => {
+        ...r,
+        'codigo_fmt': Codificador.formatear(
+          codEdif: r['cod_edif'].toString(),
+          codAmb: r['cod_amb'].toString(),
+          codCta: r['cod_cta'].toString(),
+          codAux: r['cod_aux'].toString(),
+          codigoAf: r['codigo_af'].toString(),
+        ),
+      };
+
+  /// Activos por id (para generar etiquetas de una selección concreta).
+  Future<List<Fila>> activosPorIds(List<int> ids) async {
+    if (ids.isEmpty) return [];
+    final d = await _db;
+    final out = <Fila>[];
+    for (var i = 0; i < ids.length; i += 500) {
+      final lote = ids.sublist(i, i + 500 > ids.length ? ids.length : i + 500);
+      final r = await d.rawQuery(
+          '$_selectActivo WHERE a.id_activo IN (${List.filled(lote.length, '?').join(',')}) ORDER BY a.codigo_af', lote);
+      out.addAll(r.map(_conFormato));
+    }
+    return out;
   }
 
   Future<Fila?> activo(int id) async {
     final d = await _db;
     final r = await d.rawQuery('$_selectActivo WHERE a.id_activo = ?', [id]);
-    return r.isEmpty ? null : r.first;
+    return r.isEmpty ? null : _conFormato(r.first);
   }
 
   /// Crea [copias] activos con la misma ficha. Cada uno obtiene su correlativo dentro de una
   /// única transacción, reiniciando en 1 para la combinación edificio+ambiente+cuenta+auxiliar.
-  /// Devuelve los códigos generados.
+  /// Devuelve los códigos generados (sin separadores).
   Future<List<String>> crearActivos(Fila datos, {int copias = 1}) async {
-    if (copias < 1) throw CodificacionException('La cantidad de copias debe ser al menos 1.');
+    final r = await crearLote([(datos: datos, copias: copias)]);
+    return r.map((e) => e.codigo).toList();
+  }
+
+  /// Crea varios grupos de activos en UNA sola transacción (todo o nada).
+  Future<List<({int id, String codigo})>> crearLote(List<({Fila datos, int copias})> grupos) async {
+    for (final g in grupos) {
+      if (g.copias < 1) throw CodificacionException('La cantidad de copias debe ser al menos 1.');
+    }
     final d = await _db;
     return d.transaction((t) async {
       final cfg = await _configTx(t);
-      final idEdif = datos['id_edificio'] as int;
-      final idAmb = datos['id_ambiente'] as int;
-      final idCta = datos['id_cta'] as int;
-      final idAux = datos['id_aux_cta'] as int;
-      final cods = await _codigosTx(t, idEdif, idAmb, idCta, idAux);
-
-      final r = await t.rawQuery('''
-SELECT COALESCE(MAX(correlativo), 0) + 1 AS siguiente
-FROM activos_fijos
-WHERE id_edificio = ? AND id_ambiente = ? AND id_cta = ? AND id_aux_cta = ?''',
-          [idEdif, idAmb, idCta, idAux]);
-      var corr = (r.first['siguiente'] as num).toInt();
-
-      final generados = <String>[];
-      for (var i = 0; i < copias; i++, corr++) {
-        final codigo = Codificador.generar(
-          codEdif: cods.edif,
-          codAmb: cods.amb,
-          codCta: cods.cta,
-          codAux: cods.aux,
-          correlativo: corr,
-          cfg: cfg,
-        );
-        final m = <String, Object?>{
-          for (final k in kCamposActivo)
-            if (datos.containsKey(k)) k: datos[k],
-        }
-          ..['correlativo'] = corr
-          ..['codigo_af'] = codigo
-          ..['fecha_registro'] = DateTime.now().toIso8601String();
-        try {
-          await t.insert('activos_fijos', m);
-        } on DatabaseException catch (e) {
-          if (e.isUniqueConstraintError()) {
-            throw CodificacionException(
-                'El código $codigo ya existe. Revise que los códigos de cuenta/auxiliar no se repitan al rellenar con ceros.');
-          }
-          rethrow;
-        }
-        generados.add(codigo);
+      final inv = (await _entidadTx(t)).codInventariador;
+      final out = <({int id, String codigo})>[];
+      for (final g in grupos) {
+        out.addAll(await _crearEnTx(t, cfg, inv, g.datos, g.copias));
       }
-      return generados;
+      return out;
     });
   }
 
+  Future<List<({int id, String codigo})>> _crearEnTx(
+      Transaction t, ConfigCodificacion cfg, String inv, Fila datos, int copias) async {
+    final idEdif = datos['id_edificio'] as int;
+    final idAmb = datos['id_ambiente'] as int;
+    final idCta = datos['id_cta'] as int;
+    final idAux = datos['id_aux_cta'] as int;
+    final cods = await _codigosTx(t, idEdif, idAmb, idCta, idAux);
+
+    final r = await t.rawQuery('''
+SELECT COALESCE(MAX(correlativo), 0) + 1 AS siguiente
+FROM activos_fijos
+WHERE id_edificio = ? AND id_ambiente = ? AND id_cta = ? AND id_aux_cta = ?''',
+        [idEdif, idAmb, idCta, idAux]);
+    var corr = (r.first['siguiente'] as num).toInt();
+
+    final generados = <({int id, String codigo})>[];
+    for (var i = 0; i < copias; i++, corr++) {
+      final codigo = Codificador.generar(
+        codEdif: cods.edif,
+        codAmb: cods.amb,
+        codCta: cods.cta,
+        codAux: cods.aux,
+        correlativo: corr,
+        cfg: cfg,
+      );
+      final ahora = DateTime.now().toIso8601String();
+      final m = <String, Object?>{
+        for (final k in kCamposActivo)
+          if (datos.containsKey(k)) k: datos[k],
+      }
+        ..['correlativo'] = corr
+        ..['codigo_af'] = codigo
+        ..['fecha_registro'] = ahora
+        ..['fecha_modificacion'] = ahora
+        ..['uid'] = nuevoUid(inv)
+        ..['inventariador'] = inv;
+      try {
+        final id = await t.insert('activos_fijos', m);
+        generados.add((id: id, codigo: codigo));
+      } on DatabaseException catch (e) {
+        if (e.isUniqueConstraintError()) {
+          throw CodificacionException(
+              'El código $codigo ya existe. Revise que los códigos de cuenta/auxiliar no se repitan al rellenar con ceros.');
+        }
+        rethrow;
+      }
+    }
+    return generados;
+  }
+
+  static final _rnd = Random.secure();
+
+  /// Identificador único del registro, estable entre dispositivos (clave de consolidación).
+  static String nuevoUid(String inv) {
+    final r = List.generate(4, (_) => _rnd.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+    return '$inv-${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}-$r';
+  }
+
   /// Código que se asignaría hoy (solo vista previa; la asignación real ocurre en la transacción).
-  Future<String?> previsualizarCodigo(int idEdif, int idAmb, int idCta, int idAux) async {
+  Future<({String codigo, String formateado})?> previsualizarCodigo(
+      int idEdif, int idAmb, int idCta, int idAux) async {
     final d = await _db;
     try {
       final cfg = await _configTx(d);
@@ -335,9 +403,14 @@ WHERE id_edificio = ? AND id_ambiente = ? AND id_cta = ? AND id_aux_cta = ?''',
       final r = await d.rawQuery('''
 SELECT COALESCE(MAX(correlativo), 0) + 1 AS siguiente FROM activos_fijos
 WHERE id_edificio = ? AND id_ambiente = ? AND id_cta = ? AND id_aux_cta = ?''', [idEdif, idAmb, idCta, idAux]);
-      return Codificador.generar(
+      final codigo = Codificador.generar(
           codEdif: c.edif, codAmb: c.amb, codCta: c.cta, codAux: c.aux,
           correlativo: (r.first['siguiente'] as num).toInt(), cfg: cfg);
+      return (
+        codigo: codigo,
+        formateado: Codificador.formatear(
+            codEdif: c.edif, codAmb: c.amb, codCta: c.cta, codAux: c.aux, codigoAf: codigo),
+      );
     } on CodificacionException {
       return null;
     }
@@ -350,6 +423,7 @@ WHERE id_edificio = ? AND id_ambiente = ? AND id_cta = ? AND id_aux_cta = ?''', 
     final m = <String, Object?>{
       for (final k in kCamposActivo)
         if (!fijos.contains(k) && datos.containsKey(k)) k: datos[k],
+      'fecha_modificacion': DateTime.now().toIso8601String(),
     };
     await d.update('activos_fijos', m, where: 'id_activo = ?', whereArgs: [id]);
   }
@@ -384,6 +458,97 @@ SELECT (SELECT COUNT(*) FROM edificios) AS edificios,
        (SELECT COALESCE(SUM(cantidad * costo_unit), 0) FROM activos_fijos) AS valor''');
     return r.first;
   }
+
+  // ───────────────────────── Entidad / equipo ─────────────────────────
+  Future<ConfigEntidad> getEntidad() async {
+    final d = await _db;
+    return _entidadTx(d);
+  }
+
+  Future<void> setEntidad(ConfigEntidad c) async {
+    final d = await _db;
+    await d.transaction((t) async {
+      for (final e in c.toMap().entries) {
+        await t.insert('config_app', {'clave': e.key, 'valor': e.value},
+            conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+    });
+  }
+
+  Future<ConfigEntidad> _entidadTx(DatabaseExecutor t) async {
+    final r = await t.query('config_app');
+    return ConfigEntidad.fromMap({for (final f in r) f['clave'] as String: (f['valor'] ?? '') as String});
+  }
+
+  // ───────────────────────── Catálogo plano, etiquetas y reportes ─────────────────────────
+  /// Todos los auxiliares con su cuenta (para el selector que relaciona auxiliar → cuenta).
+  Future<List<Fila>> auxiliaresConCuenta() async {
+    final d = await _db;
+    return d.rawQuery('''
+SELECT x.*, c.cod_cta, c.descripcion_cuenta
+FROM aux_cta x JOIN cuentas c ON c.id_cta = x.id_cta
+ORDER BY c.cod_cta, x.cod_aux''');
+  }
+
+  Future<void> marcarEtiquetasImpresas(List<int> ids) async {
+    if (ids.isEmpty) return;
+    final d = await _db;
+    await d.transaction((t) async {
+      for (final id in ids) {
+        await t.update('activos_fijos', {'sticker_impreso': 1}, where: 'id_activo = ?', whereArgs: [id]);
+      }
+    });
+  }
+
+  /// Ambientes con cantidad de activos y responsable (del ambiente, o el más frecuente entre
+  /// sus activos, o el del edificio). Alimenta el acta de visita.
+  Future<List<Fila>> ambientesResumen(int idEdificio) async {
+    final d = await _db;
+    final r = await d.rawQuery('''
+SELECT m.id_ambiente, m.cod_amb, m.des_ambiente,
+  COALESCE((SELECT SUM(COALESCE(a.cantidad, 1)) FROM activos_fijos a WHERE a.id_ambiente = m.id_ambiente), 0) AS cantidad,
+  COALESCE(NULLIF(TRIM(m.responsable), ''),
+    (SELECT a.des_responsable FROM activos_fijos a
+       WHERE a.id_ambiente = m.id_ambiente AND a.des_responsable IS NOT NULL AND TRIM(a.des_responsable) <> ''
+       GROUP BY a.des_responsable ORDER BY COUNT(*) DESC LIMIT 1),
+    (SELECT e.responsable FROM edificios e WHERE e.id_edificio = m.id_edificio), '') AS responsable
+FROM ambientes m WHERE m.id_edificio = ? ORDER BY m.cod_amb''', [idEdificio]);
+    return r;
+  }
+
+  /// Conteos por (ambiente, auxiliar, estado) de un edificio para el Reporte de Asignación.
+  Future<List<Fila>> asignacionFilas(int idEdificio) async {
+    final d = await _db;
+    return d.rawQuery('''
+SELECT m.des_ambiente AS ambiente, x.des_auxiliar AS auxiliar, a.estado AS estado,
+       SUM(COALESCE(a.cantidad, 1)) AS n
+FROM activos_fijos a
+JOIN ambientes m ON m.id_ambiente = a.id_ambiente
+JOIN aux_cta x ON x.id_aux_cta = a.id_aux_cta
+WHERE a.id_edificio = ?
+GROUP BY m.id_ambiente, x.id_aux_cta, a.estado
+ORDER BY m.cod_amb, x.des_auxiliar''', [idEdificio]);
+  }
+
+  // ───────────────────────── Actas de visita ─────────────────────────
+  Future<Fila?> ultimaActa(int idEdificio) async {
+    final d = await _db;
+    final r = await d.query('actas_visita',
+        where: 'id_edificio = ?', whereArgs: [idEdificio], orderBy: 'id_acta DESC', limit: 1);
+    return r.isEmpty ? null : r.first;
+  }
+
+  Future<void> guardarActa(int idEdificio, DateTime fecha, String firmantesJson, {String? observacion}) async {
+    final d = await _db;
+    await d.insert('actas_visita', {
+      'id_edificio': idEdificio,
+      'fecha': fecha.toIso8601String(),
+      'firmantes': firmantesJson,
+      'observacion': observacion,
+    });
+  }
+
+  Future<Database> get database => _db;
 
   // ───────────────────────── Helpers privados ─────────────────────────
   Future<ConfigCodificacion> _configTx(DatabaseExecutor t) async {

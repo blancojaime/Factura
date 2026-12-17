@@ -4,6 +4,10 @@ import 'package:intl/intl.dart';
 
 import '../../core/providers/providers.dart';
 import '../activos/activos_screen.dart';
+import '../activos/codificar_screen.dart';
+import '../etiquetas/etiquetas_screen.dart';
+import '../paquetes/paquetes_screen.dart';
+import '../reportes/reportes_screen.dart';
 import '../catalogo/catalogo_screen.dart';
 import '../config/config_screen.dart';
 import '../edificios/edificios_screen.dart';
@@ -44,13 +48,17 @@ class HomeScreen extends ConsumerWidget {
           physics: const NeverScrollableScrollPhysics(),
           mainAxisSpacing: 12,
           crossAxisSpacing: 12,
-          childAspectRatio: 1.3,
+          childAspectRatio: 1.35,
           children: [
-            _tile(context, Icons.inventory_2, 'Activos fijos', () => ir(const ActivosScreen())),
-            _tile(context, Icons.apartment, 'Edificios y ambientes', () => ir(const EdificiosScreen())),
-            _tile(context, Icons.account_tree, 'Catálogo contable', () => ir(const CatalogoScreen())),
-            _tile(context, Icons.table_view, 'Exportar / Respaldo', () => ir(const ExportarScreen())),
-            _tile(context, Icons.settings, 'Codificación', () => ir(const ConfigScreen())),
+            _tile(context, Icons.apartment, '1 · Edificios y ambientes', () => ir(const EdificiosScreen())),
+            _tile(context, Icons.account_tree, '2 · Catálogo contable', () => ir(const CatalogoScreen())),
+            _tile(context, Icons.qr_code_2, '3 · Codificar ambiente', () => ir(const CodificarScreen())),
+            _tile(context, Icons.print, '4 · Etiquetas (stickers)', () => ir(const EtiquetasScreen())),
+            _tile(context, Icons.inventory_2, '5 · Fichas de activos', () => ir(const ActivosScreen())),
+            _tile(context, Icons.assessment, '6 · Reportes y actas', () => ir(const ReportesScreen())),
+            _tile(context, Icons.merge_type, '7 · Paquetes y consolidación', () => ir(const PaquetesScreen())),
+            _tile(context, Icons.backup, 'Exportar y respaldo', () => ir(const ExportarScreen())),
+            _tile(context, Icons.settings, 'Configuración', () => ir(const ConfigScreen())),
           ],
         ),
         const SizedBox(height: 16),

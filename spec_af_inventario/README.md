@@ -21,10 +21,18 @@ los activos fijos de una entidad municipal.
 lib/
   core/{db,providers,utils,widgets}   esquema SQLite, repositorio, codificación, servicios Excel/foto/GPS/respaldo
   features/{home,edificios,catalogo,activos,config,exportar}
-test/                                  codificación, repositorio (SQLite) y Excel
+test/                                  codificación, repositorio (SQLite), Excel, PDF, consolidación y migración
 ```
 
-## Manual
+## Novedades v2.0
+- Código con separadores `EDIF-AMB-CTA.AUX-CORR` (≤ 15 dígitos), ej. `025-02-35.021-00001`.
+- Codificación por lote (auxiliar → cuenta automática) y activos `PENDIENTE` hasta completar la ficha.
+- PDF de **stickers** (3×8, logo, entidad, edificio, ambiente, auxiliar, QR), **Reporte de Asignación** (PDF/Excel) y **Acta de Visita** (PDF).
+- Configuración de entidad, logos, equipo/inventariador.
+- **Paquetes de trabajo/resultados** (ZIP) y consolidación de varios inventariadores en una sola base.
+
+## Manuales
+- `docs/MANUAL_DE_USUARIO_Y_METODOLOGIA` (.md/.docx/.pdf): uso y metodología de campo, con capturas.
 Guía detallada de instalación y pruebas: `docs/MANUAL_INSTALACION_Y_PRUEBAS.md` (también en `.docx` y `.pdf`). Excel de ejemplo en `docs/ejemplos/`.
 
 ## Ejecutar

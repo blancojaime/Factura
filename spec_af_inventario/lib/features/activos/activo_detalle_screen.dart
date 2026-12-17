@@ -6,6 +6,7 @@ import '../../core/db/repository.dart';
 import '../../core/providers/providers.dart';
 import '../../core/utils/foto_service.dart';
 import '../../core/widgets/comunes.dart';
+import '../etiquetas/etiquetas_screen.dart';
 import 'activo_form.dart';
 
 class ActivoDetalleScreen extends ConsumerWidget {
@@ -22,9 +23,10 @@ class ActivoDetalleScreen extends ConsumerWidget {
         if (a == null) return Scaffold(appBar: AppBar(), body: const Center(child: Text('Activo no encontrado')));
         return Scaffold(
           appBar: AppBar(
-            title: Text(a['codigo_af'].toString()),
+            title: const Text('Ficha del activo'),
             actions: [
               IconButton(icon: const Icon(Icons.edit), tooltip: 'Editar', onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => ActivoForm(activo: a)))),
+              IconButton(icon: const Icon(Icons.qr_code_2), tooltip: 'Imprimir sticker', onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => EtiquetasScreen(idEdificio: a['id_edificio'] as int, idAmbiente: a['id_ambiente'] as int, idsPreseleccionados: [idActivo])))),
               IconButton(icon: const Icon(Icons.copy_all), tooltip: 'Duplicar en lote', onPressed: () => _duplicar(context, ref, a)),
               IconButton(icon: const Icon(Icons.delete_outline), tooltip: 'Eliminar', onPressed: () => _eliminar(context, ref, a)),
             ],
@@ -35,10 +37,10 @@ class ActivoDetalleScreen extends ConsumerWidget {
                 Container(
                   color: Colors.white,
                   padding: const EdgeInsets.all(8),
-                  child: QrImageView(data: a['codigo_af'].toString(), size: 180),
+                  child: QrImageView(data: a['codigo_fmt'].toString(), size: 180),
                 ),
                 const SizedBox(height: 8),
-                Text(a['codigo_af'].toString(), style: const TextStyle(fontFamily: 'monospace', fontSize: 22, fontWeight: FontWeight.bold, letterSpacing: 2)),
+                Text(a['codigo_fmt'].toString(), style: const TextStyle(fontFamily: 'monospace', fontSize: 20, fontWeight: FontWeight.bold, letterSpacing: 2)),
               ]),
             ),
             const SizedBox(height: 16),
@@ -54,6 +56,7 @@ class ActivoDetalleScreen extends ConsumerWidget {
             _f('Cantidad', a['cantidad']),
             _f('Estado', a['estado']),
             _f('Material', a['material']),
+            _f('Color', a['color']),
             _f('Marca', a['marca']),
             _f('Serie', a['serie']),
             _f('Dimensiones (A×An×L m)', [a['alto'], a['ancho'], a['largo']].every((e) => e == null) ? null : '${a['alto'] ?? '-'} × ${a['ancho'] ?? '-'} × ${a['largo'] ?? '-'}'),
@@ -63,6 +66,9 @@ class ActivoDetalleScreen extends ConsumerWidget {
             _f('Cargo', a['cargo_responsable']),
             _f('Observación', a['observacion']),
             _f('Registrado', a['fecha_registro']),
+            _f('Inventariador', a['inventariador']),
+            _f('Etiqueta impresa', a['sticker_impreso'] == 1 ? 'Sí' : 'No'),
+            _f('Ficha', a['ficha_completa'] == 1 ? 'Completa' : 'PENDIENTE de completar'),
           ]),
         );
       },
@@ -119,7 +125,7 @@ class ActivoDetalleScreen extends ConsumerWidget {
     );
     if (ok != true) return;
     try {
-      final datos = Map<String, Object?>.from(a)..['serie'] = null..['codigo_ant'] = null;
+      final datos = Map<String, Object?>.from(a)..['serie'] = null..['codigo_ant'] = null..['sticker_impreso'] = 0;
       final cods = await ref.read(repositoryProvider).crearActivos(datos, copias: n);
       ref.refrescar();
       if (context.mounted) aviso(context, cods.length == 1 ? 'Creado: ${cods.first}' : 'Creados ${cods.length}: ${cods.first} … ${cods.last}');

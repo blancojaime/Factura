@@ -1,0 +1,100 @@
+import 'package:sqflite/sqflite.dart';
+
+/// Esquema de la versión 1 de la base (copia congelada para probar la migración).
+class EsquemaV1 {
+  static Future<void> crear(Database d, int version) async {
+    final b = d.batch();
+    b.execute('''
+CREATE TABLE edificios (
+  id_edificio INTEGER PRIMARY KEY AUTOINCREMENT,
+  cod_edif TEXT UNIQUE NOT NULL,
+  descripcion TEXT NOT NULL,
+  sector TEXT,
+  ubicacion_gps TEXT,
+  direccion TEXT,
+  responsable TEXT,
+  cargo TEXT,
+  foto_1 TEXT,
+  foto_acta TEXT,
+  observacion TEXT
+)''');
+    b.execute('''
+CREATE TABLE ambientes (
+  id_ambiente INTEGER PRIMARY KEY AUTOINCREMENT,
+  id_edificio INTEGER NOT NULL,
+  cod_amb TEXT NOT NULL,
+  des_ambiente TEXT NOT NULL,
+  observacion TEXT,
+  UNIQUE (id_edificio, cod_amb),
+  FOREIGN KEY (id_edificio) REFERENCES edificios (id_edificio) ON DELETE CASCADE
+)''');
+    b.execute('''
+CREATE TABLE cuentas (
+  id_cta INTEGER PRIMARY KEY AUTOINCREMENT,
+  cod_cta TEXT UNIQUE NOT NULL,
+  partida TEXT,
+  descripcion_partida TEXT,
+  cuenta TEXT,
+  descripcion_cuenta TEXT NOT NULL
+)''');
+    b.execute('''
+CREATE TABLE aux_cta (
+  id_aux_cta INTEGER PRIMARY KEY AUTOINCREMENT,
+  id_cta INTEGER NOT NULL,
+  cod_aux TEXT NOT NULL,
+  des_auxiliar TEXT NOT NULL,
+  UNIQUE (id_cta, cod_aux),
+  FOREIGN KEY (id_cta) REFERENCES cuentas (id_cta) ON DELETE CASCADE
+)''');
+    b.execute('''
+CREATE TABLE activos_fijos (
+  id_activo INTEGER PRIMARY KEY AUTOINCREMENT,
+  id_edificio INTEGER NOT NULL,
+  id_ambiente INTEGER NOT NULL,
+  id_cta INTEGER NOT NULL,
+  id_aux_cta INTEGER NOT NULL,
+  correlativo INTEGER NOT NULL,
+  codigo_af TEXT UNIQUE NOT NULL CHECK (length(codigo_af) <= 15),
+  codigo_ant TEXT,
+  descripcion TEXT NOT NULL,
+  cantidad INTEGER DEFAULT 1,
+  estado TEXT NOT NULL,
+  material TEXT,
+  marca TEXT,
+  serie TEXT,
+  alto REAL,
+  ancho REAL,
+  largo REAL,
+  costo_unit REAL DEFAULT 0,
+  donacion INTEGER DEFAULT 0,
+  des_responsable TEXT,
+  cargo_responsable TEXT,
+  foto_1 TEXT,
+  foto_2 TEXT,
+  foto_3 TEXT,
+  foto_serie TEXT,
+  observacion TEXT,
+  fecha_registro TEXT,
+  UNIQUE (id_edificio, id_ambiente, id_cta, id_aux_cta, correlativo),
+  FOREIGN KEY (id_edificio) REFERENCES edificios (id_edificio),
+  FOREIGN KEY (id_ambiente) REFERENCES ambientes (id_ambiente),
+  FOREIGN KEY (id_cta) REFERENCES cuentas (id_cta),
+  FOREIGN KEY (id_aux_cta) REFERENCES aux_cta (id_aux_cta)
+)''');
+    b.execute('''
+CREATE TABLE config_codificacion (
+  len_edif INTEGER DEFAULT 3,
+  len_amb INTEGER DEFAULT 2,
+  len_cta INTEGER DEFAULT 2,
+  len_aux INTEGER DEFAULT 3,
+  len_corr INTEGER DEFAULT 5,
+  CHECK (len_edif + len_amb + len_cta + len_aux + len_corr <= 15)
+)''');
+    b.execute('CREATE INDEX idx_amb_edif ON ambientes (id_edificio)');
+    b.execute('CREATE INDEX idx_aux_cta ON aux_cta (id_cta)');
+    b.execute('CREATE INDEX idx_af_edif_amb ON activos_fijos (id_edificio, id_ambiente)');
+    b.execute(
+        'INSERT INTO config_codificacion (len_edif, len_amb, len_cta, len_aux, len_corr) VALUES (3, 2, 2, 3, 5)');
+    await b.commit(noResult: true);
+  }
+}

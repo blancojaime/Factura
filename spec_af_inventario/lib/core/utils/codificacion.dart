@@ -85,6 +85,20 @@ class Codificador {
     return v.padLeft(largo, '0');
   }
 
+  /// Presenta el código con separadores: `EDIF-AMB-CTA.AUX-CORR` (p. ej. `025-02-35.021-00001`).
+  /// Los guiones y el punto son solo de presentación: el código almacenado (≤ 15 dígitos) no los lleva.
+  static String formatear({
+    required String codEdif,
+    required String codAmb,
+    required String codCta,
+    required String codAux,
+    required String codigoAf,
+  }) {
+    final n = codEdif.length + codAmb.length + codCta.length + codAux.length;
+    if (codigoAf.length <= n) return codigoAf;
+    return '$codEdif-$codAmb-$codCta.$codAux-${codigoAf.substring(n)}';
+  }
+
   /// Genera el código de AF: EDIF + AMB + CTA + AUX + CORRELATIVO (máx. 15 caracteres).
   static String generar({
     required String codEdif,

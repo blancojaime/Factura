@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'app_theme.dart';
 import 'features/home/home_screen.dart';
 
 void main() {
@@ -16,11 +17,7 @@ class SpecAfApp extends StatelessWidget {
     return MaterialApp(
       title: 'SPEC-AF Inventario',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1B5E20)),
-        useMaterial3: true,
-        inputDecorationTheme: const InputDecorationTheme(border: OutlineInputBorder(), isDense: true),
-      ),
+      theme: temaSpecAf(),
       home: const HomeScreen(),
     );
   }

@@ -65,6 +65,7 @@ class AmbientesScreen extends ConsumerWidget {
     final cod = TextEditingController(text: m?['cod_amb']?.toString() ?? await repo.siguienteCodAmb(_idEdif));
     final des = TextEditingController(text: m?['des_ambiente']?.toString() ?? '');
     final obs = TextEditingController(text: m?['observacion']?.toString() ?? '');
+    final resp = TextEditingController(text: m?['responsable']?.toString() ?? '');
     final form = GlobalKey<FormState>();
     if (!context.mounted) return;
     final ok = await showDialog<bool>(
@@ -77,6 +78,8 @@ class AmbientesScreen extends ConsumerWidget {
             TextFormField(controller: cod, decoration: const InputDecoration(labelText: 'Código (ej. 01)'), keyboardType: TextInputType.number, validator: soloDigitos),
             const SizedBox(height: 12),
             TextFormField(controller: des, decoration: const InputDecoration(labelText: 'Descripción *'), textCapitalization: TextCapitalization.characters, validator: requerido),
+            const SizedBox(height: 12),
+            TextFormField(controller: resp, decoration: const InputDecoration(labelText: 'Responsable del ambiente')),
             const SizedBox(height: 12),
             TextFormField(controller: obs, decoration: const InputDecoration(labelText: 'Observación')),
           ]),
@@ -94,6 +97,7 @@ class AmbientesScreen extends ConsumerWidget {
         'id_edificio': _idEdif,
         'cod_amb': cod.text.trim(),
         'des_ambiente': des.text.trim(),
+        'responsable': nullSiVacio(resp.text),
         'observacion': nullSiVacio(obs.text),
       });
       ref.refrescar();

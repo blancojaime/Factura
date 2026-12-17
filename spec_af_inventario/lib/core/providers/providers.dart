@@ -3,9 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../db/app_database.dart';
 import '../db/repository.dart';
 import '../utils/codificacion.dart';
+import '../models/entidad.dart';
 import '../utils/excel_service.dart';
+import '../utils/paquete_service.dart';
+import '../utils/reportes_service.dart';
 
 final repositoryProvider = Provider<Repository>((ref) => Repository(AppDatabase.instance));
+final paqueteServiceProvider = Provider<PaqueteService>((ref) => PaqueteService(ref.read(repositoryProvider)));
+final reportesServiceProvider = Provider<ReportesService>((ref) => ReportesService(ref.read(repositoryProvider)));
 final excelServiceProvider = Provider<ExcelService>((ref) => ExcelService(ref.read(repositoryProvider)));
 
 /// Se incrementa tras cada escritura para refrescar todas las listas.
@@ -53,4 +58,14 @@ final activosProvider = FutureProvider.autoDispose.family<List<Fila>, ActivoFilt
 final activoProvider = FutureProvider.autoDispose.family<Fila?, int>((ref, id) {
   ref.watch(refreshProvider);
   return ref.read(repositoryProvider).activo(id);
+});
+
+final entidadProvider = FutureProvider.autoDispose<ConfigEntidad>((ref) {
+  ref.watch(refreshProvider);
+  return ref.read(repositoryProvider).getEntidad();
+});
+
+final auxiliaresConCuentaProvider = FutureProvider.autoDispose<List<Fila>>((ref) {
+  ref.watch(refreshProvider);
+  return ref.read(repositoryProvider).auxiliaresConCuenta();
 });
