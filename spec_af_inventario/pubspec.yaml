@@ -1,0 +1,33 @@
+name: spec_af_inventario
+description: "SPEC-AF Inventario: inventario, fotografía, codificación (máx. 15 dígitos) y exportación a Excel de activos fijos municipales. 100% offline."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^2.5.1
+  sqflite: ^2.3.3
+  path: ^1.9.0
+  path_provider: ^2.1.3
+  image_picker: ^1.1.2
+  flutter_image_compress: ^2.3.0
+  geolocator: ^13.0.1
+  excel: ^4.0.6
+  archive: ^3.6.1
+  file_picker: ^8.1.2
+  share_plus: ^10.0.2
+  qr_flutter: ^4.1.0
+  intl: ^0.19.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+  sqflite_common_ffi: ^2.3.3
+
+flutter:
+  uses-material-design: true
