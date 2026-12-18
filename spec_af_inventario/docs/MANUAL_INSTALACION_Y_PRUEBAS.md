@@ -26,6 +26,7 @@ con resultados esperados. Al final hay una lista de problemas frecuentes y un ch
 
 ## Índice
 
+0. [Antes de empezar (glosario y consejos)](#0-antes-de-empezar-lea-esto-primero)
 1. [Requisitos](#1-requisitos)
 2. [Instalar Flutter y Android (Windows)](#2-instalar-flutter-y-android-windows)
 3. [Variantes para macOS y Linux](#3-variantes-para-macos-y-linux)
@@ -40,6 +41,36 @@ con resultados esperados. Al final hay una lista de problemas frecuentes y un ch
 12. [Problemas frecuentes](#12-problemas-frecuentes)
 13. [Checklist de aceptación](#13-checklist-de-aceptación)
 14. [Anexo: estructura del código y datos de ejemplo](#14-anexo)
+
+---
+
+## 0. Antes de empezar (lea esto primero)
+
+Este manual está escrito para una persona **que no sabe programar**. No necesita entender el código:
+solo copiar y pegar comandos y comprobar lo que se ve en pantalla. Tiempo estimado la primera vez: **2 a 3 horas**
+(la mayor parte es esperar descargas).
+
+**Palabras que verá:**
+
+| Palabra | Significado sencillo |
+|---|---|
+| **Terminal / consola** | Ventana negra donde se escriben comandos. En Windows: *Windows PowerShell* o *Símbolo del sistema* |
+| **Comando** | Una línea de texto que se escribe en la terminal y se ejecuta con **Enter** |
+| **Flutter** | El programa con el que se construye la aplicación del celular |
+| **Android Studio** | Programa de Google que trae lo necesario para Android (SDK) y el emulador |
+| **Visual Studio Code (VS Code)** | Editor gratuito donde se abre la carpeta del proyecto y se ejecutan los comandos con comodidad |
+| **GitHub / repositorio** | Sitio de internet donde está guardado el código de la app |
+| **APK** | El archivo instalador de la app para Android (como un `.exe` pero para celular) |
+| **Emulador** | Un "celular virtual" dentro de la computadora, para probar sin celular real |
+
+**Cómo copiar un comando:** pase el mouse sobre el cuadro gris del comando, copie el texto (Ctrl + C), vaya a la terminal,
+pegue (Ctrl + V o clic derecho) y pulse **Enter**. Espere a que termine (vuelve a aparecer la línea con `>` esperando).
+
+**Cómo abrir PowerShell como administrador (Windows):** clic en *Inicio*, escriba `PowerShell`, clic derecho en
+*Windows PowerShell* → **Ejecutar como administrador** → *Sí*. (Un símbolo del sistema `cmd` también sirve para los comandos de Flutter.)
+
+**Regla de oro:** si un mensaje dice `WARNING` (advertencia) **no es un error**; solo es un aviso. Un error dice
+`error`, `Exception` o muestra una **✗** roja. Ante la duda, copie el mensaje completo y consúltelo en la sección 12.
 
 ---
 
@@ -72,43 +103,95 @@ Cópielos al celular (por cable, WhatsApp, Drive o Bluetooth).
 
 ## 2. Instalar Flutter y Android (Windows)
 
+> Orden recomendado: **2.1 Git → 2.2 Flutter → 2.3 Android Studio → 2.4 Licencias → 2.5 Verificar → 2.6 Visual Studio Code**.
+> Haga cada paso completo antes de pasar al siguiente.
+
 ### 2.1 Instalar Git
-1. Descargue Git desde <https://git-scm.com/download/win> e instálelo con las opciones por defecto.
-2. Compruebe en *PowerShell*: `git --version`.
+Git es el programa que descarga el código desde GitHub.
+1. Abra <https://git-scm.com/download/win> y descargue el instalador de **64-bit**.
+2. Ejecútelo y pulse **Next** en todas las pantallas (opciones por defecto) hasta **Install** y **Finish**.
+3. Abra una terminal **nueva** y escriba:
+   ```powershell
+   git --version
+   ```
+   **Esperado:** `git version 2.xx.x.windows.x`. Si dice "no se reconoce el comando", cierre y vuelva a abrir la terminal o reinicie la PC.
 
 ### 2.2 Instalar Flutter
-1. Descargue el SDK estable desde <https://docs.flutter.dev/get-started/install/windows>.
-2. Descomprima en una ruta **sin espacios ni tildes**, por ejemplo `C:\src\flutter`
-   (no use `C:\Program Files`).
-3. Agregue `C:\src\flutter\bin` a la variable de entorno **Path**:
-   *Inicio → "Editar las variables de entorno del sistema" → Variables de entorno →
-   Path (usuario) → Nuevo → `C:\src\flutter\bin` → Aceptar*.
-4. Cierre y abra de nuevo PowerShell y ejecute:
+1. Abra <https://docs.flutter.dev/get-started/install/windows> y descargue el **Flutter SDK** (archivo `.zip`).
+2. Cree la carpeta `C:\src` (Explorador de archivos → *Disco local C:* → clic derecho → Nuevo → Carpeta → `src`).
+3. Descomprima el `.zip` dentro de `C:\src`: debe quedar la carpeta **`C:\src\flutter`** y dentro de ella `bin`.
+   (No use `C:\Program Files` ni rutas con espacios o tildes.)
+4. Agregue Flutter al **Path** para que Windows lo encuentre:
+   1. Clic en *Inicio*, escriba **variables de entorno** y abra *Editar las variables de entorno del sistema*.
+   2. Botón **Variables de entorno…**.
+   3. En el cuadro de arriba (*Variables de usuario*) seleccione **Path** → **Editar…** → **Nuevo** → escriba `C:\src\flutter\bin` → **Aceptar** en todas las ventanas.
+5. **Cierre todas las terminales** y abra una nueva. Escriba:
    ```powershell
    flutter --version
    ```
-   Debe mostrar la versión (3.24 o superior).
+   **Esperado:** aparece `Flutter 3.xx.x` (la primera vez tarda unos minutos porque descarga componentes). Debe ser 3.24 o superior.
 
 ### 2.3 Instalar Android Studio y el SDK de Android
-1. Descargue Android Studio: <https://developer.android.com/studio> e instálelo.
-2. Ábralo una vez y complete el asistente inicial (*Standard*), que descarga el SDK.
-3. Menú **More Actions → SDK Manager** (o *Settings → Languages & Frameworks → Android SDK*):
-   - Pestaña **SDK Platforms**: marque *Android 14 (API 34)* o superior (y la versión que `flutter doctor`/Gradle le pida, si es más nueva).
-   - Pestaña **SDK Tools**: marque **Android SDK Command-line Tools (latest)**,
-     *Android SDK Build-Tools* y *Android Emulator*. Pulse **Apply**.
-4. Acepte las licencias en PowerShell:
+1. Descargue Android Studio desde <https://developer.android.com/studio> (botón *Download Android Studio*), acepte los términos e instálelo con las opciones por defecto.
+2. Ábralo por primera vez. En el asistente elija **Standard** → **Next** → **Finish** y espere a que descargue el SDK (varios minutos, necesita internet).
+3. En la pantalla de bienvenida pulse **More Actions → SDK Manager**
+   (si ya abrió un proyecto: menú *File → Settings → Languages & Frameworks → Android SDK*).
+4. Pestaña **SDK Platforms**: marque **Android 14 (API 34)** o superior (si `flutter doctor` pide otra versión, instálela también).
+5. Pestaña **SDK Tools**: marque
+   - **Android SDK Command-line Tools (latest)**,
+   - **Android SDK Build-Tools**,
+   - **Android Emulator**,
+   - **Android SDK Platform-Tools**.
+6. Pulse **Apply** → **OK** y espere a que termine → **Finish**.
+
+### 2.4 Aceptar las licencias de Android
+1. Abra PowerShell **como administrador** (ver sección 0).
+2. Escriba:
    ```powershell
    flutter doctor --android-licenses
    ```
-   Escriba `y` a todo.
+3. **Qué verá en las versiones nuevas de Flutter (¡es normal!):**
+   ```
+   WARNING: The SDK Manager CLI tool (sdkmanager) is deprecated. Android CLI will be used instead.
+   ...
+   Warning: The --licenses option is no longer needed.
+   ```
+   Eso **no es un error**: son avisos informativos. Significa que Flutter ya no necesita este comando porque las licencias se
+   aceptan de otra forma. No se muestra la lista de licencias ni se pregunta nada y vuelve el cursor `C:\Users\SU_USUARIO>`.
+   **No tiene que hacer nada más con ese mensaje.**
+4. Para estar seguro, pase al siguiente paso (2.5): `flutter doctor` le dirá si falta algo.
+   - Si en 2.5 aparece **"Android license status unknown"** o **"Some Android licenses not accepted"**, acepte las licencias así:
+     abra Android Studio → *SDK Manager → SDK Tools*, marque y aplique *Android SDK Command-line Tools*, y
+     luego ejecute en PowerShell de administrador `flutter doctor --android-licenses` y escriba `y` + Enter a cada pregunta
+     (si la herramienta antigua ya no existe, ejecute `flutter doctor -v` y siga la instrucción que muestre en la sección *Android toolchain*).
 
-### 2.4 Verificar la instalación
+### 2.5 Verificar la instalación
 ```powershell
-flutter doctor
+flutter doctor -v
 ```
-Debe aparecer ✔ en **Flutter**, **Android toolchain** y **Android Studio**.
-(Chrome, Visual Studio y Xcode pueden aparecer con ✘: **no son necesarios** para Android).
-Si hay un ✘ en Android toolchain, copie el mensaje y revise la sección 12.
+Lea el resultado línea por línea. Cada línea empieza con un símbolo:
+
+| Símbolo | Significado |
+|---|---|
+| **[√]** (verde) | Correcto |
+| **[!]** (amarillo) | Aviso: revíselo; muchas veces es opcional |
+| **[✗]** (rojo) | Falta algo importante |
+
+**Esperado como mínimo:** **[√] Flutter**, **[√] Android toolchain**, **[√] Android Studio** y **[√] Connected device** o *Network resources*.
+**[✗] Chrome**, **[✗] Visual Studio** (para Windows de escritorio) y *Xcode* **no son necesarios** para este proyecto.
+Si **Android toolchain** tiene ✗ o !, lea el mensaje: normalmente indica "cmdline-tools component is missing" (repita 2.3 paso 5) o
+"licenses not accepted" (vea 2.4 paso 4). Más soluciones en la sección 12.
+
+### 2.6 Instalar Visual Studio Code (editor recomendado)
+Con VS Code usted abrirá la carpeta del proyecto y ejecutará todos los comandos de los demás pasos desde una sola ventana.
+1. Descargue desde <https://code.visualstudio.com/> (botón *Download for Windows*) e instálelo (marque *Agregar al PATH* y *Abrir con Code*).
+2. Ábralo. A la izquierda pulse el icono de **Extensiones** (cuatro cuadritos) o `Ctrl + Shift + X`.
+3. Busque **Flutter** → **Install** (instala también *Dart*). Cierre y vuelva a abrir VS Code.
+4. Compruebe: `Ctrl + Shift + P`, escriba `Flutter: Run Flutter Doctor` y Enter; en la parte inferior aparece el mismo informe de 2.5.
+
+> **Alternativa:** también puede usar **Android Studio** en lugar de VS Code. En ese caso en el paso 4.3 use *File → Open* y elija la carpeta
+> `spec_af_inventario`, y la terminal está en la pestaña **Terminal** abajo. Instale en Android Studio el plugin *Flutter* en
+> *Settings → Plugins → Marketplace → Flutter → Install*.
 
 ---
 
@@ -119,7 +202,7 @@ Si hay un ✘ en Android toolchain, copie el mensaje y revise la sección 12.
 brew install --cask flutter        # o descargue el SDK manualmente
 brew install git
 ```
-Instale Android Studio igual que en 2.3. Para iPhone ver sección 9.
+Instale Android Studio igual que en 2.3 y VS Code (<https://code.visualstudio.com>) igual que en 2.6. Para iPhone ver sección 9.
 
 **Linux (Ubuntu/Debian)**
 ```bash
@@ -133,19 +216,56 @@ flutter doctor --android-licenses
 
 ## 4. Obtener el código
 
-```bash
-git clone https://github.com/blancojaime/Factura.git
-cd Factura
-git checkout claude/gifted-archimedes-4rkerx
-cd spec_af_inventario
-flutter pub get
-```
+El código de la aplicación está en GitHub. Lo descargaremos a su computadora y lo abriremos en **Visual Studio Code**
+(o Android Studio). Siga el orden.
 
-`flutter pub get` descarga las librerías (necesita internet esta única vez). Debe terminar con
-`Got dependencies!` (o un aviso de "packages have newer versions", que es normal).
+### 4.1 Elegir dónde guardar el proyecto
+1. Cree una carpeta sin espacios ni tildes, por ejemplo **`C:\proyectos`**.
 
-> Si GitHub pide usuario y contraseña, use su usuario y un *Personal Access Token*
-> (GitHub → Settings → Developer settings → Tokens) o inicie sesión con *GitHub Desktop*.
+### 4.2 Descargar el código (clonar)
+**Opción A — desde VS Code (recomendada):**
+1. Abra **Visual Studio Code**.
+2. Abra la terminal integrada: menú **Terminal → Nueva terminal** (o `Ctrl + ñ`). Se abre una ventana en la parte de abajo.
+3. Escriba, uno por uno, pulsando Enter después de cada línea:
+   ```powershell
+   cd C:\proyectos
+   git clone https://github.com/blancojaime/Factura.git
+   cd Factura
+   git checkout claude/gifted-archimedes-4rkerx
+   ```
+   **Esperado:** `Cloning into 'Factura'...` y al final `Switched to a new branch 'claude/gifted-archimedes-4rkerx'` (o `branch ... set up to track`).
+   La *rama* `claude/gifted-archimedes-4rkerx` es la versión actual con todas las mejoras.
+
+**Opción B — sin comandos:** en <https://github.com/blancojaime/Factura> pulse el botón verde **Code → Download ZIP** (cambie antes la rama a
+`claude/gifted-archimedes-4rkerx` con el menú *main/branch* de la página), descomprima en `C:\proyectos` y siga con 4.3.
+
+> Si GitHub pide usuario y contraseña: el repositorio es privado. Inicie sesión con su cuenta de GitHub en la ventana que aparece, o use
+> *GitHub Desktop*, o un *Personal Access Token* (GitHub → Settings → Developer settings → Personal access tokens) como contraseña.
+
+### 4.3 Abrir la carpeta del proyecto en Visual Studio Code
+1. En VS Code: menú **Archivo → Abrir carpeta…**
+2. Elija `C:\proyectos\Factura\spec_af_inventario` (la carpeta que contiene `pubspec.yaml`) → **Seleccionar carpeta**.
+3. Si pregunta *"¿Confía en los autores?"* pulse **Sí, confío**.
+4. A la izquierda verá los archivos (`lib`, `test`, `docs`, `pubspec.yaml`…). Abajo a la derecha puede aparecer *"Get packages"*: pulse **Get Packages**.
+
+   > **Dónde está el manual y los ejemplos:** en el panel izquierdo, carpeta **`docs`**
+   > (manuales) y **`docs/ejemplos`** (Excel, logo y fotos de prueba).
+
+### 4.4 Abrir la terminal en esa carpeta y descargar las librerías
+1. Menú **Terminal → Nueva terminal**. La línea debe terminar en `...\Factura\spec_af_inventario>`. Si no, escriba `cd C:\proyectos\Factura\spec_af_inventario`.
+2. Ejecute:
+   ```powershell
+   flutter pub get
+   ```
+   **Esperado:** termina con `Got dependencies!` (puede aparecer *"N packages have newer versions available"*: es normal).
+   Necesita internet solo esta vez.
+
+> **A partir de aquí**, todos los comandos `flutter ...` de este manual se escriben **en esta terminal de VS Code** (carpeta `spec_af_inventario`).
+
+### 4.5 Si usa Android Studio en vez de VS Code
+1. Abra Android Studio → **Open** → elija la carpeta `spec_af_inventario` → OK.
+2. Si pide instalar *Flutter/Dart plugin*, acéptelo y reinicie.
+3. Abajo, pestaña **Terminal**; ejecute `flutter pub get`.
 
 ---
 
