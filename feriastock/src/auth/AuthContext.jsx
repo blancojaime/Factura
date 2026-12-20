@@ -11,11 +11,24 @@ export function AuthProvider({ children }) {
 
   const cargarPerfil = useCallback(async (session) => {
     const cache = await meta('perfil')
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from('usuarios')
       .select('*, almacen:almacenes(id,nombre,tipo), negocio:negocios(id,nombre)')
       .eq('id', session.user.id)
       .maybeSingle()
+    if (error && navigator.onLine !== false && !/fetch|network|load failed/i.test(error.message || '')) {
+      // Reintento sin relaciones: lee cada tabla por separado (más simple y a prueba de fallos)
+      const r = await supabase.from('usuarios').select('*').eq('id', session.user.id).maybeSingle()
+      if (r.error) error = r.error
+      else if (!r.data) { data = null; error = null }
+      else {
+        const [n, a] = await Promise.all([
+          supabase.from('negocios').select('id,nombre').eq('id', r.data.negocio_id).maybeSingle(),
+          r.data.almacen_id ? supabase.from('almacenes').select('id,nombre,tipo').eq('id', r.data.almacen_id).maybeSingle() : Promise.resolve({ data: null }),
+        ])
+        data = { ...r.data, negocio: n.data, almacen: a.data }; error = null
+      }
+    }
     if (error) {                                   // sin señal (o error del servidor): usamos lo guardado
       const sinRed = navigator.onLine === false || /fetch|network|load failed/i.test(error.message || '')
       const detalle = sinRed ? '' : error.message || 'Error desconocido'
