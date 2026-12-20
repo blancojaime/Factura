@@ -26,6 +26,10 @@ insert into public.stock(negocio_id,almacen_id,variante_id,cantidad) values
 insert into public.traspasos(id,negocio_id,origen_id,destino_id,creado_por) values ('f0000000-0000-0000-0000-000000000001', :'neg', :'dep','c0000000-0000-0000-0000-000000000001','a0000000-0000-0000-0000-000000000001');
 insert into public.traspaso_items(negocio_id,traspaso_id,variante_id,cantidad) values (:'neg','f0000000-0000-0000-0000-000000000001','e0000000-0000-0000-0000-000000000001',5);
 select public.fs_definir_pin('1234');
+select public.fs_ajustar_stock('99000000-0000-0000-0000-000000000001', :'dep','e0000000-0000-0000-0000-000000000002', 6, 'ingreso');
+select public.fs_ajustar_stock('99000000-0000-0000-0000-000000000001', :'dep','e0000000-0000-0000-0000-000000000002', 6, 'ingreso (reintento)');
+insert into res select 'ajuste de stock es idempotente (4+6=10)', cantidad=10 from public.stock where almacen_id=:'dep' and variante_id='e0000000-0000-0000-0000-000000000002';
+select public.fs_guardar_verificador('salt','hash',200000);
 insert into res select 'traspaso: depósito 10→5', cantidad=5 from public.stock where almacen_id=:'dep' and variante_id='e0000000-0000-0000-0000-000000000001';
 insert into res select 'traspaso: puesto 0→5', cantidad=5 from public.stock where almacen_id='c0000000-0000-0000-0000-000000000001';
 insert into res select 'PIN correcto acepta', public.fs_verificar_pin('1234');
@@ -33,6 +37,10 @@ insert into res select 'PIN incorrecto rechaza', not public.fs_verificar_pin('00
 
 -- Vendedor A
 set request.jwt.sub = 'a0000000-0000-0000-0000-000000000002';
+insert into res select 'vendedor obtiene verificador de clave', count(*)=1 from public.fs_obtener_verificador();
+do $$ begin perform public.fs_ajustar_stock(gen_random_uuid(),'c0000000-0000-0000-0000-000000000001','e0000000-0000-0000-0000-000000000001',100);
+  insert into res values ('vendedor NO puede ajustar stock', false);
+exception when others then insert into res values ('vendedor NO puede ajustar stock', true); end $$;
 insert into res select 'vendedor ve solo producto de su puesto', count(*)=1 from public.productos;
 insert into res select 'vendedor NO ve costos', count(*)=0 from public.productos_costos;
 insert into res select 'vendedor NO ve costos de ventas', count(*)=0 from public.detalle_ventas_costos;

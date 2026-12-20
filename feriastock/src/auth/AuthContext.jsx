@@ -1,0 +1,62 @@
+import { createContext, useContext, useEffect, useState, useCallback } from 'react'
+import { supabase, emailDe } from '../lib/supabase'
+import { db, limpiarTodo, meta, ponerMeta } from '../db/local'
+import { sincronizar } from '../sync/engine'
+
+const Ctx = createContext(null)
+export const useAuth = () => useContext(Ctx)
+
+export function AuthProvider({ children }) {
+  const [s, setS] = useState({ cargando: true, session: null, perfil: null, sinConexion: false })
+
+  const cargarPerfil = useCallback(async (session) => {
+    const cache = await meta('perfil')
+    const { data, error } = await supabase
+      .from('usuarios')
+      .select('*, almacen:almacenes(id,nombre,tipo), negocio:negocios(id,nombre)')
+      .eq('id', session.user.id)
+      .maybeSingle()
+    if (error) {                                   // sin señal: usamos lo guardado
+      if (cache?.id === session.user.id) return setS({ cargando: false, session, perfil: cache, sinConexion: true })
+      return setS({ cargando: false, session, perfil: null, sinConexion: true })
+    }
+    if (data) await ponerMeta('perfil', data)
+    setS({ cargando: false, session, perfil: data || null, sinConexion: false })
+  }, [])
+
+  useEffect(() => {
+    let vivo = true
+    ;(async () => {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!vivo) return
+      if (!session) return setS({ cargando: false, session: null, perfil: null, sinConexion: false })
+      const cache = await meta('perfil')
+      if (cache?.id === session.user.id) setS({ cargando: false, session, perfil: cache, sinConexion: false })  // abre al instante, aun sin internet
+      cargarPerfil(session)
+    })()
+    const { data: sub } = supabase.auth.onAuthStateChange((evento, session) => {
+      if (evento === 'SIGNED_OUT') setS({ cargando: false, session: null, perfil: null, sinConexion: false })
+      else if (evento === 'SIGNED_IN' && session) setTimeout(() => cargarPerfil(session), 0)
+    })
+    return () => { vivo = false; sub.subscription.unsubscribe() }
+  }, [cargarPerfil])
+
+  const entrar = async (identificador, clave) => {
+    const { error } = await supabase.auth.signInWithPassword({ email: emailDe(identificador), password: clave })
+    if (error) throw new Error(/invalid login/i.test(error.message) ? 'Celular o clave incorrectos' : error.message)
+  }
+
+  const salir = async () => {
+    const pend = await db.sync_queue.where('estado').equals('pendiente').count()
+    if (pend > 0 && navigator.onLine) await sincronizar().catch(() => {})
+    const quedan = await db.sync_queue.where('estado').equals('pendiente').count()
+    if (quedan > 0 && !window.confirm(`Hay ${quedan} registros que aún no se enviaron. Si sales ahora se perderán. ¿Salir de todos modos?`)) return
+    await supabase.auth.signOut().catch(() => {})
+    await limpiarTodo()
+    setS({ cargando: false, session: null, perfil: null, sinConexion: false })
+  }
+
+  const refrescar = () => (s.session ? cargarPerfil(s.session) : null)
+
+  return <Ctx.Provider value={{ ...s, entrar, salir, refrescar }}>{children}</Ctx.Provider>
+}
