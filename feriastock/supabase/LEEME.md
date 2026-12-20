@@ -1,0 +1,15 @@
+# Supabase · Fase 2
+
+1. `01_esquema_y_seguridad.sql` → **ejecutar en Supabase (SQL Editor)**. Crea tablas, triggers, RLS y bucket `fotos`.
+2. `02_pruebas_seguridad.sql` → solo para un Postgres de prueba (NO ejecutar en producción).
+
+## Tablas extra (además de las pedidas)
+`stock` (existencias por puesto), `traspaso_items`, `productos_costos` y `detalle_ventas_costos`
+(costos, solo dueño), `solicitudes_anulacion`, `negocio_secretos` (clave del dueño, inaccesible por API).
+
+## Decisiones de seguridad
+- RLS filtra filas, no columnas: por eso el **costo** vive en tablas aparte que el vendedor no puede leer.
+- Nadie puede borrar ventas; se anulan con `fs_resolver_anulacion` (devuelve el stock).
+- Venta bajo el precio mínimo: el servidor **no la rechaza** (bloquearía la cola offline) sino que la marca
+  `bajo_minimo` y la registra en auditoría para el dueño.
+- Stock solo cambia por triggers (ventas, traspasos, anulaciones).
