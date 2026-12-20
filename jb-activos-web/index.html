@@ -20,6 +20,13 @@
 <div id="app"><p class="cargando">Cargando JB-Activos Web…</p></div>
 <div id="modales"></div>
 <div id="toast"></div>
+<script>
+// Aviso si la aplicación no logra arrancar (casi siempre: error de escritura en config.js)
+function jbFalla(m){var a=document.getElementById('app');if(a&&a.querySelector('.cargando')){a.innerHTML='<div style="max-width:520px;margin:40px auto;padding:16px;font-family:sans-serif"><h3>No se pudo iniciar JB-Activos Web</h3><p>Revise el archivo <b>config.js</b>: deben estar las comillas simples, las comas y las llaves como en el modelo. Detalle técnico:</p><pre style="white-space:pre-wrap;background:#eee;padding:8px">'+String(m).replace(/</g,'&lt;')+'</pre><p>Abra <a href="config.js">config.js</a> en este mismo sitio para ver lo que se publicó.</p></div>';}}
+window.addEventListener('error',function(e){jbFalla(e.message||'error de carga')});
+window.addEventListener('unhandledrejection',function(e){jbFalla(e.reason&&e.reason.message||e.reason)});
+setTimeout(function(){jbFalla('La aplicación tardó demasiado en iniciar. Revise config.js y recargue con Ctrl+F5.')},8000);
+</script>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>
