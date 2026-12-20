@@ -8,7 +8,11 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../db/repository.dart';
+import '../db/almacen_repository.dart';
 import '../pdf/acta_visita_pdf.dart';
+import '../pdf/almacen_pdf.dart';
+import '../pdf/ficha_activo_pdf.dart';
+import '../pdf/reporte_anulados_pdf.dart';
 import '../pdf/etiquetas_pdf.dart';
 import '../pdf/reporte_asignacion.dart';
 
@@ -123,5 +127,70 @@ class ReportesService {
       await _repo.guardarActa(idEdificio, fecha, jsonEncode(firmantes.map((f) => f.toJson()).toList()));
     }
     return _guardar('ACTA_VISITA_${e['cod_edif']}_${_sello()}.pdf', bytes);
+  }
+
+  /// Ficha individual del activo (general, vehículo con revalúo técnico o inmueble con avalúo técnico).
+  Future<File> fichaActivoPdf(int idActivo) async {
+    final a = await _repo.activo(idActivo);
+    if (a == null) throw StateError('El activo no existe.');
+    final cfg = await _repo.getEntidad();
+    final bytes = await FichaActivoPdf.generar(a, cfg);
+    final tipo = (a['tipo_ficha'] as String?) ?? 'GENERAL';
+    return _guardar('FICHA_${tipo}_${_limpio(a['codigo_af'].toString())}_${_sello()}.pdf', bytes);
+  }
+
+  Future<String> _textoFiltro(int? idEdificio, int? idAmbiente) async {
+    if (idEdificio == null) return 'Todos los edificios';
+    final e = (await _repo.edificios()).firstWhere((x) => x['id_edificio'] == idEdificio);
+    var t = '${e['cod_edif']} · ${e['descripcion']}';
+    if (idAmbiente != null) {
+      final m = (await _repo.ambientes(idEdificio)).firstWhere((x) => x['id_ambiente'] == idAmbiente);
+      t += ' / ${m['cod_amb']} · ${m['descripcion']}';
+    }
+    return t;
+  }
+
+  Future<File> anuladosPdf({int? idEdificio, int? idAmbiente}) async {
+    final cfg = await _repo.getEntidad();
+    final lista = await _repo.anulados(idEdificio: idEdificio, idAmbiente: idAmbiente);
+    final bytes = await ReporteAnuladosPdf.generar(lista, cfg, filtroTexto: await _textoFiltro(idEdificio, idAmbiente));
+    return _guardar('REPORTE_ANULADOS_${_sello()}.pdf', bytes);
+  }
+
+  Future<File> anuladosExcel({int? idEdificio, int? idAmbiente}) async {
+    final lista = await _repo.anulados(idEdificio: idEdificio, idAmbiente: idAmbiente);
+    final libro = Excel.createExcel();
+    final h = libro['ANULADOS'];
+    libro.delete('Sheet1');
+    final cab = CellStyle(bold: true, backgroundColorHex: ExcelColor.fromHexString('#90D870'));
+    const titulos = ['EDIFICIO', 'AMBIENTE', 'CÓDIGO', 'DESCRIPCIÓN', 'MOTIVO', 'FECHA', 'ANULADO POR'];
+    for (var c = 0; c < titulos.length; c++) {
+      final cell = h.cell(CellIndex.indexByColumnRow(columnIndex: c, rowIndex: 0));
+      cell.value = TextCellValue(titulos[c]);
+      cell.cellStyle = cab;
+    }
+    for (var r = 0; r < lista.length; r++) {
+      final a = lista[r];
+      final v = [
+        '${a['cod_edif']} · ${a['des_edificio']}',
+        '${a['cod_amb']} · ${a['des_ambiente']}',
+        (a['codigo_fmt'] ?? a['codigo_af']).toString(),
+        (a['descripcion'] ?? '').toString(),
+        (a['motivo_anulacion'] ?? '').toString(),
+        (a['fecha_anulacion'] ?? '').toString().split('T').first,
+        (a['anulado_por'] ?? '').toString(),
+      ];
+      for (var c = 0; c < v.length; c++) {
+        h.cell(CellIndex.indexByColumnRow(columnIndex: c, rowIndex: r + 1)).value = TextCellValue(v[c]);
+      }
+    }
+    return _guardar('REPORTE_ANULADOS_${_sello()}.xlsx', libro.encode()!);
+  }
+
+  /// PDF de cualquiera de los cuatro formularios de la Unidad de Activos Fijos.
+  Future<File> almacenPdf(Fila doc, List<Fila> items) async {
+    final cfg = await _repo.getEntidad();
+    final bytes = await AlmacenPdf.generar(doc, items, cfg);
+    return _guardar('${prefijoDoc(doc['tipo'] as String)}_${(doc['numero'] as num).toInt().toString().padLeft(4, '0')}_${doc['gestion']}_${_sello()}.pdf', bytes);
   }
 }

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/models/entidad.dart';
+import '../../core/seguridad/auth_service.dart';
+import '../inicio/activacion_screen.dart';
 import '../../core/providers/providers.dart';
 import '../../core/utils/codificacion.dart';
 import '../../core/widgets/comunes.dart';
@@ -13,17 +15,19 @@ class ConfigScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 3,
+      length: 5,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Configuración'),
-          bottom: const TabBar(tabs: [
-            Tab(text: 'Entidad'),
-            Tab(text: 'Codificación'),
-            Tab(text: 'Equipo'),
+          bottom: const TabBar(isScrollable: true, tabs: [
+            Tab(icon: Icon(Icons.business), text: 'Entidad'),
+            Tab(icon: Icon(Icons.pin), text: 'Codificación'),
+            Tab(icon: Icon(Icons.phone_android), text: 'Equipo'),
+            Tab(icon: Icon(Icons.people), text: 'Usuarios'),
+            Tab(icon: Icon(Icons.warehouse), text: 'Unidad AF'),
           ]),
         ),
-        body: const TabBarView(children: [_TabEntidad(), _TabCodificacion(), _TabEquipo()]),
+        body: const TabBarView(children: [_TabEntidad(), _TabCodificacion(), _TabEquipo(), _TabUsuarios(), _TabUnidadAf()]),
       ),
     );
   }
@@ -143,9 +147,9 @@ class _TabCodificacionState extends ConsumerState<_TabCodificacion> {
         final c = _cfg ?? guardada;
         final err = c.validar();
         return ListView(padding: const EdgeInsets.all(16), children: [
-          Text('Estructura: EDIFICIO-AMBIENTE-CUENTA.AUXILIAR-CORRELATIVO', style: Theme.of(context).textTheme.titleSmall),
+          Text('Estructura impresa: EDIFICIO-AMBIENTE-CUENTA.AUXILIAR-CORRELATIVO', style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 4),
-          const Text('Los guiones y el punto solo separan al imprimir; el código completo tiene como máximo 15 dígitos.'),
+          const Text('El código impreso (sticker, QR, Excel, VSIAF) lleva 3 guiones y 1 punto y no puede superar $kMaxCodigoAf caracteres en total: los 5 segmentos suman como máximo $kMaxDigitosCodigo dígitos. Por defecto: 3-2-2-2-2 → 025-02-35.21-01.'),
           const SizedBox(height: 12),
           _fila('Edificio', c.lenEdif, (v) => setState(() => _cfg = c.copyWith(lenEdif: v))),
           _fila('Ambiente', c.lenAmb, (v) => setState(() => _cfg = c.copyWith(lenAmb: v))),
@@ -153,7 +157,7 @@ class _TabCodificacionState extends ConsumerState<_TabCodificacion> {
           _fila('Auxiliar', c.lenAux, (v) => setState(() => _cfg = c.copyWith(lenAux: v))),
           _fila('Correlativo', c.lenCorr, (v) => setState(() => _cfg = c.copyWith(lenCorr: v))),
           const Divider(),
-          Text('Total: ${c.total} / $kMaxCodigoAf dígitos',
+          Text('Total impreso: ${c.totalImpreso} / $kMaxCodigoAf caracteres (${c.total} dígitos + $kSeparadoresCodigo separadores)',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(color: err == null ? null : Theme.of(context).colorScheme.error)),
           if (err != null) Text(err, style: TextStyle(color: Theme.of(context).colorScheme.error)),
           const SizedBox(height: 8),
@@ -187,7 +191,8 @@ class _TabCodificacionState extends ConsumerState<_TabCodificacion> {
   String _ejemplo(ConfigCodificacion c) {
     if (c.validar() != null) return '—';
     String p(int n, int l) => n.toString().padLeft(l, '0');
-    return '${p(25, c.lenEdif)}-${p(2, c.lenAmb)}-${p(35, c.lenCta)}.${p(21, c.lenAux)}-${p(1, c.lenCorr)}';
+    final x = '${p(25, c.lenEdif)}-${p(2, c.lenAmb)}-${p(35, c.lenCta)}.${p(21, c.lenAux)}-${p(1, c.lenCorr)}';
+    return '$x  (${x.length} caracteres)';
   }
 
   Widget _fila(String t, int v, ValueChanged<int> onChanged) => Row(children: [
@@ -271,6 +276,163 @@ class _TabEquipoState extends ConsumerState<_TabEquipo> {
                     codInventariador: cod, nombreInventariador: _nom.text.trim(), etiquetaCols: _cols, etiquetaFilas: _filas));
                 ref.refrescar();
                 if (context.mounted) aviso(context, 'Guardado');
+              } catch (e) {
+                if (context.mounted) aviso(context, mensajeError(e), error: true);
+              }
+            },
+            icon: const Icon(Icons.save),
+            label: const Text('Guardar'),
+          ),
+        ]);
+      },
+    );
+  }
+}
+
+
+// ───────────────────────── Usuarios ─────────────────────────
+class _TabUsuarios extends ConsumerWidget {
+  const _TabUsuarios();
+
+  Future<void> _editar(BuildContext context, WidgetRef ref, Usuario? u) async {
+    final usr = TextEditingController(text: u?.usuario ?? ''), nom = TextEditingController(text: u?.nombre ?? '');
+    final cargo = TextEditingController(text: u?.cargo ?? ''), clave = TextEditingController();
+    var rol = u?.rol ?? kRolInventariador;
+    var activo = u?.activo ?? true;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => AlertDialog(
+          title: Text(u == null ? 'Nuevo usuario' : 'Editar usuario'),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              TextField(controller: usr, enabled: u == null, decoration: const InputDecoration(labelText: 'Usuario (sin espacios)')),
+              TextField(controller: nom, decoration: const InputDecoration(labelText: 'Nombre completo')),
+              TextField(controller: cargo, decoration: const InputDecoration(labelText: 'Cargo')),
+              DropdownButtonFormField<String>(
+                value: rol,
+                decoration: const InputDecoration(labelText: 'Rol'),
+                items: [for (final r in kRoles) DropdownMenuItem(value: r, child: Text(nombreRol(r)))],
+                onChanged: (v) => set(() => rol = v!),
+              ),
+              TextField(controller: clave, obscureText: true, decoration: InputDecoration(labelText: u == null ? 'Contraseña (mín. 6)' : 'Nueva contraseña (vacío = no cambiar)')),
+              if (u != null) SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Usuario activo'), value: activo, onChanged: (v) => set(() => activo = v)),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Guardar')),
+          ],
+        ),
+      ),
+    );
+    if (ok != true) return;
+    try {
+      final auth = ref.read(authServiceProvider);
+      if (u == null) {
+        await auth.crear(usuario: usr.text, nombre: nom.text, cargo: cargo.text, rol: rol, clave: clave.text);
+      } else {
+        await auth.actualizar(u.id, nombre: nom.text, cargo: cargo.text, rol: rol, activo: activo);
+        if (clave.text.isNotEmpty) await auth.cambiarClave(u.id, clave.text);
+      }
+      ref.refrescar();
+    } catch (e) {
+      if (context.mounted) aviso(context, mensajeError(e), error: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(usuariosProvider);
+    final yo = ref.watch(sesionProvider);
+    final lic = ref.watch(licenciaProvider).valueOrNull;
+    return Scaffold(
+      floatingActionButton: FloatingActionButton.extended(onPressed: () => _editar(context, ref, null), icon: const Icon(Icons.person_add), label: const Text('Nuevo usuario')),
+      body: async.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(child: Text('$e')),
+        data: (lista) => ListView(padding: const EdgeInsets.only(bottom: 90), children: [
+          if (lic != null)
+            Card(
+              margin: const EdgeInsets.all(12),
+              child: ListTile(
+                leading: const Icon(Icons.verified_user),
+                title: Text(lic.resumen),
+                subtitle: Text('ID de equipo: ${lic.idEquipo}'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => ActivacionScreen(info: lic))),
+              ),
+            ),
+          for (final u in lista)
+            ListTile(
+              leading: CircleAvatar(child: Icon(u.esAdmin ? Icons.admin_panel_settings : Icons.person)),
+              title: Text('${u.nombre}${u.id == yo?.id ? ' (usted)' : ''}'),
+              subtitle: Text('${u.usuario} · ${nombreRol(u.rol)}${u.activo ? '' : ' · INACTIVO'}'),
+              onTap: () => _editar(context, ref, u),
+            ),
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Text('Administrador: todo. Inventariador: inventario y codificación. Unidad de Activos Fijos: recepción, almacén y entregas.'),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+// ───────────────────────── Unidad de Activos Fijos ─────────────────────────
+class _TabUnidadAf extends ConsumerStatefulWidget {
+  const _TabUnidadAf();
+  @override
+  ConsumerState<_TabUnidadAf> createState() => _TabUnidadAfState();
+}
+
+class _TabUnidadAfState extends ConsumerState<_TabUnidadAf> {
+  final _unidad = TextEditingController(), _jefe = TextEditingController(), _cargo = TextEditingController();
+  final _ce = TextEditingController(), _ca = TextEditingController();
+  bool _modulo = false, _cargado = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final async = ref.watch(entidadProvider);
+    return async.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (e, _) => Center(child: Text('$e')),
+      data: (ent) {
+        if (!_cargado) {
+          _cargado = true;
+          _modulo = ent.moduloAlmacen;
+          _unidad.text = ent.unidadAf;
+          _jefe.text = ent.jefeUnidadAf;
+          _cargo.text = ent.cargoJefeUnidadAf;
+          _ce.text = ent.almacenCodEdif;
+          _ca.text = ent.almacenCodAmb;
+        }
+        return ListView(padding: const EdgeInsets.all(16), children: [
+          Text('Unidad de Activos Fijos', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 4),
+          const Text('Módulo para activos NUEVOS: Acta de Conformidad del proveedor → Ingreso a almacén → Salida y Acta de entrega a la unidad solicitante. '
+              'Es independiente del inventario de la empresa contratada: la Unidad continúa la metodología y la codificación una vez concluido el inventario.'),
+          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Habilitar módulo de almacén'), value: _modulo, onChanged: (v) => setState(() => _modulo = v)),
+          TextField(controller: _unidad, decoration: const InputDecoration(labelText: 'Nombre de la unidad')),
+          TextField(controller: _jefe, decoration: const InputDecoration(labelText: 'Responsable de la unidad (firma de entrega)')),
+          TextField(controller: _cargo, decoration: const InputDecoration(labelText: 'Cargo del responsable')),
+          const SizedBox(height: 12),
+          const Text('Ubicación del almacén (códigos de edificio y ambiente ya registrados; opcional, se propone al registrar ingresos):'),
+          Row(children: [
+            Expanded(child: TextField(controller: _ce, decoration: const InputDecoration(labelText: 'Cód. edificio'))),
+            const SizedBox(width: 8),
+            Expanded(child: TextField(controller: _ca, decoration: const InputDecoration(labelText: 'Cód. ambiente'))),
+          ]),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            onPressed: () async {
+              try {
+                await ref.read(repositoryProvider).setEntidad(ent.copyWith(
+                    moduloAlmacen: _modulo, unidadAf: _unidad.text.trim(), jefeUnidadAf: _jefe.text.trim(), cargoJefeUnidadAf: _cargo.text.trim(),
+                    almacenCodEdif: _ce.text.trim(), almacenCodAmb: _ca.text.trim()));
+                ref.refrescar();
+                if (context.mounted) aviso(context, 'Unidad de Activos Fijos guardada');
               } catch (e) {
                 if (context.mounted) aviso(context, mensajeError(e), error: true);
               }

@@ -28,11 +28,12 @@ class PaqueteService {
   static const archivoExcel = 'inventario.xlsx';
 
   static const colsActivos = [
-    'CODIGO_AF', 'CODIGO_15', 'COD_EDIF', 'EDIFICIO', 'COD_AMB', 'AMBIENTE', 'COD_CTA', 'CUENTA',
+    'CODIGO_AF', 'CODIGO_NUM', 'COD_EDIF', 'EDIFICIO', 'COD_AMB', 'AMBIENTE', 'COD_CTA', 'CUENTA',
     'COD_AUX', 'AUXILIAR', 'CORRELATIVO', 'CODIGO_ANT', 'DESCRIPCION', 'CANTIDAD', 'ESTADO',
     'MATERIAL', 'COLOR', 'MARCA', 'SERIE', 'ALTO', 'ANCHO', 'LARGO', 'COSTO_UNIT', 'COSTO_TOTAL',
     'DONACION', 'RESPONSABLE', 'CARGO', 'FOTO_1', 'FOTO_2', 'FOTO_3', 'FOTO_SERIE', 'OBSERVACION',
     'FECHA_REGISTRO', 'FECHA_MODIFICACION', 'INVENTARIADOR', 'FICHA_COMPLETA', 'STICKER_IMPRESO', 'UID',
+    'ANULADO', 'MOTIVO_ANULACION', 'FECHA_ANULACION', 'ANULADO_POR', 'FOTO_4', 'TIPO_FICHA', 'DATOS_TEC', 'SITUACION',
   ];
 
   static CellValue _v(Object? o) {
@@ -89,13 +90,13 @@ class PaqueteService {
 
     // CUENTAS / AUX_CTA
     final sC = libro['CUENTAS'];
-    _fila(sC, ['COD_CTA', 'PARTIDA', 'DESCRIPCION_PARTIDA', 'CUENTA', 'DESCRIPCION_CUENTA']);
+    _fila(sC, ['COD_CTA', 'PARTIDA', 'DESCRIPCION_PARTIDA', 'CUENTA', 'DESCRIPCION_CUENTA', 'TIPO_FICHA']);
     final sX = libro['AUX_CTA'];
-    _fila(sX, ['COD_CTA', 'COD_AUX', 'DES_AUXILIAR']);
+    _fila(sX, ['COD_CTA', 'COD_AUX', 'DES_AUXILIAR', 'TIPO_FICHA']);
     for (final c in cuentas) {
-      _fila(sC, [c['cod_cta'], c['partida'], c['descripcion_partida'], c['cuenta'], c['descripcion_cuenta']]);
+      _fila(sC, [c['cod_cta'], c['partida'], c['descripcion_partida'], c['cuenta'], c['descripcion_cuenta'], c['tipo_ficha']]);
       for (final x in await _repo.auxiliares(c['id_cta'] as int)) {
-        _fila(sX, [c['cod_cta'], x['cod_aux'], x['des_auxiliar']]);
+        _fila(sX, [c['cod_cta'], x['cod_aux'], x['des_auxiliar'], x['tipo_ficha']]);
       }
     }
 
@@ -103,7 +104,7 @@ class PaqueteService {
     final sA = libro['AUXILIAR'];
     sA.appendRow(colsActivos.map((c) => TextCellValue(c)).toList());
     if (incluirActivos) {
-      var activos = await _repo.activos(ActivoFiltro(idEdificio: idEdificio));
+      var activos = await _repo.activos(ActivoFiltro(idEdificio: idEdificio, incluirAnulados: true));
       if (idsAmbientes != null) activos = activos.where((a) => idsAmbientes.contains(a['id_ambiente'])).toList();
       for (final a in activos) {
         final cant = (a['cantidad'] as num?) ?? 1;
@@ -117,8 +118,10 @@ class PaqueteService {
           a['foto_1'], a['foto_2'], a['foto_3'], a['foto_serie'], a['observacion'],
           a['fecha_registro'], a['fecha_modificacion'], a['inventariador'],
           _sino(a['ficha_completa']), _sino(a['sticker_impreso']), a['uid'],
+          _sino(a['anulado']), a['motivo_anulacion'], a['fecha_anulacion'], a['anulado_por'],
+          a['foto_4'], a['tipo_ficha'], a['datos_tec'], a['situacion'],
         ]);
-        for (final k in ['foto_1', 'foto_2', 'foto_3', 'foto_serie']) {
+        for (final k in ['foto_1', 'foto_2', 'foto_3', 'foto_4', 'foto_serie']) {
           final r = a[k] as String?;
           if (r != null && r.isNotEmpty) rutas.add(r);
         }
@@ -142,7 +145,7 @@ class PaqueteService {
     final r = await construirLibro();
     final bytes = r.libro.save();
     if (bytes == null) throw Exception('No se pudo generar el archivo Excel.');
-    final f = File(p.join((await _salida()).path, 'SPEC-AF_inventario_${_sello()}.xlsx'));
+    final f = File(p.join((await _salida()).path, 'JB-Activos_inventario_${_sello()}.xlsx'));
     return f.writeAsBytes(bytes, flush: true);
   }
 
@@ -170,11 +173,11 @@ class PaqueteService {
     }
     final out = ZipEncoder().encode(zip);
     if (out == null) throw Exception('No se pudo generar el ZIP.');
-    var nombre = 'SPEC-AF_${prefijo}_${_sello()}.zip';
+    var nombre = 'JB-Activos_${prefijo}_${_sello()}.zip';
     if (idEdificio != null) {
       final e = (await _repo.edificios()).firstWhere((x) => x['id_edificio'] == idEdificio);
       final inv = (await _repo.getEntidad()).codInventariador;
-      nombre = 'SPEC-AF_${prefijo}_${e['cod_edif']}_${inv}_${_sello()}.zip';
+      nombre = 'JB-Activos_${prefijo}_${e['cod_edif']}_${inv}_${_sello()}.zip';
     }
     return File(p.join((await _salida()).path, nombre)).writeAsBytes(out, flush: true);
   }
@@ -212,7 +215,7 @@ class PaqueteService {
     }
     final datos = leerPaquete(xlsx);
     if (datos.edificios.isEmpty && datos.activos.isEmpty && datos.cuentas.isEmpty) {
-      throw Exception('"$nombre" no parece un paquete de SPEC-AF (faltan las hojas EDIFICIOS / AUXILIAR / CUENTAS).');
+      throw Exception('"$nombre" no parece un paquete de JB-Activos (faltan las hojas EDIFICIOS / AUXILIAR / CUENTAS).');
     }
     final res = await Fusionador(_repo).fusionar(datos, aplicarConfig: aplicarConfig);
     if (zip != null) {
@@ -236,5 +239,5 @@ class PaqueteService {
 
   /// Códigos de ejemplo de longitudes para mensajes (no usado en lógica).
   static String descripcionCodigo(ConfigCodificacion c) =>
-      '${c.lenEdif}-${c.lenAmb}-${c.lenCta}.${c.lenAux}-${c.lenCorr} (${c.total} dígitos)';
+      '${c.lenEdif}-${c.lenAmb}-${c.lenCta}.${c.lenAux}-${c.lenCorr} (${c.totalImpreso} caracteres impresos)';
 }

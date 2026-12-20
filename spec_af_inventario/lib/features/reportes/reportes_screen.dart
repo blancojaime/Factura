@@ -84,6 +84,22 @@ class _ReportesScreenState extends ConsumerState<ReportesScreen> {
               ]),
             ),
           ),
+          Card(
+            color: const Color(0xFFFFF3F3),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [const Icon(Icons.block, color: Colors.red), const SizedBox(width: 8), Text('Reporte de códigos ANULADOS', style: Theme.of(context).textTheme.titleMedium)]),
+                const SizedBox(height: 6),
+                const Text('Códigos cuyo sticker ya estaba impreso y fueron anulados (por error, daño, duplicado o baja), agrupados por edificio y ambiente, con motivo, fecha y responsable. Respeta el edificio elegido arriba.'),
+                const SizedBox(height: 12),
+                Wrap(spacing: 8, children: [
+                  FilledButton.icon(onPressed: _ocupado ? null : () => _ejecutar(() => svc.anuladosPdf(idEdificio: _idEdif), 'Reporte de códigos anulados'), icon: const Icon(Icons.picture_as_pdf), label: const Text('PDF')),
+                  OutlinedButton.icon(onPressed: _ocupado ? null : () => _ejecutar(() => svc.anuladosExcel(idEdificio: _idEdif), 'Reporte de códigos anulados'), icon: const Icon(Icons.table_view), label: const Text('Excel')),
+                ]),
+              ]),
+            ),
+          ),
         ]),
         if (_ocupado) const ColoredBox(color: Color(0x66000000), child: Center(child: CircularProgressIndicator())),
       ]),

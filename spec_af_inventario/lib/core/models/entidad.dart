@@ -1,4 +1,4 @@
-/// Datos de la entidad, de la empresa ejecutora y del equipo (tabla clave/valor `config_app`).
+/// Datos de la entidad, de la empresa ejecutora, del equipo y de la Unidad de Activos Fijos (tabla clave/valor `config_app`).
 class ConfigEntidad {
   final String nombre; // Ej.: Gobierno Autónomo Municipal de Sorata
   final String sigla; // Ej.: GAMS
@@ -14,6 +14,14 @@ class ConfigEntidad {
   final int etiquetaCols;
   final int etiquetaFilas;
 
+  // Unidad de Activos Fijos de la entidad (módulo de recepción y almacén).
+  final bool moduloAlmacen;
+  final String unidadAf; // Ej.: Unidad de Activos Fijos
+  final String jefeUnidadAf;
+  final String cargoJefeUnidadAf;
+  final String almacenCodEdif; // edificio donde está el almacén de activos fijos
+  final String almacenCodAmb; // ambiente (depósito) del almacén
+
   const ConfigEntidad({
     this.nombre = '',
     this.sigla = '',
@@ -28,11 +36,24 @@ class ConfigEntidad {
     this.nombreInventariador = '',
     this.etiquetaCols = 3,
     this.etiquetaFilas = 8,
+    this.moduloAlmacen = false,
+    this.unidadAf = 'Unidad de Activos Fijos',
+    this.jefeUnidadAf = '',
+    this.cargoJefeUnidadAf = 'Responsable de Activos Fijos',
+    this.almacenCodEdif = '',
+    this.almacenCodAmb = '',
   });
+
+  /// Claves propias de cada equipo o de la Unidad de AF: no se copian al instalar un paquete.
+  static const locales = {
+    'cod_inventariador', 'nombre_inventariador', 'modulo_almacen', 'unidad_af', 'jefe_unidad_af',
+    'cargo_jefe_unidad_af', 'almacen_cod_edif', 'almacen_cod_amb',
+  };
 
   static const claves = [
     'nombre', 'sigla', 'logo', 'ejecutora', 'logo_ejecutora', 'titulo_servicio', 'pie_direccion',
     'pie_email', 'pie_celular', 'cod_inventariador', 'nombre_inventariador', 'etiqueta_cols', 'etiqueta_filas',
+    'modulo_almacen', 'unidad_af', 'jefe_unidad_af', 'cargo_jefe_unidad_af', 'almacen_cod_edif', 'almacen_cod_amb',
   ];
 
   factory ConfigEntidad.fromMap(Map<String, String> m) {
@@ -52,6 +73,12 @@ class ConfigEntidad {
       nombreInventariador: m['nombre_inventariador'] ?? '',
       etiquetaCols: (int.tryParse(m['etiqueta_cols'] ?? '') ?? d.etiquetaCols).clamp(1, 5),
       etiquetaFilas: (int.tryParse(m['etiqueta_filas'] ?? '') ?? d.etiquetaFilas).clamp(1, 14),
+      moduloAlmacen: m['modulo_almacen'] == '1',
+      unidadAf: n('unidad_af') ?? d.unidadAf,
+      jefeUnidadAf: m['jefe_unidad_af'] ?? '',
+      cargoJefeUnidadAf: n('cargo_jefe_unidad_af') ?? d.cargoJefeUnidadAf,
+      almacenCodEdif: m['almacen_cod_edif'] ?? '',
+      almacenCodAmb: m['almacen_cod_amb'] ?? '',
     );
   }
 
@@ -69,12 +96,20 @@ class ConfigEntidad {
         'nombre_inventariador': nombreInventariador,
         'etiqueta_cols': '$etiquetaCols',
         'etiqueta_filas': '$etiquetaFilas',
+        'modulo_almacen': moduloAlmacen ? '1' : '0',
+        'unidad_af': unidadAf,
+        'jefe_unidad_af': jefeUnidadAf,
+        'cargo_jefe_unidad_af': cargoJefeUnidadAf,
+        'almacen_cod_edif': almacenCodEdif,
+        'almacen_cod_amb': almacenCodAmb,
       };
 
   ConfigEntidad copyWith({
     String? nombre, String? sigla, Object? logo = _s, String? ejecutora, Object? logoEjecutora = _s,
     String? tituloServicio, String? pieDireccion, String? pieEmail, String? pieCelular,
     String? codInventariador, String? nombreInventariador, int? etiquetaCols, int? etiquetaFilas,
+    bool? moduloAlmacen, String? unidadAf, String? jefeUnidadAf, String? cargoJefeUnidadAf,
+    String? almacenCodEdif, String? almacenCodAmb,
   }) =>
       ConfigEntidad(
         nombre: nombre ?? this.nombre,
@@ -90,6 +125,12 @@ class ConfigEntidad {
         nombreInventariador: nombreInventariador ?? this.nombreInventariador,
         etiquetaCols: etiquetaCols ?? this.etiquetaCols,
         etiquetaFilas: etiquetaFilas ?? this.etiquetaFilas,
+        moduloAlmacen: moduloAlmacen ?? this.moduloAlmacen,
+        unidadAf: unidadAf ?? this.unidadAf,
+        jefeUnidadAf: jefeUnidadAf ?? this.jefeUnidadAf,
+        cargoJefeUnidadAf: cargoJefeUnidadAf ?? this.cargoJefeUnidadAf,
+        almacenCodEdif: almacenCodEdif ?? this.almacenCodEdif,
+        almacenCodAmb: almacenCodAmb ?? this.almacenCodAmb,
       );
   static const _s = Object();
 }

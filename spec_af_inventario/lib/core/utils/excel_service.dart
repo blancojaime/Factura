@@ -106,10 +106,7 @@ class ExcelService {
     return '';
   }
 
-  /// Columnas aceptadas: cod_cta (o codigo), partida, descripcion_partida, cuenta, descripcion_cuenta.
-  Future<String> importarCuentas(Uint8List bytes) async {
-    final filas = leerHoja(bytes);
-    final errores = <String>[];
+  static List<Fila> _filasCuentas(List<Map<String, String>> filas, List<String> errores) {
     final datos = <Fila>[];
     for (var i = 0; i < filas.length; i++) {
       final f = filas[i];
@@ -125,30 +122,160 @@ class ExcelService {
         'descripcion_partida': _pick(f, ['descripcion_partida', 'des_partida']),
         'cuenta': _pick(f, ['cuenta']),
         'descripcion_cuenta': desc,
+        'tipo_ficha': _pick(f, ['tipo_ficha', 'tipo']),
       });
     }
-    final r = await _repo.importarCuentas(datos);
-    return _resumen('Cuentas', r.nuevas, r.actualizadas, [...errores, ...r.errores]);
+    return datos;
   }
 
-  /// Columnas aceptadas: cod_cta, cod_aux, des_auxiliar.
-  Future<String> importarAuxiliares(Uint8List bytes) async {
-    final filas = leerHoja(bytes);
-    final errores = <String>[];
+  static List<Fila> _filasAuxiliares(List<Map<String, String>> filas, List<String> errores) {
     final datos = <Fila>[];
     for (var i = 0; i < filas.length; i++) {
       final f = filas[i];
       final cta = _pick(f, ['cod_cta', 'cuenta', 'codigo_cuenta']);
-      final aux = _pick(f, ['cod_aux', 'auxiliar', 'codigo_auxiliar']);
+      final aux = _pick(f, ['cod_aux', 'auxiliar', 'codigo_auxiliar']); // opcional: si falta, se asigna el siguiente
       final desc = _pick(f, ['des_auxiliar', 'descripcion', 'descripcion_auxiliar', 'nombre']);
-      if (cta.isEmpty || aux.isEmpty || desc.isEmpty) {
-        errores.add('Fila ${i + 2}: falta cod_cta, cod_aux o des_auxiliar.');
+      if (cta.isEmpty || desc.isEmpty) {
+        errores.add('Fila ${i + 2}: falta cod_cta o des_auxiliar.');
         continue;
       }
-      datos.add({'cod_cta': cta, 'cod_aux': aux, 'des_auxiliar': desc});
+      datos.add({'cod_cta': cta, 'cod_aux': aux, 'des_auxiliar': desc, 'tipo_ficha': _pick(f, ['tipo_ficha', 'tipo'])});
     }
+    return datos;
+  }
+
+  /// Columnas aceptadas: cod_cta (o codigo), partida, descripcion_partida, cuenta, descripcion_cuenta, tipo_ficha.
+  Future<String> importarCuentas(Uint8List bytes) async {
+    final errores = <String>[];
+    final datos = _filasCuentas(leerHoja(bytes), errores);
+    final r = await _repo.importarCuentas(datos);
+    return _resumen('Cuentas', r.nuevas, r.actualizadas, [...errores, ...r.errores]);
+  }
+
+  /// Columnas aceptadas: cod_cta, cod_aux (opcional), des_auxiliar, tipo_ficha (opcional).
+  Future<String> importarAuxiliares(Uint8List bytes) async {
+    final errores = <String>[];
+    final datos = _filasAuxiliares(leerHoja(bytes), errores);
     final r = await _repo.importarAuxiliares(datos);
     return _resumen('Auxiliares', r.nuevas, r.actualizadas, [...errores, ...r.errores]);
+  }
+
+  /// Importa un libro con el plan de cuentas Y los auxiliares (hojas PLAN_DE_CUENTAS y AUXILIARES,
+  /// o cualquier hoja: se reconoce por sus encabezados). Procesa primero las cuentas.
+  Future<String> importarCatalogo(Uint8List bytes) async {
+    final hojas = leerTodas(bytes);
+    final cuentas = <Map<String, String>>[];
+    final auxiliares = <Map<String, String>>[];
+    for (final e in hojas.entries) {
+      if (e.value.isEmpty || e.key.startsWith('INSTRUCC')) continue;
+      final cols = e.value.first.keys.toSet();
+      final esAux = e.key.contains('AUX') || cols.contains('des_auxiliar') || cols.contains('cod_aux');
+      (esAux ? auxiliares : cuentas).addAll(e.value);
+    }
+    if (cuentas.isEmpty && auxiliares.isEmpty) {
+      throw Exception('El libro no tiene filas. Use la plantilla (hojas PLAN_DE_CUENTAS y AUXILIARES).');
+    }
+    final partes = <String>[];
+    if (cuentas.isNotEmpty) {
+      final err = <String>[];
+      final r = await _repo.importarCuentas(_filasCuentas(cuentas, err));
+      partes.add(_resumen('Cuentas', r.nuevas, r.actualizadas, [...err, ...r.errores]));
+    }
+    if (auxiliares.isNotEmpty) {
+      final err = <String>[];
+      final r = await _repo.importarAuxiliares(_filasAuxiliares(auxiliares, err));
+      partes.add(_resumen('Auxiliares', r.nuevas, r.actualizadas, [...err, ...r.errores]));
+    }
+    return partes.join('\n\n');
+  }
+
+  // ───────────────────────── Plantilla y exportación del catálogo ─────────────────────────
+
+  static void _fila(Sheet s, List<String> v) => s.appendRow(v.map((e) => TextCellValue(e)).toList());
+
+  /// Plantilla con la estructura exacta para importar el plan de cuentas y los auxiliares
+  /// (los auxiliares se relacionan con su cuenta por COD_CTA), con ejemplos e instrucciones.
+  static Uint8List plantillaCatalogo() {
+    final x = Excel.createExcel();
+    final c = x['PLAN_DE_CUENTAS'];
+    _fila(c, ['COD_CTA', 'PARTIDA', 'DESCRIPCION_PARTIDA', 'CUENTA', 'DESCRIPCION_CUENTA', 'TIPO_FICHA']);
+    for (final f in const [
+      ['01', '43100', 'MUEBLES Y ENSERES', '1.2.3.01', 'MUEBLES Y ENSERES DE OFICINA', 'GENERAL'],
+      ['02', '43200', 'EQUIPO DE OFICINA', '1.2.3.02', 'EQUIPO DE OFICINA Y MUEBLES', 'GENERAL'],
+      ['03', '43300', 'EQUIPO DE COMPUTACION', '1.2.3.03', 'EQUIPO DE COMPUTACION', 'GENERAL'],
+      ['04', '43400', 'EQUIPO MEDICO', '1.2.3.04', 'EQUIPO MEDICO Y DE LABORATORIO', 'GENERAL'],
+      ['05', '43500', 'EQUIPO DE TRANSPORTE', '1.2.3.05', 'EQUIPO DE TRANSPORTE, TRACCION Y ELEVACION', 'VEHICULO'],
+      ['06', '41100', 'EDIFICIOS', '1.2.1.01', 'EDIFICACIONES', 'INMUEBLE'],
+    ]) {
+      _fila(c, f);
+    }
+    final a = x['AUXILIARES'];
+    _fila(a, ['COD_CTA', 'COD_AUX', 'DES_AUXILIAR', 'TIPO_FICHA']);
+    for (final f in const [
+      ['01', '01', 'ESCRITORIOS', ''],
+      ['01', '02', 'SILLAS', ''],
+      ['01', '03', 'ESTANTES Y ARCHIVADORES', ''],
+      ['01', '', 'MESAS ESCOLARES (deje COD_AUX vacio: la app pone el siguiente)', ''],
+      ['03', '01', 'COMPUTADORAS DE ESCRITORIO', ''],
+      ['04', '01', 'CAMILLAS', ''],
+      ['04', '02', 'SILLAS DE RUEDAS', ''],
+      ['05', '01', 'VEHICULOS PESADOS DE CONSTRUCCION', 'VEHICULO'],
+      ['05', '02', 'VEHICULOS LIVIANOS (VAGONETAS, MINIBUSES)', 'VEHICULO'],
+      ['05', '03', 'MOTOCICLETAS', 'VEHICULO'],
+      ['06', '01', 'EDIFICIOS Y CONSTRUCCIONES', 'INMUEBLE'],
+    ]) {
+      _fila(a, f);
+    }
+    final i = x['INSTRUCCIONES'];
+    for (final l in const [
+      'ESTRUCTURA DEL EXCEL PARA IMPORTAR EL CATALOGO CONTABLE (JB-Activos)',
+      '',
+      'El archivo tiene DOS hojas de datos: PLAN_DE_CUENTAS y AUXILIARES. Cada auxiliar pertenece a UNA cuenta y se relaciona por la columna COD_CTA.',
+      'La primera fila de cada hoja son los ENCABEZADOS (no los cambie ni los borre). Los datos empiezan en la fila 2.',
+      '',
+      'HOJA PLAN_DE_CUENTAS',
+      '  COD_CTA ............ OBLIGATORIO. Solo digitos. Se completa con ceros a la izquierda al largo configurado (por defecto 2): 1 -> 01.',
+      '  PARTIDA ............ opcional. Partida presupuestaria.',
+      '  DESCRIPCION_PARTIDA  opcional.',
+      '  CUENTA ............. opcional. Codigo contable completo (ej. 1.2.3.01).',
+      '  DESCRIPCION_CUENTA . OBLIGATORIO. Nombre de la cuenta.',
+      '  TIPO_FICHA ......... opcional: GENERAL (por defecto), VEHICULO (ficha de revaluo tecnico con 4 fotos) o INMUEBLE (avaluo tecnico).',
+      '',
+      'HOJA AUXILIARES',
+      '  COD_CTA ............ OBLIGATORIO. Debe existir en PLAN_DE_CUENTAS (o ya cargada en la app).',
+      '  COD_AUX ............ opcional. Solo digitos (por defecto 2). Si lo deja VACIO la app asigna el SIGUIENTE correlativo de esa cuenta.',
+      '  DES_AUXILIAR ....... OBLIGATORIO. Ej.: SILLAS, MESAS ESCOLARES, CAMILLAS, SILLAS DE RUEDAS.',
+      '  TIPO_FICHA ......... opcional. Si lo deja vacio hereda el de la cuenta.',
+      '',
+      'REGLAS',
+      '  - Los codigos deben ser TEXTO (si Excel quita el 0 inicial, la app lo repone).',
+      '  - Importar dos veces el mismo archivo NO duplica: actualiza por (COD_CTA) y (COD_CTA + COD_AUX).',
+      '  - Un auxiliar nuevo tendra el codigo impreso EDIF-AMB-CTA.AUX-CORR (maximo 15 caracteres con guiones y punto).',
+      '  - Las filas con error se informan al terminar; las demas se importan.',
+    ]) {
+      i.appendRow([TextCellValue(l)]);
+    }
+    x.delete('Sheet1');
+    x.setDefaultSheet('PLAN_DE_CUENTAS');
+    return Uint8List.fromList(x.save()!);
+  }
+
+  /// Catálogo actual (cuentas y auxiliares) en el mismo formato de la plantilla.
+  Future<Uint8List> exportarCatalogo() async {
+    final x = Excel.createExcel();
+    final c = x['PLAN_DE_CUENTAS'];
+    _fila(c, ['COD_CTA', 'PARTIDA', 'DESCRIPCION_PARTIDA', 'CUENTA', 'DESCRIPCION_CUENTA', 'TIPO_FICHA']);
+    final a = x['AUXILIARES'];
+    _fila(a, ['COD_CTA', 'COD_AUX', 'DES_AUXILIAR', 'TIPO_FICHA']);
+    String t(Object? o) => (o ?? '').toString();
+    for (final cta in await _repo.cuentas()) {
+      _fila(c, [t(cta['cod_cta']), t(cta['partida']), t(cta['descripcion_partida']), t(cta['cuenta']), t(cta['descripcion_cuenta']), t(cta['tipo_ficha'])]);
+      for (final aux in await _repo.auxiliares(cta['id_cta'] as int)) {
+        _fila(a, [t(cta['cod_cta']), t(aux['cod_aux']), t(aux['des_auxiliar']), t(aux['tipo_ficha'])]);
+      }
+    }
+    x.delete('Sheet1');
+    return Uint8List.fromList(x.save()!);
   }
 
   static String _resumen(String t, int n, int a, List<String> err) {

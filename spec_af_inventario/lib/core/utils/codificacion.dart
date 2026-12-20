@@ -1,7 +1,14 @@
 import 'dart:math';
 
-/// Longitud máxima absoluta del código de activo fijo.
+/// Longitud máxima del código de activo fijo **tal como se imprime y se envía al VSIAF**,
+/// contando los 4 separadores (3 guiones y 1 punto): `025-02-35.21-01` = 15 caracteres.
 const int kMaxCodigoAf = 15;
+
+/// Separadores del código impreso: EDIF-AMB-CTA.AUX-CORR → 3 guiones + 1 punto.
+const int kSeparadoresCodigo = 4;
+
+/// Máximo de dígitos (suma de los 5 segmentos) para no pasar de [kMaxCodigoAf] con separadores.
+const int kMaxDigitosCodigo = kMaxCodigoAf - kSeparadoresCodigo; // 11
 
 /// Configuración de longitudes de cada segmento del código (tabla `config_codificacion`).
 class ConfigCodificacion {
@@ -15,11 +22,15 @@ class ConfigCodificacion {
     this.lenEdif = 3,
     this.lenAmb = 2,
     this.lenCta = 2,
-    this.lenAux = 3,
-    this.lenCorr = 5,
+    this.lenAux = 2,
+    this.lenCorr = 2,
   });
 
+  /// Suma de dígitos de los 5 segmentos.
   int get total => lenEdif + lenAmb + lenCta + lenAux + lenCorr;
+
+  /// Largo del código impreso (dígitos + guiones + punto). Debe ser ≤ [kMaxCodigoAf].
+  int get totalImpreso => total + kSeparadoresCodigo;
 
   /// Devuelve un mensaje de error o `null` si la configuración es válida.
   String? validar() {
@@ -27,8 +38,9 @@ class ConfigCodificacion {
     if (partes.any((e) => e < 1)) {
       return 'Cada segmento debe tener al menos 1 dígito.';
     }
-    if (total > kMaxCodigoAf) {
-      return 'La suma de los segmentos es $total; el máximo permitido es $kMaxCodigoAf.';
+    if (totalImpreso > kMaxCodigoAf) {
+      return 'El código impreso tendría $totalImpreso caracteres ($total dígitos + $kSeparadoresCodigo separadores); '
+          'el máximo permitido es $kMaxCodigoAf (máx. $kMaxDigitosCodigo dígitos).';
     }
     return null;
   }
@@ -49,8 +61,8 @@ class ConfigCodificacion {
         lenEdif: (m['len_edif'] as num?)?.toInt() ?? 3,
         lenAmb: (m['len_amb'] as num?)?.toInt() ?? 2,
         lenCta: (m['len_cta'] as num?)?.toInt() ?? 2,
-        lenAux: (m['len_aux'] as num?)?.toInt() ?? 3,
-        lenCorr: (m['len_corr'] as num?)?.toInt() ?? 5,
+        lenAux: (m['len_aux'] as num?)?.toInt() ?? 2,
+        lenCorr: (m['len_corr'] as num?)?.toInt() ?? 2,
       );
 
   Map<String, Object?> toMap() => {
@@ -85,8 +97,9 @@ class Codificador {
     return v.padLeft(largo, '0');
   }
 
-  /// Presenta el código con separadores: `EDIF-AMB-CTA.AUX-CORR` (p. ej. `025-02-35.021-00001`).
-  /// Los guiones y el punto son solo de presentación: el código almacenado (≤ 15 dígitos) no los lleva.
+  /// Presenta el código con separadores: `EDIF-AMB-CTA.AUX-CORR` (p. ej. `025-02-35.21-01`, 15 caracteres).
+  /// Los guiones y el punto son de presentación: se guarda solo con dígitos, pero lo impreso
+  /// (sticker, QR, Excel, VSIAF) lleva los separadores y nunca supera [kMaxCodigoAf] caracteres.
   static String formatear({
     required String codEdif,
     required String codAmb,
@@ -99,7 +112,8 @@ class Codificador {
     return '$codEdif-$codAmb-$codCta.$codAux-${codigoAf.substring(n)}';
   }
 
-  /// Genera el código de AF: EDIF + AMB + CTA + AUX + CORRELATIVO (máx. 15 caracteres).
+  /// Genera el código de AF (solo dígitos): EDIF + AMB + CTA + AUX + CORRELATIVO.
+  /// Impreso con separadores no supera 15 caracteres.
   static String generar({
     required String codEdif,
     required String codAmb,
@@ -119,8 +133,8 @@ class Codificador {
         pad(codCta, cfg.lenCta, campo: 'Código de cuenta') +
         pad(codAux, cfg.lenAux, campo: 'Código de auxiliar') +
         correlativo.toString().padLeft(cfg.lenCorr, '0');
-    if (codigo.length > kMaxCodigoAf) {
-      throw CodificacionException('El código "$codigo" supera $kMaxCodigoAf caracteres.');
+    if (codigo.length + kSeparadoresCodigo > kMaxCodigoAf) {
+      throw CodificacionException('El código impreso de "$codigo" supera $kMaxCodigoAf caracteres.');
     }
     return codigo;
   }

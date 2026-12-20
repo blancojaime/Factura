@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/db/repository.dart';
+import '../../core/models/ficha_tecnica.dart';
 import '../../core/providers/providers.dart';
 import '../../core/widgets/comunes.dart';
 
@@ -25,13 +26,21 @@ class _ActivoFormState extends ConsumerState<ActivoForm> {
   String? _estado;
   String? _material;
   bool _donacion = false;
-  final _fotos = <String, String?>{'foto_1': null, 'foto_2': null, 'foto_3': null, 'foto_serie': null};
+  final _fotos = <String, String?>{'foto_1': null, 'foto_2': null, 'foto_3': null, 'foto_4': null, 'foto_serie': null};
+  final _tec = <String, TextEditingController>{};
+  Map<String, String> _tecInicial = {};
   String? _previo; // código formateado
   String? _previoDigitos;
   int _copias = 1;
   bool _guardando = false;
 
   bool get _edicion => widget.activo != null;
+
+  /// Tipo de ficha efectivo: el del activo (edición) o el del auxiliar/cuenta elegido.
+  String get _tipoFicha => _edicion ? ((widget.activo!['tipo_ficha'] as String?) ?? kFichaGeneral) : ((_aux?['tipo_efectivo'] as String?) ?? kFichaGeneral);
+  bool get _fichaTecnica => _tipoFicha != kFichaGeneral;
+
+  TextEditingController _tc(String k) => _tec.putIfAbsent(k, () => TextEditingController(text: _tecInicial[k] ?? ''));
 
   @override
   void initState() {
@@ -56,6 +65,7 @@ class _ActivoFormState extends ConsumerState<ActivoForm> {
       _aux = {
         'id_cta': a['id_cta'], 'id_aux_cta': a['id_aux_cta'], 'cod_aux': a['cod_aux'],
         'des_auxiliar': a['des_auxiliar'], 'cod_cta': a['cod_cta'], 'descripcion_cuenta': a['descripcion_cuenta'],
+        'tipo_efectivo': a['tipo_ficha'],
       };
     }
     final est = a?['estado'] as String?;
@@ -65,6 +75,7 @@ class _ActivoFormState extends ConsumerState<ActivoForm> {
     for (final k in _fotos.keys) {
       _fotos[k] = a?[k] as String?;
     }
+    _tecInicial = decodificarDatosTec(a?['datos_tec'] as String?);
     _actualizarPrevio();
   }
 
@@ -72,7 +83,7 @@ class _ActivoFormState extends ConsumerState<ActivoForm> {
 
   @override
   void dispose() {
-    for (final c in _c.values) {
+    for (final c in [..._c.values, ..._tec.values]) {
       c.dispose();
     }
     super.dispose();
@@ -128,6 +139,7 @@ class _ActivoFormState extends ConsumerState<ActivoForm> {
       'des_responsable': nullSiVacio(_c['des_responsable']!.text),
       'cargo_responsable': nullSiVacio(_c['cargo_responsable']!.text),
       ..._fotos,
+      if (_fichaTecnica) 'datos_tec': codificarDatosTec({for (final c in camposDe(_tipoFicha)) c.clave: _tc(c.clave).text}),
       'observacion': nullSiVacio(_c['observacion']!.text),
     };
     final repo = ref.read(repositoryProvider);
@@ -149,6 +161,54 @@ class _ActivoFormState extends ConsumerState<ActivoForm> {
         setState(() => _guardando = false);
       }
     }
+  }
+
+  List<Widget> _seccionesTecnicas(BuildContext context) {
+    final out = <Widget>[];
+    String? sec;
+    out.add(const Divider(height: 32));
+    out.add(Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(color: Theme.of(context).colorScheme.secondaryContainer, borderRadius: BorderRadius.circular(10)),
+      child: Row(children: [
+        const Icon(Icons.fact_check),
+        const SizedBox(width: 8),
+        Expanded(child: Text(_tipoFicha == kFichaVehiculo ? 'Ficha técnica para REVALÚO TÉCNICO del vehículo' : 'Ficha técnica para AVALÚO TÉCNICO del inmueble', style: const TextStyle(fontWeight: FontWeight.bold))),
+      ]),
+    ));
+    for (final c in camposDe(_tipoFicha)) {
+      if (c.seccion != sec) {
+        sec = c.seccion;
+        out.add(Padding(padding: const EdgeInsets.only(top: 14, bottom: 4), child: Text(c.seccion, style: Theme.of(context).textTheme.titleSmall?.copyWith(color: Theme.of(context).colorScheme.primary))));
+      }
+      final ctl = _tc(c.clave);
+      final et = c.unidad == null ? c.etiqueta : '${c.etiqueta} (${c.unidad})';
+      if (c.tipo == TipoCampo.opcion) {
+        final v = c.opciones.contains(ctl.text) ? ctl.text : null;
+        out.add(Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: DropdownButtonFormField<String>(
+            value: v,
+            isExpanded: true,
+            decoration: InputDecoration(labelText: et),
+            items: [for (final o in c.opciones) DropdownMenuItem(value: o, child: Text(o))],
+            onChanged: (x) => ctl.text = x ?? '',
+          ),
+        ));
+      } else {
+        out.add(Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: TextFormField(
+            controller: ctl,
+            decoration: InputDecoration(labelText: et),
+            keyboardType: c.tipo == TipoCampo.numero ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+            maxLines: c.tipo == TipoCampo.largo ? 3 : 1,
+          ),
+        ));
+      }
+    }
+    out.add(const SizedBox(height: 12));
+    return out;
   }
 
   @override
@@ -183,7 +243,7 @@ class _ActivoFormState extends ConsumerState<ActivoForm> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    _previo == null ? 'Código: complete la ubicación' : 'Código: $_previo  (${_previoDigitos?.length ?? 0}/15 dígitos)',
+                    _previo == null ? 'Código: complete la ubicación' : 'Código: $_previo  (${_previo!.length}/15 caracteres)',
                     style: const TextStyle(fontFamily: 'monospace', fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                 ),
@@ -281,11 +341,13 @@ class _ActivoFormState extends ConsumerState<ActivoForm> {
           sep,
           TextFormField(controller: _c['observacion'], decoration: const InputDecoration(labelText: 'Observación'), maxLines: 2),
           const SizedBox(height: 16),
-          Text('Fotografías (se sugieren 3: general, detalle y placa/serie)', style: Theme.of(context).textTheme.titleSmall),
+          if (_fichaTecnica) ..._seccionesTecnicas(context),
+          Text(_fichaTecnica ? 'Fotografías: 4 vistas obligatorias del ${_tipoFicha == kFichaVehiculo ? 'vehículo' : 'inmueble'}' : 'Fotografías (se sugieren 3: general, detalle y placa/serie)', style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 8),
           Wrap(spacing: 12, runSpacing: 12, children: [
-            for (final e in const {'foto_1': 'Foto 1', 'foto_2': 'Foto 2', 'foto_3': 'Foto 3', 'foto_serie': 'Serie / placa'}.entries)
-              FotoPicker(etiqueta: e.value, ruta: _fotos[e.key], prefijo: 'af', onChanged: (v) => setState(() => _fotos[e.key] = v)),
+            for (var i = 0; i < (_fichaTecnica ? 4 : 3); i++)
+              FotoPicker(etiqueta: etiquetasFotos(_tipoFicha)[i], ruta: _fotos['foto_${i + 1}'], prefijo: 'af', onChanged: (v) => setState(() => _fotos['foto_${i + 1}'] = v)),
+            FotoPicker(etiqueta: 'Serie / placa', ruta: _fotos['foto_serie'], prefijo: 'af', onChanged: (v) => setState(() => _fotos['foto_serie'] = v)),
           ]),
           if (!_edicion) ...[
             const Divider(height: 32),

@@ -177,11 +177,25 @@ class _AuxiliarSheetState extends ConsumerState<_AuxiliarSheet> {
       initialChildSize: 0.9,
       builder: (_, ctrl) => Column(children: [
         Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
           child: TextField(
             autofocus: true,
             decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Buscar auxiliar (silla, mesa, camilla…)'),
             onChanged: (v) => setState(() => _q = v.trim().toLowerCase()),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              icon: const Icon(Icons.add_circle),
+              label: const Text('¿No está en la lista? Crear auxiliar nuevo'),
+              onPressed: () async {
+                final nuevo = await crearAuxiliarRapido(context, ref, sugerencia: _q);
+                if (nuevo != null && context.mounted) Navigator.pop(context, nuevo);
+              },
+            ),
           ),
         ),
         Expanded(
@@ -251,5 +265,162 @@ class LogoPicker extends StatelessWidget {
         ]),
       ),
     ]);
+  }
+}
+
+
+/// Atajo para crear un auxiliar contable nuevo: se elige la cuenta, se escribe la descripción
+/// y el sistema asigna automáticamente el siguiente correlativo dentro de la cuenta.
+/// Devuelve la fila del auxiliar (con su cuenta) lista para usarse.
+Future<Fila?> crearAuxiliarRapido(BuildContext context, WidgetRef ref, {String sugerencia = '', int? idCtaInicial}) async {
+  final repo = ref.read(repositoryProvider);
+  final cuentas = await repo.cuentas();
+  if (!context.mounted) return null;
+  if (cuentas.isEmpty) {
+    aviso(context, 'Primero registre o importe al menos una cuenta contable (Catálogo contable).', error: true);
+    return null;
+  }
+  var idCta = idCtaInicial ?? (cuentas.first['id_cta'] as int);
+  String? tipo;
+  final desc = TextEditingController(text: sugerencia);
+  String proximo = '';
+  Future<void> calcular(StateSetter set) async {
+    final p = await repo.siguienteCodAux(idCta);
+    set(() => proximo = p);
+  }
+
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => StatefulBuilder(builder: (c, set) {
+      if (proximo.isEmpty) calcular(set);
+      return AlertDialog(
+        title: const Text('Nuevo auxiliar contable'),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            DropdownButtonFormField<int>(
+              value: idCta,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Cuenta contable'),
+              items: [for (final x in cuentas) DropdownMenuItem(value: x['id_cta'] as int, child: Text('${x['cod_cta']} · ${x['descripcion_cuenta']}', overflow: TextOverflow.ellipsis))],
+              onChanged: (v) {
+                set(() {
+                  idCta = v!;
+                  proximo = '';
+                  tipo = null;
+                });
+              },
+            ),
+            TextField(controller: desc, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Descripción del auxiliar')),
+            const SizedBox(height: 8),
+            DropdownButtonFormField<String?>(
+              value: tipo,
+              decoration: const InputDecoration(labelText: 'Tipo de ficha'),
+              items: [
+                const DropdownMenuItem<String?>(value: null, child: Text('Heredar de la cuenta')),
+                for (final t in kTiposFicha) DropdownMenuItem<String?>(value: t, child: Text(nombreTipoFicha(t))),
+              ],
+              onChanged: (v) => set(() => tipo = v),
+            ),
+            const SizedBox(height: 10),
+            Text(proximo.isEmpty ? 'Calculando código…' : 'Código automático: $proximo', style: const TextStyle(fontWeight: FontWeight.bold)),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Crear')),
+        ],
+      );
+    }),
+  );
+  if (ok != true) return null;
+  try {
+    final id = await repo.crearAuxiliarAuto(idCta, desc.text, tipoFicha: tipo);
+    ref.refrescar();
+    final todos = await repo.auxiliaresConCuenta();
+    return todos.firstWhere((x) => x['id_aux_cta'] == id);
+  } catch (e) {
+    if (context.mounted) aviso(context, mensajeError(e), error: true);
+    return null;
+  }
+}
+
+/// Lista desplegable de responsable: por defecto el responsable del edificio; permite elegir
+/// un nombre ya registrado o "Registrar otro nombre…". [onChanged] entrega `null` cuando se
+/// usa el responsable del edificio (no se guarda un nombre propio del ambiente).
+class ResponsableSelector extends ConsumerStatefulWidget {
+  const ResponsableSelector({super.key, required this.idEdificio, required this.valor, required this.onChanged, this.etiqueta = 'Responsable del ambiente'});
+  final int idEdificio;
+  final String? valor;
+  final ValueChanged<String?> onChanged;
+  final String etiqueta;
+  @override
+  ConsumerState<ResponsableSelector> createState() => _ResponsableSelectorState();
+}
+
+class _ResponsableSelectorState extends ConsumerState<ResponsableSelector> {
+  static const _otro = '\u0000OTRO';
+  static const _igual = '\u0000EDIF';
+  late Future<List<({String nombre, String? cargo})>> _nombres;
+  late String? _valor = widget.valor;
+  String? _edif;
+
+  @override
+  void initState() {
+    super.initState();
+    _nombres = ref.read(repositoryProvider).responsablesDeEdificio(widget.idEdificio);
+  }
+
+  Future<void> _nuevo() async {
+    final c = TextEditingController();
+    final r = await showDialog<String>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('Registrar otro nombre'),
+        content: TextField(controller: c, autofocus: true, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Nombre del responsable')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(d, c.text.trim()), child: const Text('Aceptar')),
+        ],
+      ),
+    );
+    if (r != null && r.isNotEmpty) {
+      setState(() => _valor = r);
+      widget.onChanged(r);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder(
+      future: _nombres,
+      builder: (_, s) {
+        final lista = s.data ?? const <({String nombre, String? cargo})>[];
+        _edif ??= lista.isEmpty ? null : lista.first.nombre;
+        final nombres = <String>{for (final n in lista) n.nombre, if (_valor != null && _valor!.isNotEmpty) _valor!}.toList();
+        final sel = (_valor == null || _valor!.isEmpty) ? _igual : _valor!;
+        return DropdownButtonFormField<String>(
+          value: sel,
+          isExpanded: true,
+          decoration: InputDecoration(labelText: widget.etiqueta, prefixIcon: const Icon(Icons.person_pin)),
+          items: [
+            DropdownMenuItem(value: _igual, child: Text(_edif == null ? 'Mismo responsable del edificio' : 'Del edificio: $_edif', overflow: TextOverflow.ellipsis)),
+            for (final n in nombres)
+              if (n != _edif) DropdownMenuItem(value: n, child: Text(n, overflow: TextOverflow.ellipsis)),
+            const DropdownMenuItem(value: _otro, child: Text('➕ Registrar otro nombre…')),
+          ],
+          onChanged: (v) {
+            if (v == _otro) {
+              _nuevo();
+            } else if (v == _igual) {
+              setState(() => _valor = null);
+              widget.onChanged(null);
+            } else {
+              setState(() => _valor = v);
+              widget.onChanged(v);
+            }
+          },
+        );
+      },
+    );
   }
 }

@@ -1,7 +1,7 @@
 name: spec_af_inventario
-description: "SPEC-AF Inventario: inventario, fotografía, codificación (máx. 15 dígitos) y exportación a Excel de activos fijos municipales. 100% offline."
+description: "JB-Activos: inventario, fotografía, codificación (máx. 15 caracteres), recepción/almacén y exportación a Excel de activos fijos. 100% offline."
 publish_to: 'none'
-version: 1.0.0+1
+version: 3.0.0+3
 
 environment:
   sdk: ^3.5.0
@@ -23,6 +23,8 @@ dependencies:
   qr_flutter: ^4.1.0
   intl: ^0.19.0
   pdf: ^3.11.1
+  crypto: ^3.0.3
+  cryptography: ^2.7.0
 
 dev_dependencies:
   flutter_test:
@@ -34,3 +36,4 @@ flutter:
   uses-material-design: true
   assets:
     - assets/fonts/
+    - assets/img/

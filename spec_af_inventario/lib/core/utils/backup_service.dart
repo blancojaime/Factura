@@ -6,6 +6,8 @@ import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import 'package:sqflite/sqflite.dart';
+
 import '../db/app_database.dart';
 
 /// Respaldo local completo: base de datos + fotos en un único ZIP.
@@ -36,7 +38,7 @@ class BackupService {
     final out = ZipEncoder().encode(zip);
     if (out == null) throw Exception('No se pudo crear el respaldo.');
     final tmp = await getTemporaryDirectory();
-    final f = File(p.join(tmp.path, 'SPEC-AF_respaldo_${DateFormat('yyyyMMdd_HHmm').format(DateTime.now())}.zip'));
+    final f = File(p.join(tmp.path, 'JB-Activos_respaldo_${DateFormat('yyyyMMdd_HHmm').format(DateTime.now())}.zip'));
     return f.writeAsBytes(out, flush: true);
   }
 
@@ -44,11 +46,17 @@ class BackupService {
   static Future<void> restaurar(Uint8List zipBytes) async {
     final zip = ZipDecoder().decodeBytes(zipBytes);
     final dbEntry = zip.findFile(_dbEntry);
-    if (dbEntry == null) throw Exception('El ZIP no es un respaldo válido de SPEC-AF (falta $_dbEntry).');
+    if (dbEntry == null) throw Exception('El ZIP no es un respaldo válido de JB-Activos (falta $_dbEntry).');
 
     final adb = AppDatabase.instance;
     final dbPath = await adb.dbPath();
     final base = (await adb.docsDir()).path;
+    // La licencia pertenece a ESTE equipo: se conserva la tabla `sistema` local para que un respaldo
+    // de otro equipo no pueda copiar su licencia ni su ID.
+    final sistemaLocal = <Map<String, Object?>>[];
+    try {
+      sistemaLocal.addAll(await (await adb.db).query('sistema'));
+    } catch (_) {}
     await adb.cerrar();
     for (final suf in ['', '-wal', '-shm', '-journal']) {
       final f = File('$dbPath$suf');
@@ -62,6 +70,16 @@ class BackupService {
       final destino = File(p.join(base, 'fotos', nombre));
       await destino.parent.create(recursive: true);
       await destino.writeAsBytes(e.content as List<int>, flush: true);
+    }
+
+    if (sistemaLocal.isNotEmpty) {
+      final d = await adb.db; // reabre y migra si el respaldo es de una versión anterior
+      await d.transaction((t) async {
+        await t.delete('sistema');
+        for (final f in sistemaLocal) {
+          await t.insert('sistema', f, conflictAlgorithm: ConflictAlgorithm.replace);
+        }
+      });
     }
   }
 }

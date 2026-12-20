@@ -10,7 +10,7 @@ class AppDatabase {
   static final AppDatabase instance = AppDatabase._();
 
   static const _nombreDb = 'spec_af.db';
-  static const versionEsquema = 2;
+  static const versionEsquema = 3;
   Database? _db;
 
   /// Permite inyectar una base (tests).
@@ -72,7 +72,8 @@ CREATE TABLE cuentas (
   partida TEXT,
   descripcion_partida TEXT,
   cuenta TEXT,
-  descripcion_cuenta TEXT NOT NULL
+  descripcion_cuenta TEXT NOT NULL,
+  tipo_ficha TEXT DEFAULT 'GENERAL'
 )''');
     b.execute('''
 CREATE TABLE aux_cta (
@@ -80,6 +81,7 @@ CREATE TABLE aux_cta (
   id_cta INTEGER NOT NULL,
   cod_aux TEXT NOT NULL,
   des_auxiliar TEXT NOT NULL,
+  tipo_ficha TEXT DEFAULT 'GENERAL',
   UNIQUE (id_cta, cod_aux),
   FOREIGN KEY (id_cta) REFERENCES cuentas (id_cta) ON DELETE CASCADE
 )''');
@@ -118,6 +120,14 @@ CREATE TABLE activos_fijos (
   fecha_modificacion TEXT,
   ficha_completa INTEGER DEFAULT 0,
   sticker_impreso INTEGER DEFAULT 0,
+  anulado INTEGER DEFAULT 0,
+  motivo_anulacion TEXT,
+  fecha_anulacion TEXT,
+  anulado_por TEXT,
+  foto_4 TEXT,
+  tipo_ficha TEXT DEFAULT 'GENERAL',
+  datos_tec TEXT,
+  situacion TEXT DEFAULT 'EN_USO',
   UNIQUE (id_edificio, id_ambiente, id_cta, id_aux_cta, correlativo),
   FOREIGN KEY (id_edificio) REFERENCES edificios (id_edificio),
   FOREIGN KEY (id_ambiente) REFERENCES ambientes (id_ambiente),
@@ -129,18 +139,21 @@ CREATE TABLE config_codificacion (
   len_edif INTEGER DEFAULT 3,
   len_amb INTEGER DEFAULT 2,
   len_cta INTEGER DEFAULT 2,
-  len_aux INTEGER DEFAULT 3,
-  len_corr INTEGER DEFAULT 5,
+  len_aux INTEGER DEFAULT 2,
+  len_corr INTEGER DEFAULT 2,
   CHECK (len_edif + len_amb + len_cta + len_aux + len_corr <= 15)
 )''');
     b.execute(_ddlConfigApp);
     b.execute(_ddlActas);
+    for (final ddl in _ddlV3) {
+      b.execute(ddl);
+    }
     b.execute('CREATE INDEX idx_amb_edif ON ambientes (id_edificio)');
     b.execute('CREATE INDEX idx_aux_cta ON aux_cta (id_cta)');
     b.execute('CREATE INDEX idx_af_edif_amb ON activos_fijos (id_edificio, id_ambiente)');
     b.execute('CREATE INDEX idx_af_uid ON activos_fijos (uid)');
     b.execute(
-        'INSERT INTO config_codificacion (len_edif, len_amb, len_cta, len_aux, len_corr) VALUES (3, 2, 2, 3, 5)');
+        'INSERT INTO config_codificacion (len_edif, len_amb, len_cta, len_aux, len_corr) VALUES (3, 2, 2, 2, 2)');
     await b.commit(noResult: true);
   }
 
@@ -159,6 +172,61 @@ CREATE TABLE actas_visita (
   observacion TEXT,
   FOREIGN KEY (id_edificio) REFERENCES edificios (id_edificio) ON DELETE CASCADE
 )''';
+
+  /// Tablas nuevas de la versión 3: usuarios, sistema (licencia) y documentos de almacén.
+  static const _ddlV3 = [
+    '''
+CREATE TABLE IF NOT EXISTS usuarios (
+  id_usuario INTEGER PRIMARY KEY AUTOINCREMENT,
+  usuario TEXT UNIQUE NOT NULL COLLATE NOCASE,
+  nombre TEXT NOT NULL,
+  cargo TEXT,
+  rol TEXT NOT NULL,
+  salt TEXT NOT NULL,
+  hash TEXT NOT NULL,
+  activo INTEGER DEFAULT 1,
+  creado TEXT,
+  ultimo_acceso TEXT
+)''',
+    '''
+CREATE TABLE IF NOT EXISTS sistema (
+  clave TEXT PRIMARY KEY,
+  valor TEXT
+)''',
+    '''
+CREATE TABLE IF NOT EXISTS almacen_docs (
+  id_doc INTEGER PRIMARY KEY AUTOINCREMENT,
+  tipo TEXT NOT NULL,
+  numero INTEGER NOT NULL,
+  gestion INTEGER NOT NULL,
+  fecha TEXT NOT NULL,
+  id_doc_origen INTEGER,
+  datos TEXT,
+  estado TEXT DEFAULT 'VIGENTE',
+  creado_por TEXT,
+  creado TEXT,
+  UNIQUE (tipo, gestion, numero)
+)''',
+    '''
+CREATE TABLE IF NOT EXISTS almacen_items (
+  id_item INTEGER PRIMARY KEY AUTOINCREMENT,
+  id_doc INTEGER NOT NULL,
+  id_aux_cta INTEGER,
+  id_activo INTEGER,
+  descripcion TEXT,
+  marca TEXT,
+  modelo TEXT,
+  serie TEXT,
+  cantidad INTEGER DEFAULT 1,
+  costo_unit REAL DEFAULT 0,
+  cod_anterior TEXT,
+  cod_nuevo TEXT,
+  observacion TEXT,
+  FOREIGN KEY (id_doc) REFERENCES almacen_docs (id_doc) ON DELETE CASCADE
+)''',
+    'CREATE INDEX IF NOT EXISTS idx_almitem_doc ON almacen_items (id_doc)',
+    'CREATE INDEX IF NOT EXISTS idx_almitem_act ON almacen_items (id_activo)',
+  ];
 
   /// Migraciones incrementales (las bases de la versión 1 conservan sus datos).
   static Future<void> migrar(Database d, int desde, int hasta) async {
@@ -180,6 +248,33 @@ CREATE TABLE actas_visita (
       b.execute(_ddlConfigApp);
       b.execute(_ddlActas);
       b.execute('CREATE INDEX IF NOT EXISTS idx_af_uid ON activos_fijos (uid)');
+      await b.commit(noResult: true);
+    }
+    if (desde < 3) {
+      final b = d.batch();
+      for (final c in [
+        'anulado INTEGER DEFAULT 0',
+        'motivo_anulacion TEXT',
+        'fecha_anulacion TEXT',
+        'anulado_por TEXT',
+        'foto_4 TEXT',
+        "tipo_ficha TEXT DEFAULT 'GENERAL'",
+        'datos_tec TEXT',
+        "situacion TEXT DEFAULT 'EN_USO'",
+      ]) {
+        b.execute('ALTER TABLE activos_fijos ADD COLUMN $c');
+      }
+      b.execute("ALTER TABLE aux_cta ADD COLUMN tipo_ficha TEXT DEFAULT 'GENERAL'");
+      b.execute("ALTER TABLE cuentas ADD COLUMN tipo_ficha TEXT DEFAULT 'GENERAL'");
+      for (final ddl in _ddlV3) {
+        b.execute(ddl);
+      }
+      // Nueva regla: el código impreso (con separadores) no pasa de 15 caracteres → máx. 11 dígitos.
+      // Si todavía no hay activos y la configuración excede 11 dígitos, se pasa a 3-2-2-2-2.
+      b.execute('''
+UPDATE config_codificacion SET len_edif = 3, len_amb = 2, len_cta = 2, len_aux = 2, len_corr = 2
+WHERE (len_edif + len_amb + len_cta + len_aux + len_corr) > 11
+  AND NOT EXISTS (SELECT 1 FROM activos_fijos)''');
       await b.commit(noResult: true);
     }
   }

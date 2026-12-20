@@ -192,6 +192,7 @@ class Fusionador {
               'descripcion_partida': _n(f['descripcion_partida']),
               'cuenta': _n(f['cuenta']),
               'descripcion_cuenta': f['descripcion_cuenta'] ?? '',
+              'tipo_ficha': Repository.tipoFichaDeTexto(f['tipo_ficha']) ?? kFichaGeneral,
             });
             r.cuentasNuevas++;
           } else {
@@ -224,7 +225,12 @@ class Fusionador {
           final cod = Codificador.pad(f['cod_aux'] ?? '', cfg.lenAux, campo: 'cod_aux');
           final ex = await t.query('aux_cta', where: 'id_cta = ? AND cod_aux = ?', whereArgs: [c, cod]);
           if (ex.isEmpty) {
-            idAux['$c|$cod'] = await t.insert('aux_cta', {'id_cta': c, 'cod_aux': cod, 'des_auxiliar': f['des_auxiliar'] ?? ''});
+            idAux['$c|$cod'] = await t.insert('aux_cta', {
+              'id_cta': c,
+              'cod_aux': cod,
+              'des_auxiliar': f['des_auxiliar'] ?? '',
+              'tipo_ficha': Repository.tipoFichaDeTexto(f['tipo_ficha']) ?? kFichaGeneral,
+            });
             r.auxiliaresNuevos++;
           } else {
             idAux['$c|$cod'] = ex.first['id_aux_cta'] as int;
@@ -259,7 +265,7 @@ class Fusionador {
                       .map((y) => y['id_aux_cta'] as int)
                       .firstOrNull);
           if (e == null || a == null || c == null || x == null) {
-            r.errores.add('AUXILIAR fila $n (${f['codigo_15'] ?? f['codigo_af']}): falta edificio, ambiente, cuenta o auxiliar en la base.');
+            r.errores.add('AUXILIAR fila $n (${f['codigo_num'] ?? f['codigo_15'] ?? f['codigo_af']}): falta edificio, ambiente, cuenta o auxiliar en la base.');
             return;
           }
           final corr = _i(f['correlativo']);
@@ -275,7 +281,7 @@ class Fusionador {
             correlativo: corr,
             cfg: cfg,
           );
-          final declarado = (f['codigo_15'] ?? '').trim();
+          final declarado = (f['codigo_num'] ?? f['codigo_15'] ?? '').trim();
           if (declarado.isNotEmpty && declarado != codigo) {
             r.errores.add('AUXILIAR fila $n: el código $declarado no coincide con $codigo; ¿longitudes de codificación distintas entre equipos?');
             return;
@@ -306,9 +312,50 @@ class Fusionador {
             'sticker_impreso': _si(f['sticker_impreso']) ? 1 : 0,
             'inventariador': _n(f['inventariador']),
             'fecha_modificacion': _n(f['fecha_modificacion']) ?? _n(f['fecha_registro']),
+            'anulado': _si(f['anulado']) ? 1 : 0,
+            'motivo_anulacion': _n(f['motivo_anulacion']),
+            'fecha_anulacion': _n(f['fecha_anulacion']),
+            'anulado_por': _n(f['anulado_por']),
+            'foto_4': _n(f['foto_4']),
+            'tipo_ficha': Repository.tipoFichaDeTexto(f['tipo_ficha']) ?? kFichaGeneral,
+            'datos_tec': _n(f['datos_tec']),
+            'situacion': _n(f['situacion']) ?? 'EN_USO',
           };
           final uidInc = _n(f['uid']);
-          final ex = await t.query('activos_fijos', where: 'codigo_af = ?', whereArgs: [codigo]);
+          var ex = await t.query('activos_fijos', where: 'codigo_af = ?', whereArgs: [codigo]);
+          if (uidInc != null) {
+            // El mismo activo (uid) puede haber cambiado de código (recorrelativado o reasignado).
+            final porUid = await t.query('activos_fijos', where: 'uid = ?', whereArgs: [uidInc]);
+            if (porUid.isNotEmpty && porUid.first['codigo_af'] != codigo) {
+              final loc = porUid.first;
+              final fLoc = (loc['fecha_modificacion'] as String?) ?? '';
+              final fInc = (campos['fecha_modificacion'] as String?) ?? '';
+              if (fInc.compareTo(fLoc) <= 0) {
+                r.activosIguales++;
+                return;
+              }
+              if (ex.isNotEmpty) {
+                r.conflictos.add(
+                    'El activo ${loc['codigo_af']} pasó a tener el código $codigo, pero ese código ya lo usa otro activo local. Revise manualmente.');
+                return;
+              }
+              await t.update(
+                  'activos_fijos',
+                  {
+                    ...campos,
+                    'id_edificio': e,
+                    'id_ambiente': a,
+                    'id_cta': c,
+                    'id_aux_cta': x,
+                    'correlativo': corr,
+                    'codigo_af': codigo,
+                  },
+                  where: 'id_activo = ?',
+                  whereArgs: [loc['id_activo']]);
+              r.activosActualizados++;
+              return;
+            }
+          }
           if (ex.isEmpty) {
             await t.insert('activos_fijos', {
               ...campos,
@@ -359,14 +406,14 @@ class Fusionador {
       lenEdif: _i(c['len_edif']) ?? 3,
       lenAmb: _i(c['len_amb']) ?? 2,
       lenCta: _i(c['len_cta']) ?? 2,
-      lenAux: _i(c['len_aux']) ?? 3,
-      lenCorr: _i(c['len_corr']) ?? 5,
+      lenAux: _i(c['len_aux']) ?? 2,
+      lenCorr: _i(c['len_corr']) ?? 2,
     );
     if (cod.validar() == null) {
       await t.delete('config_codificacion');
       await t.insert('config_codificacion', cod.toMap());
     }
-    const locales = {'cod_inventariador', 'nombre_inventariador'}; // propios de cada equipo
+    const locales = ConfigEntidad.locales; // propios de cada equipo
     for (final k in ConfigEntidad.claves) {
       if (locales.contains(k) || !c.containsKey(k)) continue;
       await t.insert('config_app', {'clave': k, 'valor': c[k]}, conflictAlgorithm: ConflictAlgorithm.replace);

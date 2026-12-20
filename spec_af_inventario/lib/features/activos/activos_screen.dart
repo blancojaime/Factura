@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/utils/foto_service.dart';
+
 import '../../core/db/repository.dart';
 import '../../core/providers/providers.dart';
 import '../../core/widgets/comunes.dart';
@@ -18,17 +20,40 @@ class _ActivosScreenState extends ConsumerState<ActivosScreen> {
   int? _idEdif;
   int? _idAmb;
   bool _soloPendientes = false;
+  bool _soloAnulados = false;
+  final _sel = <int>{};
+
+  Future<void> _eliminarSel() async {
+    if (!await confirmar(context, 'Eliminar ${_sel.length} activo(s)', 'Se eliminarán y los correlativos restantes se renumerarán para quedar consecutivos. Solo es posible si NO tienen sticker impreso.')) return;
+    try {
+      final huerfanas = await ref.read(repositoryProvider).eliminarActivos(_sel.toList());
+      for (final r in huerfanas) {
+        await FotoService.borrar(r);
+      }
+      ref.refrescar();
+      if (mounted) {
+        aviso(context, 'Eliminados ${_sel.length}. Correlativos actualizados.');
+        setState(_sel.clear);
+      }
+    } catch (e) {
+      if (mounted) aviso(context, mensajeError(e), error: true);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final filtro = ActivoFiltro(texto: _texto, idEdificio: _idEdif, idAmbiente: _idAmb, soloPendientes: _soloPendientes);
+    final filtro = ActivoFiltro(texto: _texto, idEdificio: _idEdif, idAmbiente: _idAmb, soloPendientes: _soloPendientes, soloAnulados: _soloAnulados);
     final activos = ref.watch(activosProvider(filtro));
     final edificios = ref.watch(edificiosProvider).valueOrNull ?? const [];
     final ambientes = _idEdif == null ? const <Fila>[] : (ref.watch(ambientesProvider(_idEdif!)).valueOrNull ?? const []);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Activos fijos')),
-      floatingActionButton: FloatingActionButton.extended(
+      appBar: AppBar(
+        title: Text(_sel.isEmpty ? (_soloAnulados ? 'Códigos ANULADOS' : 'Activos fijos') : '${_sel.length} seleccionado(s)'),
+        leading: _sel.isEmpty ? null : IconButton(icon: const Icon(Icons.close), onPressed: () => setState(_sel.clear)),
+        actions: [if (_sel.isNotEmpty) IconButton(icon: const Icon(Icons.delete_sweep), tooltip: 'Eliminar seleccionados', onPressed: _eliminarSel)],
+      ),
+      floatingActionButton: _soloAnulados ? null : FloatingActionButton.extended(
         onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => ActivoForm(idEdificio: _idEdif, idAmbiente: _idAmb))),
         icon: const Icon(Icons.add),
         label: const Text('Activo'),
@@ -80,11 +105,22 @@ class _ActivosScreenState extends ConsumerState<ActivosScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Align(
             alignment: Alignment.centerLeft,
-            child: FilterChip(
-              label: const Text('Solo fichas pendientes de completar'),
-              selected: _soloPendientes,
-              onSelected: (v) => setState(() => _soloPendientes = v),
-            ),
+            child: Wrap(spacing: 8, children: [
+              FilterChip(
+                label: const Text('Fichas pendientes'),
+                selected: _soloPendientes,
+                onSelected: (v) => setState(() => _soloPendientes = v),
+              ),
+              FilterChip(
+                avatar: const Icon(Icons.block, size: 16),
+                label: const Text('Anulados'),
+                selected: _soloAnulados,
+                onSelected: (v) => setState(() {
+                  _soloAnulados = v;
+                  _sel.clear();
+                }),
+              ),
+            ]),
           ),
         ),
         Expanded(
@@ -100,7 +136,13 @@ class _ActivosScreenState extends ConsumerState<ActivosScreen> {
                     itemBuilder: (_, i) {
                       final a = lista[i];
                       final foto = a['foto_1'] as String?;
+                      final id = a['id_activo'] as int;
+                      final anulado = a['anulado'] == 1;
+                      final tf = (a['tipo_ficha'] as String?) ?? 'GENERAL';
                       return ListTile(
+                        selected: _sel.contains(id),
+                        selectedTileColor: Theme.of(context).colorScheme.primaryContainer,
+                        onLongPress: anulado ? null : () => setState(() => _sel.add(id)),
                         leading: SizedBox(
                           width: 52,
                           height: 52,
@@ -109,11 +151,24 @@ class _ActivosScreenState extends ConsumerState<ActivosScreen> {
                             child: foto == null ? const Icon(Icons.inventory_2_outlined) : MiniaturaFoto(ruta: foto),
                           ),
                         ),
-                        title: Text(a['descripcion'].toString(), maxLines: 1, overflow: TextOverflow.ellipsis),
-                        trailing: a['ficha_completa'] == 1 ? const Icon(Icons.check_circle, color: Colors.green) : const Icon(Icons.pending_actions, color: Colors.orange),
+                        title: Text(a['descripcion'].toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: anulado ? const TextStyle(decoration: TextDecoration.lineThrough) : null),
+                        trailing: anulado
+                            ? const Chip(label: Text('ANULADO'), backgroundColor: Color(0xFFFFCDD2), visualDensity: VisualDensity.compact)
+                            : Row(mainAxisSize: MainAxisSize.min, children: [
+                                if (tf == 'VEHICULO') const Icon(Icons.local_shipping, color: Color(0xFF6A1B9A), size: 20),
+                                if (tf == 'INMUEBLE') const Icon(Icons.home_work, color: Color(0xFF00897B), size: 20),
+                                const SizedBox(width: 4),
+                                a['ficha_completa'] == 1 ? const Icon(Icons.check_circle, color: Colors.green) : const Icon(Icons.pending_actions, color: Colors.orange),
+                              ]),
                         subtitle: Text('${a['codigo_fmt']} · ${a['estado']}\n${a['des_edificio']} / ${a['des_ambiente']}', maxLines: 2, overflow: TextOverflow.ellipsis),
                         isThreeLine: true,
-                        onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => ActivoDetalleScreen(idActivo: a['id_activo'] as int))),
+                        onTap: () {
+                          if (_sel.isNotEmpty && !anulado) {
+                            setState(() => _sel.contains(id) ? _sel.remove(id) : _sel.add(id));
+                          } else {
+                            Navigator.push(context, MaterialPageRoute<void>(builder: (_) => ActivoDetalleScreen(idActivo: id)));
+                          }
+                        },
                       );
                     },
                   ),

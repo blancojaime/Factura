@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../db/almacen_repository.dart';
 import '../db/app_database.dart';
+import '../seguridad/auth_service.dart';
+import '../seguridad/licencia_service.dart';
 import '../db/repository.dart';
 import '../utils/codificacion.dart';
 import '../models/entidad.dart';
@@ -9,6 +12,23 @@ import '../utils/paquete_service.dart';
 import '../utils/reportes_service.dart';
 
 final repositoryProvider = Provider<Repository>((ref) => Repository(AppDatabase.instance));
+final almacenRepoProvider = Provider<AlmacenRepository>((ref) => AlmacenRepository(ref.read(repositoryProvider)));
+final authServiceProvider = Provider<AuthService>((ref) => AuthService(AppDatabase.instance));
+final licenciaServiceProvider = Provider<LicenciaService>((ref) => LicenciaService(AppDatabase.instance));
+
+/// Usuario con sesión iniciada (solo en memoria: al cerrar la app se vuelve a pedir la clave).
+final sesionProvider = StateProvider<Usuario?>((ref) => null);
+
+final licenciaProvider = FutureProvider.autoDispose<InfoLicencia>((ref) {
+  ref.watch(refreshProvider);
+  return ref.read(licenciaServiceProvider).estado();
+});
+
+final usuariosProvider = FutureProvider.autoDispose<List<Usuario>>((ref) {
+  ref.watch(refreshProvider);
+  return ref.read(authServiceProvider).listar();
+});
+
 final paqueteServiceProvider = Provider<PaqueteService>((ref) => PaqueteService(ref.read(repositoryProvider)));
 final reportesServiceProvider = Provider<ReportesService>((ref) => ReportesService(ref.read(repositoryProvider)));
 final excelServiceProvider = Provider<ExcelService>((ref) => ExcelService(ref.read(repositoryProvider)));
