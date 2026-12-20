@@ -3,7 +3,7 @@
 -- Pegar COMPLETO en: Supabase > SQL Editor > New query > Run  (UNA sola vez)
 -- =====================================================================
 
--- ########## PARTE 1 de 2: tablas, seguridad (RLS), triggers, bucket de fotos ##########
+-- ########## PARTE 1 de 3: tablas, seguridad (RLS), triggers, bucket de fotos ##########
 -- =====================================================================
 -- FeriaStock · Fase 2 · Esquema, seguridad (RLS) y bucket de fotos
 -- Ejecutar UNA sola vez en: Supabase → SQL Editor → New query → Run
@@ -660,7 +660,7 @@ create policy fotos_borrar on storage.objects for delete to authenticated
   using (bucket_id = 'fotos' and (storage.foldername(name))[1] = (select public.fs_negocio_id())::text and (select public.fs_es_dueno()));
 
 
--- ########## PARTE 2 de 2: ajustes de stock, clave del dueño, fotos JPEG de respaldo ##########
+-- ########## PARTE 2 de 3: ajustes de stock, clave del dueño, fotos JPEG de respaldo ##########
 -- =====================================================================
 -- FeriaStock · Complementos (ejecutar DESPUÉS de 01_esquema_y_seguridad.sql)
 -- =====================================================================
@@ -725,3 +725,23 @@ grant execute on function
   public.fs_guardar_verificador(text,text,int),
   public.fs_obtener_verificador()
 to authenticated;
+
+
+-- ########## PARTE 3 de 3: permisos de tablas (necesario en Supabase nuevo) ##########
+-- =====================================================================
+-- FeriaStock · Permisos de tablas para usuarios con sesión (rol "authenticated")
+-- Supabase ya no da estos permisos automáticamente. Sin ellos aparece:
+--     "permission denied for table usuarios"
+-- La seguridad real sigue siendo RLS (políticas por fila): este script solo abre la puerta
+-- de la tabla; las políticas deciden QUÉ filas ve/escribe cada persona.
+-- Es seguro ejecutarlo más de una vez.
+-- =====================================================================
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+
+-- Tablas que solo escriben los triggers/funciones internas: la app solo puede leerlas
+revoke insert, update, delete on public.auditoria, public.ajustes_stock, public.detalle_ventas_costos from authenticated;
+-- La clave del dueño nunca es accesible desde la app (solo por funciones)
+revoke all on public.negocio_secretos from authenticated, anon;
+-- El público sin sesión no accede a nada
+revoke all on all tables in schema public from anon;

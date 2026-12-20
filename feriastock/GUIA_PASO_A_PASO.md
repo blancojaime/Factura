@@ -15,8 +15,9 @@ Tiempo total: unos 40 minutos. Todo se hace con planes **gratuitos**. Los pasos 
 1. Menú izquierdo → **SQL Editor** → **New query**.
 2. Abre en tu computadora el archivo `feriastock/supabase/01_esquema_y_seguridad.sql`, copia **todo** y pégalo → **Run**. Debe decir *Success. No rows returned*.
 3. Otra vez **New query** → pega **todo** `feriastock/supabase/03_complementos.sql` → **Run**. (Siempre en este orden: primero 01, luego 03.)
-4. **No ejecutes** `02_pruebas_seguridad.sql` (es solo para pruebas del programador).
-5. Comprueba: menú **Table Editor** debe mostrar `negocios`, `usuarios`, `productos`, `ventas`… y **Storage** debe mostrar el bucket `fotos` (privado).
+4. Otra vez **New query** → pega **todo** `04_permisos_tablas.sql` → **Run** (da permisos de lectura a las tablas; sin esto sale *permission denied*).
+5. **No ejecutes** `02_pruebas_seguridad.sql` (es solo para pruebas del programador).
+6. Comprueba: menú **Table Editor** debe mostrar `negocios`, `usuarios`, `productos`, `ventas`… y **Storage** debe mostrar el bucket `fotos` (privado).
 
 ### A3 · Permitir entrar con celular y PIN 🧑
 1. **Authentication → Providers → Email**: deja **Enable Email provider** activado y **desactiva "Confirm email"** → **Save**.

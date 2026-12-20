@@ -15,3 +15,6 @@
 - Venta bajo el precio mínimo: el servidor **no la rechaza** (bloquearía la cola offline) sino que la marca
   `bajo_minimo` y la registra en auditoría para el dueño.
 - Stock solo cambia por triggers (ventas, traspasos, anulaciones).
+
+## Permisos de tablas
+`04_permisos_tablas.sql`: Supabase nuevo no da permisos de tabla al rol `authenticated` automáticamente (error `permission denied for table ...`). Ejecutar después de 01 y 03. Es idempotente.

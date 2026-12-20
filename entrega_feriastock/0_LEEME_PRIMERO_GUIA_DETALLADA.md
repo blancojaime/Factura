@@ -8,6 +8,7 @@ Todo con planes **gratuitos**. Tiempo: ~1 hora la primera vez.
 |---|---|---|
 | `1_SUPABASE_script_unico.sql` | Crea TODA la base de datos: tablas, seguridad, bucket de fotos | Se **pega en Supabase** (Paso 2) |
 | `1_SUPABASE_opcional_pruebas_NO_EJECUTAR_EN_PRODUCCION.sql` | Pruebas del programador | **No lo uses** (puedes ignorarlo) |
+| `5_ARREGLO_permisos_si_sale_permission_denied.sql` | Solo si ya ejecutaste una versión anterior del script y sale *permission denied for table usuarios* | Se pega en Supabase igual que el script único (Paso 2) |
 | `2_env.local.EJEMPLO` | Plantilla con tus 2 claves de Supabase | Se renombra a `.env.local` (Paso 4) |
 | `3_despliegue/vercel.json` y `_redirects` | Configuración para Vercel / Cloudflare | Ya vienen **dentro** del ZIP; solo por si los necesitas sueltos |
 | `4_FeriaStock_proyecto_completo.zip` | La aplicación completa (código) | Se descomprime en tu computadora (Paso 3) |
@@ -149,6 +150,7 @@ Entra **una vez con internet** (inicia sesión y espera 10 segundos) para que ba
 | Lo que ves | Qué hacer |
 |---|---|
 | "Falta configurar Supabase" | No existe `.env.local` o tiene errores. Revisa el paso 3.3 y reinicia `npm run dev`. En Vercel: revisa las variables y **Redeploy**. |
+| "permission denied for table usuarios" (aviso rojo) | Falta dar permisos a las tablas. En Supabase → SQL Editor → New query, pega **`5_ARREGLO_permisos_si_sale_permission_denied.sql`** → Run. Es seguro ejecutarlo varias veces. (El script único nuevo ya lo incluye.) |
 | "Celular o clave incorrectos" | El PIN debe ser de 6 números. Si lo creó el dueño, confirma celular y PIN con él. |
 | "No se pudo iniciar sesión… Confirm email" | Falta el paso 2.1 (desactivar *Confirm email*). |
 | "Ese celular ya tiene una cuenta" | Ese celular ya se registró. Usa otro o entra con su PIN. |
