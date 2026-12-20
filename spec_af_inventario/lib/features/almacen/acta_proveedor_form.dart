@@ -118,6 +118,7 @@ class _ActaProveedorFormState extends ConsumerState<ActaProveedorForm> {
           Expanded(
             child: DropdownButtonFormField<String>(
               value: _docTipo,
+              isExpanded: true,
               decoration: const InputDecoration(labelText: 'Documento de respaldo'),
               items: const ['ORDEN DE COMPRA', 'CONTRATO', 'FACTURA', 'NOTA DE REMISIÓN', 'DONACIÓN'].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
               onChanged: (v) => setState(() => _docTipo = v!),

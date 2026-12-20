@@ -22,8 +22,8 @@ class _CodificarScreenState extends ConsumerState<CodificarScreen> {
 
   int get _total => _lineas.fold(0, (s, l) => s + l.cantidad);
 
-  Future<void> _agregar() async {
-    final aux = await elegirAuxiliar(context);
+  Future<void> _agregar({bool nuevo = false}) async {
+    final aux = nuevo ? await crearAuxiliarRapido(context, ref) : await elegirAuxiliar(context);
     if (aux == null || !mounted) return;
     final ctrl = TextEditingController(text: '1');
     final n = await showDialog<int>(
@@ -133,9 +133,12 @@ class _CodificarScreenState extends ConsumerState<CodificarScreen> {
             onChanged: _idEdif == null ? null : (v) => setState(() => _idAmb = v),
           ),
           const SizedBox(height: 16),
-          Row(children: [
-            Expanded(child: Text('Activos del ambiente (${_lineas.length} tipos · $_total unidades)', style: Theme.of(context).textTheme.titleSmall)),
-            FilledButton.tonalIcon(onPressed: _idAmb == null ? null : _agregar, icon: const Icon(Icons.add), label: const Text('Agregar')),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Activos del ambiente (${_lineas.length} tipos · $_total unidades)', style: Theme.of(context).textTheme.titleSmall),
+            Wrap(spacing: 6, children: [
+              OutlinedButton.icon(onPressed: _idAmb == null ? null : () => _agregar(nuevo: true), icon: const Icon(Icons.playlist_add), label: const Text('Nuevo auxiliar')),
+              FilledButton.tonalIcon(onPressed: _idAmb == null ? null : _agregar, icon: const Icon(Icons.add), label: const Text('Agregar')),
+            ]),
           ]),
           const SizedBox(height: 8),
           if (_lineas.isEmpty)

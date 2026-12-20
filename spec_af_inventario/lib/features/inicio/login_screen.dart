@@ -159,10 +159,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           InkWell(
             onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => ActivacionScreen(info: lic))),
             borderRadius: BorderRadius.circular(20),
-            child: Chip(
-              avatar: Icon(lic.estado == EstadoLicencia.activa ? Icons.verified : Icons.timer_outlined, size: 18, color: kAzulOscuro),
-              label: Text('${lic.resumen} · Activar licencia'),
-              backgroundColor: Colors.white,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(lic.estado == EstadoLicencia.activa ? Icons.verified : Icons.timer_outlined, size: 18, color: kAzulOscuro),
+                const SizedBox(width: 8),
+                Flexible(child: Text('${lic.resumen} · Activar licencia', style: const TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis)),
+              ]),
             ),
           ),
         const SizedBox(height: 8),
