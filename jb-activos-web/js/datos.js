@@ -33,7 +33,7 @@ async function hash(clave, sal) {
   const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: new TextEncoder().encode(sal), iterations: 100000, hash: 'SHA-256' }, k, 256);
   return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
-export const emailDe = (usuario) => `${usuario.toLowerCase().trim()}@jbactivos.app`;
+export const emailDe = (usuario) => `${usuario.toLowerCase().trim()}@${CONFIG_WEB.EMAIL_DOMINIO || 'gmail.com'}`;
 export const usuarioValido = (u) => /^[a-z0-9._-]{3,30}$/.test(u);
 
 // ───────────────────────── Modo DEMO (local) ─────────────────────────

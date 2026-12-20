@@ -9,4 +9,5 @@
 export const CONFIG_WEB = {
   SUPABASE_URL: '',       // ej.: 'https://abcdxyz.supabase.co'
   SUPABASE_ANON_KEY: '',  // clave «anon public» del proyecto
+  EMAIL_DOMINIO: 'gmail.com', // dominio REAL usado internamente (usuario@dominio); no se envía ningún correo. No lo cambie una vez creados los usuarios.
 };
