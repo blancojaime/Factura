@@ -1,0 +1,44 @@
+:root{--v:#1b5e20;--v2:#2e7d32;--az:#0d47a1;--na:#ef6c00;--rj:#c62828;--gr:#f3f6f4;--bd:#d6ddd8;--tx:#1d2b22}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--tx);background:var(--gr);font-size:15px}
+.cargando{padding:40px;text-align:center}
+header.top{background:linear-gradient(90deg,var(--v),var(--v2));color:#fff;display:flex;align-items:center;gap:10px;padding:8px 12px;position:sticky;top:0;z-index:20}
+header.top img{height:34px;background:#fff;border-radius:6px;padding:2px 4px}
+header.top h1{font-size:16px;margin:0;flex:1}
+header.top .usr{font-size:12px;text-align:right;line-height:1.25}
+.badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;background:#e8f5e9;color:var(--v);font-weight:600}
+.badge.na{background:#fff3e0;color:var(--na)}.badge.rj{background:#ffebee;color:var(--rj)}.badge.az{background:#e3f2fd;color:var(--az)}
+nav.menu{display:flex;overflow-x:auto;background:#fff;border-bottom:1px solid var(--bd);position:sticky;top:50px;z-index:19}
+nav.menu a{padding:10px 14px;white-space:nowrap;color:var(--tx);text-decoration:none;border-bottom:3px solid transparent;font-weight:600;font-size:14px}
+nav.menu a.act{color:var(--v);border-color:var(--v)}
+main{max-width:1100px;margin:0 auto;padding:14px}
+.card{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.card h2,.card h3{margin:0 0 10px}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.kpi{border-radius:14px;padding:14px;color:#fff;font-weight:600}.kpi b{display:block;font-size:28px}
+.k1{background:linear-gradient(135deg,#2e7d32,#66bb6a)}.k2{background:linear-gradient(135deg,#ef6c00,#ffa726)}.k3{background:linear-gradient(135deg,#0d47a1,#42a5f5)}.k4{background:linear-gradient(135deg,#6a1b9a,#ab47bc)}.k5{background:linear-gradient(135deg,#c62828,#ef5350)}
+label{display:block;font-size:12px;font-weight:600;margin:8px 0 3px;color:#455a4c}
+input,select,textarea{width:100%;padding:9px;border:1px solid var(--bd);border-radius:8px;font:inherit;background:#fff}
+textarea{min-height:60px}
+input[type=checkbox]{width:auto}
+.fila{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}.fila>*{flex:1;min-width:130px}.fila>.auto{flex:0 0 auto;min-width:0}
+button,.btn{background:var(--v);color:#fff;border:0;border-radius:8px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer}
+button.sec{background:#fff;color:var(--v);border:1px solid var(--v)}button.az{background:var(--az)}button.na{background:var(--na)}button.rj{background:var(--rj)}button.pq{padding:5px 9px;font-size:13px}
+button:disabled{opacity:.5}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top}th{background:#e8f5e9;color:var(--v)}
+.tbl{overflow-x:auto}
+tr.click{cursor:pointer}tr.click:hover{background:#f1f8f2}
+.cod{font-family:ui-monospace,Consolas,monospace;font-weight:700}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:50;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:14px}
+.modal>.caja{background:#fff;border-radius:14px;max-width:760px;width:100%;padding:16px;margin:auto}
+.modal h2{margin-top:0}.modal .acc{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:99;display:flex;flex-direction:column;gap:6px;align-items:center}
+#toast div{background:#263238;color:#fff;padding:9px 16px;border-radius:20px;font-size:14px;max-width:90vw}#toast .err{background:var(--rj)}
+.fotos{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.foto{border:1px dashed var(--bd);border-radius:10px;padding:6px;text-align:center;font-size:12px}.foto img{max-width:100%;max-height:140px;border-radius:6px;display:block;margin:4px auto}
+.sec-t{font-weight:700;color:var(--v);margin:14px 0 2px;border-bottom:1px solid var(--bd)}
+.login{max-width:380px;margin:6vh auto;padding:0 12px}.login .card{text-align:center}.login img{height:70px}
+.aviso{background:#fff8e1;border:1px solid #ffe082;border-radius:10px;padding:10px;font-size:13px;margin:8px 0}
+.sel{background:#e3f2fd}
+.mini{font-size:12px;color:#5b6b61}
+@media(max-width:600px){main{padding:8px}.modal{padding:0}.modal>.caja{border-radius:0;min-height:100vh}}

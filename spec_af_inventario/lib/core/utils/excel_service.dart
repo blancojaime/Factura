@@ -41,13 +41,20 @@ class ExcelService {
       final rels = zip.findFile('xl/_rels/workbook.xml.rels');
       if (rels == null) return bytes;
       final xml = utf8.decode(rels.content as List<int>);
-      if (!xml.contains('Target="/xl/')) return bytes;
+      final estilos = zip.findFile('xl/styles.xml');
+      final xmlEstilos = estilos == null ? '' : utf8.decode(estilos.content as List<int>);
+      // Algunos generadores (p. ej. SheetJS) escriben formatos numéricos con id < 164 que la librería rechaza.
+      final fmtRaro = RegExp(r'<numFmts[^>]*>[\s\S]*?</numFmts>').hasMatch(xmlEstilos);
+      if (!xml.contains('Target="/xl/') && !fmtRaro) return bytes;
       final nuevo = utf8.encode(xml.replaceAll('Target="/xl/', 'Target="'));
+      final nuevoEstilos = utf8.encode(xmlEstilos.replaceAll(RegExp(r'<numFmts[^>]*>[\s\S]*?</numFmts>'), ''));
       final out = Archive();
       for (final f in zip) {
         if (!f.isFile) continue;
         if (f.name == rels.name) {
           out.addFile(ArchiveFile(f.name, nuevo.length, nuevo));
+        } else if (fmtRaro && estilos != null && f.name == estilos.name) {
+          out.addFile(ArchiveFile(f.name, nuevoEstilos.length, nuevoEstilos));
         } else {
           final c = f.content as List<int>;
           out.addFile(ArchiveFile(f.name, c.length, c));

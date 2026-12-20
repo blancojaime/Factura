@@ -1,0 +1,35 @@
+name: JB-Activos Web (GitHub Pages)
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['jb-activos-web/**', '.github/workflows/jb-activos-web.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Revisar sintaxis de los módulos JS
+        run: for f in jb-activos-web/js/*.js jb-activos-web/sw.js; do node --check "$f"; done
+      - name: Subir artefacto del sitio
+        uses: actions/upload-artifact@v4
+        with: { name: jb-activos-web, path: jb-activos-web }
+  publicar:
+    # Solo publica en Pages cuando se ejecuta desde la rama principal
+    if: github.ref == 'refs/heads/main'
+    needs: verificar
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: jb-activos-web }
+      - id: d
+        uses: actions/deploy-pages@v4
