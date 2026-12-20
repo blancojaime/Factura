@@ -1,0 +1,4 @@
+# Copia este archivo como ".env.local" (con el punto al inicio) dentro de la carpeta feriastock
+# y reemplaza los dos valores con los de TU proyecto Supabase (Project Settings > API).
+VITE_SUPABASE_URL=https://TU-PROYECTO.supabase.co
+VITE_SUPABASE_ANON_KEY=PEGA-AQUI-LA-CLAVE-ANON-PUBLIC
