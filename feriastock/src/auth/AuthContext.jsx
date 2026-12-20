@@ -7,7 +7,7 @@ const Ctx = createContext(null)
 export const useAuth = () => useContext(Ctx)
 
 export function AuthProvider({ children }) {
-  const [s, setS] = useState({ cargando: true, session: null, perfil: null, sinConexion: false })
+  const [s, setS] = useState({ cargando: true, session: null, perfil: null, sinConexion: false, errorPerfil: '' })
 
   const cargarPerfil = useCallback(async (session) => {
     const cache = await meta('perfil')
@@ -16,12 +16,14 @@ export function AuthProvider({ children }) {
       .select('*, almacen:almacenes(id,nombre,tipo), negocio:negocios(id,nombre)')
       .eq('id', session.user.id)
       .maybeSingle()
-    if (error) {                                   // sin señal: usamos lo guardado
-      if (cache?.id === session.user.id) return setS({ cargando: false, session, perfil: cache, sinConexion: true })
-      return setS({ cargando: false, session, perfil: null, sinConexion: true })
+    if (error) {                                   // sin señal (o error del servidor): usamos lo guardado
+      const sinRed = navigator.onLine === false || /fetch|network|load failed/i.test(error.message || '')
+      const detalle = sinRed ? '' : error.message || 'Error desconocido'
+      if (cache?.id === session.user.id) return setS({ cargando: false, session, perfil: cache, sinConexion: sinRed, errorPerfil: detalle })
+      return setS({ cargando: false, session, perfil: null, sinConexion: sinRed, errorPerfil: detalle })
     }
     if (data) await ponerMeta('perfil', data)
-    setS({ cargando: false, session, perfil: data || null, sinConexion: false })
+    setS({ cargando: false, session, perfil: data || null, sinConexion: false, errorPerfil: '' })
   }, [])
 
   useEffect(() => {

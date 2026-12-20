@@ -92,7 +92,7 @@ export function Registro() {
 
 // Hay sesión pero todavía no hay negocio (se cortó el registro): lo completa aquí
 export function CompletarRegistro() {
-  const { refrescar, salir, sinConexion } = useAuth()
+  const { refrescar, salir, sinConexion, errorPerfil } = useAuth()
   const [f, setF] = useState({ negocio: '', nombre: '', celular: '' })
   const [error, setError] = useState('')
   const ir = async (e) => {
@@ -102,6 +102,12 @@ export function CompletarRegistro() {
   return (
     <Marco titulo="Falta un paso">
       {sinConexion && <Aviso tipo="alerta">Sin señal. Conéctate a internet para continuar.</Aviso>}
+      {errorPerfil && (
+        <Aviso tipo="error">
+          Hay internet, pero Supabase no pudo leer tu cuenta: «{errorPerfil}».
+          {/relation|does not exist|schema cache|Could not find/i.test(errorPerfil) && ' Parece que falta ejecutar el script SQL en Supabase (Paso 2 de la guía).'}
+        </Aviso>
+      )}
       {error && <Aviso tipo="error">{error}</Aviso>}
       <form onSubmit={ir}>
         <Campo etiqueta="Nombre de tu negocio"><input className="input" value={f.negocio} onChange={(e) => setF({ ...f, negocio: e.target.value })} required /></Campo>
