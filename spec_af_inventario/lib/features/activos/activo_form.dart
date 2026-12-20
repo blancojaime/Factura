@@ -30,7 +30,6 @@ class _ActivoFormState extends ConsumerState<ActivoForm> {
   final _tec = <String, TextEditingController>{};
   Map<String, String> _tecInicial = {};
   String? _previo; // código formateado
-  String? _previoDigitos;
   int _copias = 1;
   bool _guardando = false;
 
@@ -92,18 +91,16 @@ class _ActivoFormState extends ConsumerState<ActivoForm> {
   Future<void> _actualizarPrevio() async {
     if (_edicion) {
       _previo = widget.activo!['codigo_fmt'] as String;
-      _previoDigitos = widget.activo!['codigo_af'] as String;
       return;
     }
     if (_idEdif == null || _idAmb == null || _aux == null) {
-      setState(() => _previo = _previoDigitos = null);
+      setState(() => _previo = null);
       return;
     }
     final c = await ref.read(repositoryProvider).previsualizarCodigo(_idEdif!, _idAmb!, _aux!['id_cta'] as int, _aux!['id_aux_cta'] as int);
     if (mounted) {
       setState(() {
         _previo = c?.formateado;
-        _previoDigitos = c?.codigo;
       });
     }
   }

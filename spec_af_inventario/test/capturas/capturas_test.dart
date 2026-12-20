@@ -64,7 +64,7 @@ Future<void> _mostrar(WidgetTester t, Widget pantalla) async {
   t.view.physicalSize = const Size(1080, 2200);
   t.view.devicePixelRatio = 2.75;
   await t.pumpWidget(ProviderScope(
-    child: RepaintBoundary(key: _clave, child: MaterialApp(debugShowCheckedModeBanner: false, theme: temaSpecAf(), home: pantalla)),
+    child: RepaintBoundary(key: _clave, child: MaterialApp(debugShowCheckedModeBanner: false, theme: temaJb(), home: pantalla)),
   ));
   await _reposo(t);
 }

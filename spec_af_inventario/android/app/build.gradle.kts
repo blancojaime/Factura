@@ -1,7 +1,14 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+val claveProps = Properties().apply {
+    val f = rootProject.file("key.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
 }
 
 android {
@@ -16,7 +23,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "bo.spec.spec_af_inventario"
+        applicationId = "com.jaimeblanco.jbactivos"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 24
@@ -29,11 +36,21 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("jb") {
+            if (claveProps.getProperty("storeFile") != null) {
+                storeFile = rootProject.file(claveProps.getProperty("storeFile"))
+                storePassword = claveProps.getProperty("storePassword")
+                keyAlias = claveProps.getProperty("keyAlias")
+                keyPassword = claveProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Firma estable: así las versiones futuras se instalan como ACTUALIZACIÓN sin perder datos.
+            signingConfig = if (claveProps.getProperty("storeFile") != null) signingConfigs.getByName("jb") else signingConfigs.getByName("debug")
         }
     }
 }

@@ -85,8 +85,8 @@ void main() {
       final amb0 = (await equipos[i].repo.ambientes((await equipos[i].repo.edificios()).single['id_edificio'] as int)).single['id_ambiente'] as int;
       final c = (await equipos[i].repo.cuentas()).single['id_cta'] as int;
       final auxs = await equipos[i].repo.auxiliares(c);
-      final aSilla = auxs.firstWhere((x) => x['cod_aux'] == '007')['id_aux_cta'] as int;
-      final aMesa = auxs.firstWhere((x) => x['cod_aux'] == '005')['id_aux_cta'] as int;
+      final aSilla = auxs.firstWhere((x) => x['cod_aux'] == '07')['id_aux_cta'] as int;
+      final aMesa = auxs.firstWhere((x) => x['cod_aux'] == '05')['id_aux_cta'] as int;
       await crear(equipos[i], amb0, c, aSilla, 'SILLA', 3 + i);
       await crear(equipos[i], amb0, c, aMesa, 'MESA', 1);
     }
@@ -106,9 +106,9 @@ void main() {
     final todos = await coord.repo.activos();
     expect(todos.length, 15);
     expect(todos.map((a) => a['codigo_af']).toSet().length, 15); // todos únicos
-    expect(todos.every((a) => (a['codigo_af'] as String).length == 15), isTrue);
+    expect(todos.every((a) => (a['codigo_af'] as String).length == 11 && (a['codigo_fmt'] as String).length == 15), isTrue);
     expect(todos.map((a) => a['inventariador']).toSet(), {'INV1', 'INV2', 'INV3'});
-    expect(todos.first['codigo_fmt'], matches(RegExp(r'^105-\d\d-\d\d\.\d{3}-\d{5}$')));
+    expect(todos.first['codigo_fmt'], matches(RegExp(r'^105-\d\d-\d\d\.\d\d-\d\d$')));
 
     // Reimportar el mismo paquete no duplica nada.
     final p1 = await paquete(equipos[0]);
@@ -160,7 +160,7 @@ void main() {
     expect(rb.activosNuevos, 1);
     await crear(b, mb, cb, xb, 'PUPITRE INDIVIDUAL', 1);
     final codigos = (await b.repo.activos()).map((e) => e['codigo_af']).toList();
-    expect(codigos, ['001010100100001', '001010100100002']); // A conserva 00001; B pasa a 00002
+    expect(codigos, ['00101010101', '00101010102']); // A conserva 00001; B pasa a 00002
 
     // Reimportar en A: ya no hay conflicto.
     final pb2 = await paquete(b);
@@ -209,9 +209,9 @@ void main() {
     final r = await a.repo.crearLote([
       (datos: {'id_edificio': e, 'id_ambiente': m, 'id_cta': c, 'id_aux_cta': x, 'descripcion': 'ESCRITORIO', 'estado': kEstadoPendiente, 'ficha_completa': 0}, copias: 2),
     ]);
-    expect(r.map((e) => e.codigo), ['025023502100001', '025023502100002']);
+    expect(r.map((e) => e.codigo), ['02502352101', '02502352102']);
     final act = await a.repo.activos(const ActivoFiltro(soloPendientes: true));
     expect(act.length, 2);
-    expect(act.first['codigo_fmt'], '025-02-35.021-00001');
+    expect(act.first['codigo_fmt'], '025-02-35.21-01');
   });
 }

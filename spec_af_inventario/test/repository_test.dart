@@ -37,17 +37,20 @@ void main() {
         'descripcion': 'SILLA', 'estado': 'BUENO',
       };
 
-  test('códigos de 15 dígitos y correlativo reiniciado por combinación', () async {
-    expect(await repo.crearActivos(ficha(a1, c1, x1)), ['105010100400001']);
-    expect(await repo.crearActivos(ficha(a1, c1, x1)), ['105010100400002']);
+  test('códigos de 11 dígitos (15 impresos) y correlativo reiniciado por combinación', () async {
+    expect(await repo.crearActivos(ficha(a1, c1, x1)), ['10501010401']);
+    expect(await repo.crearActivos(ficha(a1, c1, x1)), ['10501010402']);
     // otra combinación reinicia en 1
-    expect(await repo.crearActivos(ficha(a2, c1, x1)), ['105020100400001']);
-    expect(await repo.crearActivos(ficha(a1, c2, x2)), ['105010200100001']);
+    expect(await repo.crearActivos(ficha(a2, c1, x1)), ['10502010401']);
+    expect(await repo.crearActivos(ficha(a1, c2, x2)), ['10501020101']);
+    final a = (await repo.activos()).first;
+    expect((a['codigo_fmt'] as String).length, lessThanOrEqualTo(15));
+    expect(a['codigo_fmt'], '105-01-01.04-01');
   });
 
   test('lote crea consecutivos en una transacción', () async {
     final r = await repo.crearActivos(ficha(a1, c1, x1), copias: 3);
-    expect(r, ['105010100400001', '105010100400002', '105010100400003']);
+    expect(r, ['10501010401', '10501010402', '10501010403']);
     expect((await repo.activos()).length, 3);
   });
 
@@ -56,10 +59,10 @@ void main() {
   });
 
   test('lote que desborda el correlativo se revierte por completo', () async {
-    await repo.setConfig(const ConfigCodificacion(lenCorr: 1)); // máximo 9
+    await repo.setConfig(const ConfigCodificacion(lenEdif: 3, lenAmb: 2, lenCta: 2, lenAux: 3, lenCorr: 1)); // máximo 9
     await expectLater(repo.crearActivos(ficha(a1, c1, x1), copias: 10), throwsA(isA<CodificacionException>()));
     expect((await repo.activos()).length, 0);
-    expect((await repo.crearActivos(ficha(a1, c1, x1), copias: 9)).last, '1050101004' '9');
+    expect((await repo.crearActivos(ficha(a1, c1, x1), copias: 9)).last, '10501010049');
   });
 
   test('eliminar edificio con activos es bloqueado; sin activos cascada ambientes', () async {
@@ -68,6 +71,6 @@ void main() {
   });
 
   test('config inválida se rechaza', () async {
-    expect(() => repo.setConfig(const ConfigCodificacion(lenCorr: 9)), throwsA(isA<CodificacionException>()));
+    expect(() => repo.setConfig(const ConfigCodificacion(lenCorr: 8)), throwsA(isA<CodificacionException>()));
   });
 }

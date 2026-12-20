@@ -276,6 +276,45 @@ UPDATE config_codificacion SET len_edif = 3, len_amb = 2, len_cta = 2, len_aux =
 WHERE (len_edif + len_amb + len_cta + len_aux + len_corr) > 11
   AND NOT EXISTS (SELECT 1 FROM activos_fijos)''');
       await b.commit(noResult: true);
+      await _ajustarCodigosAntiguos(d);
     }
+  }
+
+  /// Si había activos con la configuración antigua (más de 11 dígitos) y todos sus segmentos caben
+  /// en 3-2-2-2-2, se recodifican a la nueva estructura (el código impreso queda en ≤15 caracteres).
+  /// Si algún segmento no cabe se conserva todo tal cual y se avisa al intentar crear más activos.
+  static Future<void> _ajustarCodigosAntiguos(Database d) async {
+    final cfg = await d.query('config_codificacion');
+    if (cfg.isEmpty) return;
+    final c = cfg.first;
+    final total = (c['len_edif'] as int) + (c['len_amb'] as int) + (c['len_cta'] as int) + (c['len_aux'] as int) + (c['len_corr'] as int);
+    if (total <= 11) return;
+    final filas = await d.rawQuery('''
+SELECT a.id_activo, a.correlativo, e.cod_edif, m.cod_amb, c.cod_cta, x.cod_aux
+FROM activos_fijos a JOIN edificios e ON e.id_edificio = a.id_edificio JOIN ambientes m ON m.id_ambiente = a.id_ambiente
+JOIN cuentas c ON c.id_cta = a.id_cta JOIN aux_cta x ON x.id_aux_cta = a.id_aux_cta''');
+    int? n(Object? v) => int.tryParse('$v');
+    final caben = filas.every((r) =>
+        (n(r['cod_edif']) ?? 1000) < 1000 && (n(r['cod_amb']) ?? 100) < 100 && (n(r['cod_cta']) ?? 100) < 100 &&
+        (n(r['cod_aux']) ?? 100) < 100 && ((r['correlativo'] as num).toInt()) < 100);
+    final sueltos = await d.rawQuery('''
+SELECT (SELECT COUNT(*) FROM edificios WHERE CAST(cod_edif AS INTEGER) >= 1000 OR cod_edif GLOB '*[^0-9]*') +
+       (SELECT COUNT(*) FROM ambientes WHERE CAST(cod_amb AS INTEGER) >= 100 OR cod_amb GLOB '*[^0-9]*') +
+       (SELECT COUNT(*) FROM cuentas WHERE CAST(cod_cta AS INTEGER) >= 100 OR cod_cta GLOB '*[^0-9]*') +
+       (SELECT COUNT(*) FROM aux_cta WHERE CAST(cod_aux AS INTEGER) >= 100 OR cod_aux GLOB '*[^0-9]*') AS n''');
+    if (!caben || (sueltos.first['n'] as num) > 0) return;
+    await d.transaction((t) async {
+      await t.execute("UPDATE edificios SET cod_edif = printf('%03d', CAST(cod_edif AS INTEGER))");
+      await t.execute("UPDATE ambientes SET cod_amb = printf('%02d', CAST(cod_amb AS INTEGER))");
+      await t.execute("UPDATE cuentas SET cod_cta = printf('%02d', CAST(cod_cta AS INTEGER))");
+      await t.execute("UPDATE aux_cta SET cod_aux = printf('%02d', CAST(cod_aux AS INTEGER))");
+      for (final r in filas) {
+        final cod = '${n(r['cod_edif'])!.toString().padLeft(3, '0')}${n(r['cod_amb'])!.toString().padLeft(2, '0')}'
+            '${n(r['cod_cta'])!.toString().padLeft(2, '0')}${n(r['cod_aux'])!.toString().padLeft(2, '0')}'
+            '${(r['correlativo'] as num).toInt().toString().padLeft(2, '0')}';
+        await t.update('activos_fijos', {'codigo_af': cod}, where: 'id_activo = ?', whereArgs: [r['id_activo']]);
+      }
+      await t.execute('UPDATE config_codificacion SET len_edif = 3, len_amb = 2, len_cta = 2, len_aux = 2, len_corr = 2');
+    });
   }
 }
