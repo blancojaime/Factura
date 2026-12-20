@@ -1,10 +1,10 @@
 ---
-title: "SPEC-AF Inventario — Manual de instalación y guía de pruebas"
-subtitle: "Versión 2.0"
+title: "JB-Activos — Manual de instalación y guía de pruebas"
+subtitle: "Versión 3.0"
 lang: es
 ---
 
-Versión del manual: 2.0 · Aplicación: `spec_af_inventario` 2.0 (esquema de datos v2)
+Versión del manual: 3.0 · Aplicación: **JB-Activos** 3.0.0 (carpeta `spec_af_inventario`, esquema de datos v3)
 
 Este manual explica, paso a paso, cómo (A) preparar la computadora, (B) obtener el código,
 (C) instalar la aplicación en un celular o emulador y (D) ejecutar una batería de pruebas
@@ -71,6 +71,44 @@ pegue (Ctrl + V o clic derecho) y pulse **Enter**. Espere a que termine (vuelve 
 
 **Regla de oro:** si un mensaje dice `WARNING` (advertencia) **no es un error**; solo es un aviso. Un error dice
 `error`, `Exception` o muestra una **✗** roja. Ante la duda, copie el mensaje completo y consúltelo en la sección 12.
+
+---
+
+## 0.1 Instalación rápida: bajar el APK ya compilado (sin instalar nada en la computadora)
+
+Si solo quiere **usar** la app (no modificarla), no necesita Flutter ni Android Studio. GitHub construye el
+instalador por usted cada vez que se actualiza el código.
+
+**Opción A — APK incluido en el repositorio (la más simple)**
+
+1. En el navegador abra <https://github.com/blancojaime/Factura/tree/claude/gifted-archimedes-4rkerx/spec_af_inventario/releases>.
+2. Toque el archivo `JB-Activos_v3.0.0.apk` → botón **Download raw file** (icono de descarga ⬇).
+3. Cópielo al celular (o ábralo directamente en el celular con el navegador) y siga *Instalar el APK en el celular*, más abajo.
+
+**Opción B — Artefacto de GitHub Actions (siempre la última compilación)**
+
+1. Abra <https://github.com/blancojaime/Factura/actions> e inicie sesión en GitHub.
+2. Elija la ejecución más reciente llamada **JB-Activos APK** con ✔ verde.
+3. Al final de la página, sección **Artifacts**, descargue **jb-activos-apk** (un ZIP). Descomprímalo: dentro está `app-release.apk`.
+
+**Instalar el APK en el celular**
+
+1. Copie el APK al celular (cable USB, WhatsApp como *documento*, Drive o Bluetooth) y ábralo desde *Archivos*.
+2. Android pedirá **permitir instalar aplicaciones de esta fuente**: acéptelo (Ajustes → permitir para ese navegador/gestor de archivos).
+3. Pulse **Instalar** → **Abrir**. Verá el icono **JB** azul en el menú de aplicaciones.
+4. Si Play Protect avisa "app no verificada", elija **Instalar de todos modos** (es normal en apps que no están en Google Play).
+
+**¿Desinstalar o actualizar?**
+
+| Situación | Qué hacer | ¿Se pierden los datos? |
+|---|---|---|
+| Tenía la versión anterior **SPEC-AF Inventario 2.0** | Instale JB-Activos 3.0: es una aplicación **distinta** (otro identificador), por lo que se instala **al lado** de la anterior. Cuando termine de probar, desinstale la antigua. | No: cada app guarda sus propios datos |
+| Quiere pasar los datos de prueba de la 2.0 a la 3.0 | En la 2.0: *Exportar y respaldo → Crear respaldo*; en la 3.0: *Exportar y respaldo → Restaurar respaldo*. La base se convierte sola al nuevo formato de código | No |
+| Tiene JB-Activos 3.0.0 y sale una versión posterior | **Instale el nuevo APK encima** (sin desinstalar). Android lo trata como **actualización** y conserva todos los datos, siempre que ambos APK estén firmados con la misma clave (ver nota de firma en la sección 8) | No |
+| Android dice **"App no instalada / firma en conflicto"** | El APK nuevo fue firmado con otra clave. Haga primero un **respaldo y un paquete de resultados**, desinstale JB-Activos, instale el nuevo APK y restaure el respaldo | Solo si no hizo respaldo |
+
+> **Regla práctica:** antes de actualizar o desinstalar haga siempre *Exportar y respaldo → Crear respaldo* y guarde el ZIP fuera del teléfono.
+> La licencia (clave de activación) no viaja en el respaldo: está atada al **ID del equipo**; al restaurar en el mismo teléfono se conserva.
 
 ---
 
@@ -292,7 +330,7 @@ Qué comprueban estas pruebas:
 |---|---|
 | `codificacion_test.dart` | La suma 3+2+2+3+5 = 15; rechaza configuraciones > 15; genera `105020100400001`; rechaza segmentos no numéricos o demasiado largos; correlativo ≤ 99999 |
 | `repository_test.dart` | Correlativo reiniciado en 1 por combinación; lotes consecutivos y "todo o nada"; combinación inválida revierte; protección de borrado; configuración inválida |
-| `excel_test.dart` | Importa cuentas/auxiliares; exporta las hojas `CONFIG, EDIFICIOS, AMBIENTES, CUENTAS, AUX_CTA, AUXILIAR`; `CODIGO_AF` con separadores y `CODIGO_15` de 15 dígitos |
+| `excel_test.dart` | Importa cuentas/auxiliares; exporta las hojas `CONFIG, EDIFICIOS, AMBIENTES, CUENTAS, AUX_CTA, AUXILIAR`; `CODIGO_AF` con separadores (15 caracteres) y `CODIGO_NUM` |
 | `ejemplos_test.dart` | Los Excel de `docs/ejemplos/` se importan sin errores (7 cuentas, 20 auxiliares) |
 | `pdf_test.dart` | Genera los PDF de stickers (incluida la posición inicial), reporte de asignación (pivot, subtotales y total general) y acta de visita |
 | `consolidacion_test.dart` | **3 inventariadores / 3 ambientes se consolidan sin conflictos**; reimportar no duplica; **conflicto** cuando dos equipos usan el mismo código; procedimiento de resolución; actualización por fecha de modificación; codificación en lote con formato `025-02-35.021-00001` |
@@ -373,12 +411,17 @@ flutter build apk --release --split-per-abi
 ```
 Use `app-arm64-v8a-release.apk` para casi todos los celulares actuales.
 
-> **Nota sobre firma:** por defecto el APK *release* se firma con la clave de depuración,
-> válida para pruebas y distribución interna. Para publicar en Google Play deberá crear
-> una clave propia (<https://docs.flutter.dev/deployment/android#sign-the-app>).
+> **Nota sobre firma (para quien compila el APK):** el proyecto soporta una **firma estable** para que las versiones
+> futuras se instalen como *actualización* sin desinstalar. Se activa solo si existen `android/key.properties` y el archivo
+> de claves (`.jks`); si no existen, el APK se firma con la clave de depuración y cada compilación en GitHub tendrá una firma distinta
+> (entonces hay que desinstalar antes de instalar). Para crear su clave (una sola vez, con el `keytool` que trae Android Studio):
+> ```bash
+> keytool -genkeypair -v -keystore jb-activos.jks -alias jbactivos -keyalg RSA -keysize 2048 -validity 12000
+> ```
+> y, para que GitHub firme con ella, cree en el repositorio (*Settings → Secrets and variables → Actions*) los secretos
+> `KEYSTORE_B64` (el `.jks` convertido a Base64) y `KEYSTORE_PASSWORD`. **Nunca suba la clave ni sus contraseñas al repositorio.**
 
-Si el celular ya tenía una versión instalada firmada distinto, desinstálela primero
-(**atención:** desinstalar borra los datos de la app; haga antes un respaldo, sección 10.9).
+El identificador de la aplicación es `com.jaimeblanco.jbactivos` (la versión 2.0 usaba `bo.spec.spec_af_inventario`).
 
 ---
 
@@ -405,81 +448,109 @@ Registre cada resultado en la tabla de la sección 13. Ejecute las pruebas **en 
 usa datos de las anteriores). Parta de la app recién instalada. Datos de ejemplo: edificio `105`,
 ambiente `03`, catálogo de `docs/ejemplos/`.
 
-Con la configuración por defecto (3-2-2-3-5) los códigos tienen la forma
-`EDIF-AMB-CTA.AUX-CORR`, por ejemplo **`105-03-01.004-00001`** (en el Excel, `CODIGO_15` = `105030100400001`).
+Con la configuración por defecto (3-2-2-2-2) los códigos tienen la forma
+`EDIF-AMB-CTA.AUX-CORR` con **guiones y un punto**, **15 caracteres como máximo contando los separadores**
+(requisito VSIAF), por ejemplo **`025-02-35.21-01`**. En el Excel, `CODIGO_NUM` = `02502352101` (solo dígitos, 11).
 
-### 10.0 Pantalla de inicio
+### 10.0 Acceso: administrador, ingreso y licencia
 
-![Pantalla de inicio](figuras/f01_inicio.png)
+![Presentación, ingreso, activación y prueba vencida](figuras/v3/g01_acceso.png)
 
-- **[Acción]** Abra la app.
-- **[Esperado]** Título *SPEC-AF Inventario*; contadores en 0 (Activos, Edificios, Ambientes, Cuentas, Valor total);
-  9 accesos: *1 · Edificios y ambientes, 2 · Catálogo contable, 3 · Codificar ambiente, 4 · Etiquetas, 5 · Fichas de activos,
-  6 · Reportes y actas, 7 · Paquetes y consolidación, Exportar y respaldo, Configuración*.
+1. **[Acción]** Abra la app por primera vez. **[Esperado]** Presentación con el logo **JB** y, enseguida, la pantalla **Crear administrador** (primer uso).
+2. **[Acción]** Escriba usuario (`jblanco`), nombre, contraseña (mínimo 6 caracteres) y repítala → **Crear administrador**.
+3. **[Esperado]** Ingresa al **inicio**. Cierre sesión (icono de persona ▸ *Cerrar sesión*) y entre de nuevo con usuario y contraseña.
+4. **Negativas:** contraseña equivocada → "Usuario o contraseña incorrectos"; 5 fallos seguidos → bloqueo de 30 segundos.
+5. **Prueba gratuita:** en el pie de la pantalla de ingreso debe decir *"Prueba gratuita: quedan 15 días"*. Toque el recuadro → pantalla **Activación** con el **ID del equipo** (`XXXX-XXXX-XXXX`) y el campo del código.
+6. **Activación:** envíe el ID del equipo al autor del sistema (botón compartir). El autor le devuelve un **código de activación** de varias líneas; péguelo en el campo → **Activar**. **[Esperado]** "Licencia activada" y el pie muestra *Licencia activa* (con su vencimiento o *perpetua*).
+7. **Código de otro equipo o alterado:** **[Esperado]** "El código pertenece a otro equipo" / "firma incorrecta"; nada cambia.
+8. **Vencimiento (solo si quiere probarlo):** pasados los 15 días sin activar, la app muestra *Licencia requerida*; los datos **no se borran** y se puede crear un respaldo desde esa pantalla.
+9. **Reloj alterado:** adelantar y volver atrás la fecha del teléfono se detecta (*Fecha del equipo alterada*).
+10. **Olvidó la contraseña del administrador:** en el ingreso, *¿Olvidó la contraseña del administrador?* → envíe al autor el ID del equipo y use el **código de recuperación** que le dará (válido ±3 días).
 
-### 10.1 Configuración: entidad, logo, codificación y equipo
+### 10.0b Pantalla de inicio
 
-![Configuración](figuras/f02_config.png)
+![Crear administrador e inicio](figuras/v3/g02_inicio.png)
+
+- **[Esperado]** Barra azul con el logo; saludo con su nombre y rol; contadores (Activos, Edificios, Ambientes, Valor);
+  mosaicos de colores **con iconos animados**; el mosaico **Configuración** aparece solo para el administrador
+  y **Unidad de Activos Fijos (Almacén)** solo si el módulo está habilitado (ver el manual de la Unidad de AF).
+
+### 10.1 Configuración: entidad, logo, codificación, usuarios y equipo
+
+![Configuración](figuras/v3/g03_config.png)
 
 1. **[Acción]** *Configuración → Entidad*: Nombre `Gobierno Autónomo Municipal de Sorata`, Sigla `GAMS`.
 2. **[Acción]** *Logo de la entidad → Galería* y elija `logo_ejemplo.png` (cópielo antes al teléfono).
-3. **[Acción]** Complete empresa ejecutora (`Consultora Ejemplo SRL`), pie de página, y también su logo. **Guardar entidad**.
+3. **[Acción]** Complete empresa ejecutora, pie de página y su logo. **Guardar entidad**.
 4. **[Esperado]** "Datos de la entidad guardados"; el logo se ve en la miniatura; al salir y volver a entrar los datos persisten.
 5. **[Acción]** Pestaña **Codificación**.
-6. **[Esperado]** 3 · 2 · 2 · 3 · 5, `Total: 15 / 15 dígitos`, ejemplo `025-02-35.021-00001`.
-7. **[Acción]** Suba *Correlativo* a 6. **[Esperado]** `Total: 16 / 15`, mensaje de error rojo y **Guardar desactivado**. Regrese a 5 y guarde.
-8. **[Acción]** Pestaña **Equipo**: Código `INV1`, Nombre del inventariador. Guardar.
-9. **[Esperado]** "Guardado". La hoja de etiquetas por defecto es 3 × 8 = 24.
+6. **[Esperado]** 3 · 2 · 2 · 2 · 2, `Total impreso: 15 / 15 caracteres (11 dígitos + 4 separadores)`, ejemplo `025-02-35.21-01  (15 caracteres)`.
+7. **[Acción]** Suba *Correlativo* a 3. **[Esperado]** `Total impreso: 16 / 15`, mensaje rojo y **Guardar desactivado**. Regrese a 2. (Puede redistribuir los dígitos, p. ej. 2-2-2-2-3, mientras sumen 11.)
+8. **[Acción]** Pestaña **Equipo**: Código `INV1`, Nombre del inventariador. Guardar. **[Esperado]** "Guardado".
+9. **[Acción]** Pestaña **Usuarios** → **Nuevo usuario**: cree `inv1` con rol *Inventariador* y `almacen1` con rol *Unidad de Activos Fijos*.
+   **[Esperado]** Ambos aparecen en la lista; al ingresar como `inv1` no existe el mosaico *Configuración*; `almacen1` solo ve la Unidad de AF.
+10. **[Acción]** Pestaña **Unidad AF**: active **Habilitar módulo de almacén** y guarde (se prueba con el manual de la Unidad de AF).
 
 ### 10.2 Edificio y ambientes
 
-![Edificios y ambientes](figuras/f03_edificios.png)
+![Edificios, ambientes y lista de responsables](figuras/v3/g04_edificios.png)
 
 1. **[Acción]** *1 · Edificios y ambientes → Edificio*. **[Esperado]** Código sugerido `001`.
-2. **[Acción]** Cambie el código a `105`; Descripción `ESTABLECIMIENTO DE SALUD COCOYO`; Sector `SALUD`;
+2. **[Acción]** Cambie el código a `25` (se guardará `025`); Descripción `ESTABLECIMIENTO DE SALUD COCOYO`; Sector `SALUD`;
    Dirección, Responsable `Juana Quispe`, Cargo `Directora`; pulse 📍 (GPS) y tome las fotos de edificio y acta. **Guardar**.
-3. **[Esperado]** `105 · ESTABLECIMIENTO DE SALUD COCOYO` en la lista, con coordenadas con 6 decimales si capturó GPS.
-4. **[Acción]** Entre al edificio → **Ambiente**: sugeridos `01`, `02`, `03`. Cree `SALA DE ESPERA 1`, `FARMACIA 2`, `CONSULTORIO 3` (con responsable).
-5. **Negativas:** descripción vacía → "Campo obligatorio"; código `ABC` → "Solo dígitos"; código repetido → "Ya existe…"; código `1234` → "excede los 3 dígitos".
+3. **[Esperado]** `025 · ESTABLECIMIENTO DE SALUD COCOYO` en la lista, con coordenadas con 6 decimales si capturó GPS.
+4. **[Acción]** Entre al edificio → **Ambiente**: sugeridos `01`, `02`, `03`. Cree `SALA DE ESPERA 1`, `FARMACIA 2`, `CONSULTORIO 3`.
+5. **Responsable del ambiente (lista desplegable):** en cada ambiente, el campo *Responsable del ambiente* es una **lista**: la primera opción es
+   *"Del edificio: Juana Quispe"* (por defecto); también están los nombres ya conocidos y **➕ Registrar otro nombre…**.
+   Pruebe en `FARMACIA 2`: *Registrar otro nombre…* → `Pedro Mamani` → Guardar. **[Esperado]** el ambiente queda con su propio responsable (sale en el Acta de Visita).
+6. **Negativas:** descripción vacía → "Campo obligatorio"; código `ABC` → "Solo dígitos"; código repetido → "Ya existe…"; código `1234` → "excede los 3 dígitos".
 
-### 10.3 Catálogo contable (importar desde Excel)
+### 10.3 Catálogo contable: importar desde Excel (plantilla única)
 
-![Catálogo contable](figuras/f04_catalogo.png)
+![Catálogo: cuentas con sus auxiliares y menú de importación](figuras/v3/g05_catalogo.png)
 
-1. **[Acción]** *2 · Catálogo contable → ⬆ → Importar Plan de Cuentas* → `plan_de_cuentas_ejemplo.xlsx`.
-2. **[Esperado]** `Cuentas: 7 nuevos, 0 actualizados.`
-3. **[Acción]** *⬆ → Importar Auxiliares* → `auxiliares_ejemplo.xlsx`. **[Esperado]** `Auxiliares: 20 nuevos, 0 actualizados.`
-4. **[Acción]** Despliegue la cuenta `01`. **[Esperado]** auxiliares `001 ESCRITORIOS … 004 SILLAS … 005 ESTANTES` (3 dígitos).
-5. **[Acción]** Reimporte el plan de cuentas. **[Esperado]** `0 nuevos, 7 actualizados` (sin duplicar).
-6. **Alta manual:** botón **Cuenta** (`08 HERRAMIENTAS`) y **Auxiliar** (`001 MARTILLOS`).
+1. **[Acción]** *2 · Catálogo contable → ⬆ → Descargar plantilla Excel*. Guarde `JB-Activos_plantilla_catalogo.xlsx` y ábrala en el computador.
+   Contiene tres hojas: **PLAN_DE_CUENTAS**, **AUXILIARES** e **INSTRUCCIONES** (la estructura se explica en el *Manual de usuario*, sección 4.4, y en el anexo 14.6 de este manual).
+2. **[Acción]** Sin modificarla, *⬆ → Importar catálogo completo (1 Excel)* y elija el archivo.
+3. **[Esperado]** `Cuentas: 6 nuevos, 0 actualizados.` y `Auxiliares: 11 nuevos, 0 actualizados.` (una de las filas de ejemplo no trae `COD_AUX`: la app le asignó el siguiente correlativo de su cuenta).
+4. **[Acción]** Despliegue la cuenta `01`. **[Esperado]** auxiliares `01 ESCRITORIOS`, `02 SILLAS`, `03 ESTANTES…`, `04 MESAS ESCOLARES…` (2 dígitos).
+5. **[Acción]** Despliegue la cuenta `05`. **[Esperado]** sus auxiliares muestran la etiqueta **Vehículo (revalúo técnico)**; la cuenta `06`, **Inmueble (avalúo técnico)**.
+6. **[Acción]** Reimporte la plantilla. **[Esperado]** `0 nuevos, N actualizados` (no duplica).
+7. **Alta manual con correlativo automático:** en la cuenta `01` pulse **Auxiliar**. **[Esperado]** el código viene ya escrito (`05`, el siguiente de la cuenta) y puede elegir *Tipo de ficha*. Guarde `LOCKERS`. Repita: obtiene `06`.
+8. **Cuenta nueva:** botón **Cuenta**: el código sugerido es el siguiente libre (`07`).
+9. *(Opcional)* **⬆ → Exportar catálogo actual** genera un Excel con la misma estructura (sirve para llevar el catálogo a otro equipo).
 
 ### 10.4 Codificar un ambiente (lote) — PRUEBA CLAVE
 
-![Codificar ambiente](figuras/f05_codificar.png)
+![Codificar ambiente; crear un auxiliar nuevo desde la lista](figuras/v3/g06_codificar.png)
 
-1. **[Acción]** *3 · Codificar ambiente*. Elija edificio `105` y ambiente `03 CONSULTORIO 3`.
-2. **[Acción]** **Agregar** → escriba `silla` en el buscador → toque `004 · SILLAS`.
+1. **[Acción]** *3 · Codificar ambiente*. Elija edificio `025` y ambiente `03 CONSULTORIO 3`.
+2. **[Acción]** **Agregar** → escriba `silla` en el buscador → toque `02 · SILLAS`.
    **[Esperado]** La lista muestra *Cuenta 01 · MUEBLES Y ENSERES DE OFICINA* (la cuenta se asignó sola).
-3. **[Acción]** Cantidad `4` → **Agregar**. Repita con `camilla` (cuenta `05`), cantidad `2`.
+3. **[Acción]** Cantidad `4` → **Agregar**. Repita con `camilla` (cuenta `04`, auxiliar `01`), cantidad `2`.
 4. **[Esperado]** "2 tipos · 6 unidades"; botón **Generar 6 códigos**.
 5. **[Acción]** **Generar 6 códigos**.
-6. **[Esperado]** Cuadro "6 códigos generados" con primer código `105-03-01.004-00001` y último `105-03-05.001-00002`.
-7. **Reinicio de correlativo:** vuelva a codificar en el ambiente `03` 2 sillas más → `…004-00005` y `…00006` (continúa);
-   codifique 1 silla en el ambiente `01` → `105-01-01.004-00001` (**reinicia en 1**); 1 escritorio (`001`) en `03` → `105-03-01.001-00001`.
+6. **[Esperado]** Cuadro "6 códigos generados" con primer código `025-03-01.02-01` y último `025-03-04.01-02`.
+7. **Reinicio de correlativo:** vuelva a codificar en el ambiente `03` 2 sillas más → `…02-05` y `…02-06` (continúa);
+   codifique 1 silla en el ambiente `01` → `025-01-01.02-01` (**reinicia en 1**); 1 escritorio (`01`) en `03` → `025-03-01.01-01`.
 
 | Combinación | Código esperado |
 |---|---|
-| 105 · 03 · cuenta 01 · aux 004 · 1.ª | `105-03-01.004-00001` |
-| mismo, 5.ª | `105-03-01.004-00005` |
-| ambiente 01, mismo auxiliar | `105-01-01.004-00001` |
-| ambiente 03, aux 001 (escritorio) | `105-03-01.001-00001` |
-| ambiente 03, cuenta 05 aux 001 (camilla), 1.ª | `105-03-05.001-00001` |
+| 025 · 03 · cuenta 01 · aux 02 · 1.ª | `025-03-01.02-01` |
+| mismo, 5.ª | `025-03-01.02-05` |
+| ambiente 01, mismo auxiliar | `025-01-01.02-01` |
+| ambiente 03, aux 01 (escritorio) | `025-03-01.01-01` |
+| ambiente 03, cuenta 04 aux 01 (camilla), 1.ª | `025-03-04.01-01` |
 
-Todos los códigos deben tener ≤ 15 dígitos (sin contar `-` ni `.`) y no repetirse.
+Todos los códigos impresos deben tener **15 caracteres como máximo** (incluyendo guiones y punto) y no repetirse.
+
+8. **Atajo para crear un auxiliar que no está en la lista:** en *Codificar ambiente* pulse **Nuevo auxiliar** (o, dentro de *Agregar*,
+   **¿No está en la lista? Crear auxiliar nuevo**). Elija la **cuenta**, escriba la descripción (`LÁMPARAS CIALÍTICAS`) y, si corresponde, el tipo de ficha.
+   **[Esperado]** El diálogo muestra *"Código automático: NN"* (siguiente correlativo del grupo contable); al crear, el auxiliar queda seleccionado y solo falta indicar la cantidad.
 
 ### 10.5 Etiquetas (stickers) en PDF
 
-![Etiquetas](figuras/f06_etiquetas.png)
+![Etiquetas](figuras/v3/g10_almacen_2.png)
 
 1. **[Acción]** En el cuadro del paso anterior pulse **Imprimir stickers** (o entre a *4 · Etiquetas*).
 2. **[Esperado]** Lista con los activos del ambiente, todos marcados; "N de N seleccionados · 24 por hoja".
@@ -487,22 +558,22 @@ Todos los códigos deben tener ≤ 15 dígitos (sin contar `-` ni `.`) y no repe
 4. **[Esperado]** Se abre la hoja de compartir. Guarde/abra el PDF: los 3 stickers aparecen desde la **4.ª casilla** (las 3 primeras vacías).
 5. **Contenido del sticker (comparar con la figura):**
 
-![Sticker](figuras/f10_pdf_sticker.png)
+![Sticker](figuras/v3/p06_sticker.png)
 
    - Arriba: nombre de la entidad. Debajo: **código en negrita** con separadores.
    - A la izquierda: **logo** y la **sigla en vertical** sobre franja verde.
    - Al centro: denominación del **edificio**, del **ambiente** y del **auxiliar**.
-   - A la derecha: **QR**. Escanéelo con otro celular: debe leer `105-03-01.004-00001` (el mismo código impreso).
+   - A la derecha: **QR**. Escanéelo con otro celular: debe leer `025-03-01.02-01` (el mismo código impreso).
 6. **[Acción]** Responda **"Sí, marcar"** al aviso "¿Marcar como impresas?". **[Esperado]** esos activos quedan "impresa"; con el interruptor *Solo etiquetas no impresas* activo ya no aparecen.
 7. **Un activo específico:** abra la ficha de un activo → icono **QR** de la barra → solo ese sticker está preseleccionado.
 8. **Impresión real:** imprima el PDF a **tamaño real (100 %)** en hoja A4 y verifique que los stickers caben en las casillas y el QR se lee.
 
 ### 10.6 Fichas: completar datos y 3 fotografías
 
-![Fichas de activos](figuras/f07_fichas.png)
+![Fichas de activos](figuras/v3/g07_fichas.png)
 
 1. **[Acción]** *5 · Fichas de activos*. **[Esperado]** los 6 activos creados con icono ⏳ naranja, estado `PENDIENTE`, y su código con separadores.
-2. **[Acción]** Active **"Solo fichas pendientes de completar"** y abra el primero → ✏ **Editar**.
+2. **[Acción]** Active **"Fichas pendientes"** y abra el primero → ✏ **Editar**.
 3. **[Esperado]** El banner muestra su código, **Edificio, Ambiente y Auxiliar bloqueados** (🔒) con la cuenta derivada.
 4. **[Acción]** Intente guardar sin elegir **Estado** → "Seleccione".
 5. **[Acción]** Complete: Estado `BUENO`, Material `METAL`, **Color** `GRIS`, Marca, Serie, Alto `0.9` · Ancho `0.5` · Largo `0.5`, Costo `250`.
@@ -512,9 +583,24 @@ Todos los códigos deben tener ≤ 15 dígitos (sin contar `-` ni `.`) y no repe
 8. **Lote/duplicado:** ficha → **⧉** → `3` → se crean 3 activos con la misma ficha, sin serie ni código anterior, y **correlativos consecutivos**.
 9. **Ficha → detalle:** muestra QR, fotos, y "Etiqueta impresa / Ficha: Completa".
 
+### 10.6b Fichas técnicas: vehículo (revalúo) e inmueble (avalúo)
+
+1. **[Preparación]** En el catálogo, la cuenta `05 EQUIPO DE TRANSPORTE…` ya trae el tipo **Vehículo** (plantilla). En *Codificar ambiente* cree un ambiente `PLAYA DE ESTACIONAMIENTO` y codifique 1 unidad de `02 VEHÍCULOS LIVIANOS (VAGONETAS, MINIBUSES)`.
+2. **[Acción]** *5 · Fichas de activos* → abra el vehículo → ✏ **Editar**.
+3. **[Esperado]** Además de los datos generales aparece el recuadro **"Ficha técnica para REVALÚO TÉCNICO del vehículo"** con las secciones
+   *Identificación* (placa, clase, categoría pesado/liviano, modelo, año, chasis, motor, registro), *Características técnicas*, *Estado de uso*
+   (kilometraje u horas, estado de motor, carrocería, neumáticos…) y *Datos para el revalúo técnico* (fecha y valor de adquisición, vida útil, valor de mercado, valor residual).
+4. **[Acción]** Llene algunos campos y tome las **4 fotografías**: **Frente, Posterior, Lateral derecho, Lateral izquierdo** (más la de placa/serie). **Guardar cambios**.
+5. **[Acción]** Abra el detalle del activo → icono **PDF** (barra superior): *Reporte individual*.
+6. **[Esperado]** PDF *"FICHA TÉCNICA DE VEHÍCULO PARA REVALÚO TÉCNICO"* con QR, código, datos técnicos y las 4 fotos en la segunda página.
+7. **Inmueble:** repita con un auxiliar de la cuenta `06 EDIFICACIONES` (tipo *Inmueble*): campos de folio real, superficies, estructura, servicios básicos, estado de conservación y datos para el **avalúo técnico**; PDF *"FICHA TÉCNICA DE INMUEBLE PARA AVALÚO TÉCNICO"*.
+8. **Cualquier activo:** el icono PDF del detalle genera también la ficha individual de un activo general.
+
+![Ficha técnica de vehículo (PDF)](figuras/v3/p01_ficha_vehiculo.png)
+
 ### 10.7 Reporte de Asignación de Activos Fijos
 
-![Reportes y actas](figuras/f08_reportes.png)
+![Reportes y actas](figuras/v3/g08_detalle.png)
 
 1. **[Acción]** *6 · Reportes y actas* → edificio `105` → **PDF**.
 2. **[Esperado]** PDF con banda verde `GOBIERNO AUTÓNOMO MUNICIPAL DE SORATA - GAMS`, subtítulo
@@ -536,14 +622,14 @@ Todos los códigos deben tener ≤ 15 dígitos (sin contar `-` ni `.`) y no repe
 
 ### 10.9 Trabajo en equipo: paquetes y consolidación (3 equipos)
 
-![Paquetes y consolidación](figuras/f09_paquetes.png)
+![Paquetes y consolidación](figuras/v3/g08_detalle.png)
 
 Necesita 2–3 teléfonos (o 1 teléfono y 1 emulador) con la app instalada. Llámelos **COORD**, **INV1**, **INV2**.
 
 **A. Paquete de trabajo (COORD).**
 1. En COORD haga las pruebas 10.1–10.3 (entidad, codificación, catálogo) y cree el edificio `105` con ambientes `01`, `02`, `03`.
 2. *7 · Paquetes y consolidación* → edificio `105` → marque **solo `01`** → **Crear paquete de trabajo**. Envíe el ZIP a INV1. Repita con `02` para INV2.
-3. **[Esperado]** El nombre del ZIP es `SPEC-AF_TRABAJO_105_COORD_AAAAMMDD_HHMM.zip`.
+3. **[Esperado]** El nombre del ZIP es `JB-Activos_TRABAJO_025_COORD_AAAAMMDD_HHMM.zip`.
 
 **B. Instalación (INV1, INV2).**
 1. En cada uno, *Configuración → Equipo*: códigos `INV1` / `INV2`.
@@ -554,7 +640,7 @@ Necesita 2–3 teléfonos (o 1 teléfono y 1 emulador) con la app instalada. Ll�
 **C. Trabajo de campo.** INV1 codifica 4 sillas y 2 mesas en `01`; INV2 codifica 3 sillas en `02`. Cada uno completa al menos 1 ficha con fotos.
 
 **D. Entrega.** En cada teléfono: *7 · Paquetes* → edificio `105` → su ambiente → **Crear paquete de resultados**.
-**[Esperado]** `SPEC-AF_RESULTADOS_105_INV1_…zip`. Envíelos a COORD.
+**[Esperado]** `JB-Activos_RESULTADOS_025_INV1_…zip`. Envíelos a COORD.
 
 **E. Consolidación (COORD).**
 1. *7 · Paquetes → Importar paquetes…* y seleccione **ambos ZIP a la vez**.
@@ -565,15 +651,15 @@ Necesita 2–3 teléfonos (o 1 teléfono y 1 emulador) con la app instalada. Ll�
    `actualizados: 1`; el paquete anterior reimportado después **no** pisa el cambio.
 
 **F. Conflicto (prueba negativa).**
-1. En INV2, instale también el ambiente `01` (nuevo paquete de trabajo) y codifique 1 silla allí → `105-01-01.004-00001`, que **ya existe en INV1** con otro activo.
+1. En INV2, instale también el ambiente `01` (nuevo paquete de trabajo) y codifique 1 silla allí → `025-01-01.02-01`, que **ya existe en INV1** con otro activo.
 2. Entregue y combine en COORD. **[Esperado]** `⚠ 1 CONFLICTOS`: "Código 105-… duplicado: local … ≠ paquete …". **No se sobrescribe nada** y el activo de INV1 permanece.
 3. Aplique el procedimiento de resolución del manual de usuario (sección 10) y reimporte: sin conflictos.
 
 ### 10.10 Exportar, respaldo y restauración
 
-1. **[Acción]** *Exportar y respaldo → Exportar Excel*. **[Esperado]** `SPEC-AF_inventario_AAAAMMDD_HHMM.xlsx`. Ábralo:
+1. **[Acción]** *Exportar y respaldo → Exportar Excel*. **[Esperado]** `JB-Activos_inventario_AAAAMMDD_HHMM.xlsx`. Ábralo:
    - Hojas: **CONFIG, EDIFICIOS, AMBIENTES, CUENTAS, AUX_CTA, AUXILIAR**.
-   - `CODIGO_AF` = `105-03-01.004-00001`; `CODIGO_15` = `105030100400001` (15 caracteres; si Excel lo muestra como `1,05E+14`, dé formato **Texto** a la columna).
+   - `CODIGO_AF` = `025-03-01.02-01` (15 caracteres); `CODIGO_NUM` = `02503010201` (solo dígitos; si Excel quita el cero inicial, dé formato **Texto** a la columna).
    - `COSTO_TOTAL` = cantidad × costo; `DONACION` SI/NO; `COLOR`, `INVENTARIADOR`, `FICHA_COMPLETA`, `STICKER_IMPRESO`, `UID`.
 2. **[Acción]** *Exportar Excel + fotos (.zip)*. **[Esperado]** ZIP con `inventario.xlsx`, `fotos/` y `config/` (logos).
 3. **[Acción]** *Crear respaldo*; elimine un activo; *Restaurar respaldo* con ese ZIP. **[Esperado]** el activo vuelve con sus fotos; al reabrir la app los datos persisten.
@@ -589,10 +675,30 @@ Necesita 2–3 teléfonos (o 1 teléfono y 1 emulador) con la app instalada. Ll�
 | Eliminar un activo | Confirmación; desaparece; se borran sus fotos solo si ningún otro activo las usa |
 | Eliminar un ambiente sin activos | Se elimina |
 
+### 10.11b Eliminar códigos creados por error y anular stickers impresos
+
+1. **Antes de imprimir el sticker (se puede eliminar y se renumera):**
+   - **[Acción]** Codifique 4 sillas en un ambiente (correlativos `01…04`). En *5 · Fichas de activos* mantenga pulsado el 1.º y toque el 3.º → **🗑 Eliminar seleccionados** → confirme.
+   - **[Esperado]** Quedan 2 activos con correlativos **`01` y `02`** (se renumeran para no dejar huecos).
+2. **Después de imprimir el sticker (NO se elimina: se ANULA):**
+   - **[Acción]** Imprima y marque como impreso un sticker. En su ficha el botón 🗑 cambia a **🚫 Anular código**.
+   - **[Acción]** Elija el motivo (*Error de codificación, Sticker dañado o ilegible, Duplicado, Activo dado de baja, Otro*) y, si desea, **Crear un código de reemplazo**. **Anular**.
+   - **[Esperado]** La ficha queda marcada **CÓDIGO ANULADO** con motivo, fecha y usuario; el correlativo **queda reservado** (no se reutiliza); el activo ya no cuenta en el inicio ni en el reporte de asignación; el reemplazo recibe el siguiente correlativo.
+   - Si intenta eliminar un sticker impreso: **[Esperado]** mensaje *"ya tiene el sticker impreso: no se puede eliminar, debe ANULARSE"*.
+3. **Reporte de anulados:** *6 · Reportes y actas → Reporte de códigos ANULADOS* → **PDF** o **Excel**.
+   **[Esperado]** Lista agrupada por **edificio y ambiente** con código, descripción, auxiliar, motivo, fecha y quién anuló (use el selector de edificio para filtrar).
+   El filtro **Anulados** de *Fichas de activos* también los lista.
+
+![Reporte de códigos anulados](figuras/v3/p03_anulados.png)
+
 ### 10.12 Rendimiento (opcional)
 
 Genere ≈1000 activos con códigos por lote (p. ej. 200 por tipo). **[Esperado]** la lista abre en pocos segundos,
 la búsqueda es fluida, el PDF de una hoja de 24 etiquetas se genera en segundos y el Excel se exporta sin cerrarse la app.
+
+### 10.13 Unidad de Activos Fijos (módulo de almacén)
+
+Se prueba con el manual específico **`MANUAL_UNIDAD_ACTIVOS_FIJOS`** (acta de conformidad del proveedor → ingreso a almacén → salida y acta de entrega).
 
 ---
 
@@ -622,7 +728,7 @@ la búsqueda es fluida, el PDF de una hoja de 24 etiquetas se genera en segundos
 | *Execution failed … compileSdk* | SDK 34 no instalado | Instálelo en SDK Manager |
 | La cámara no abre en el emulador | Cámara virtual desactivada | AVD → Edit → Show Advanced → Camera: *Emulated/Webcam* |
 | El botón GPS dice "GPS desactivado" | Ubicación del teléfono apagada | Ajustes → Ubicación → activar |
-| "Permiso de ubicación denegado" | Se negó el permiso | Ajustes → Apps → SPEC-AF → Permisos → Ubicación → *Permitir* |
+| "Permiso de ubicación denegado" | Se negó el permiso | Ajustes → Apps → JB-Activos → Permisos → Ubicación → *Permitir* |
 | GPS agota el tiempo | Sin vista al cielo / primera lectura | Salir al exterior, esperar y reintentar |
 | El selector de archivos no muestra el `.xlsx` | Archivo en carpeta no accesible | Cópielo a *Descargas*; verifique extensión `.xlsx` (no `.xls`) |
 | Importación: "falta cod_cta o descripcion_cuenta" | Encabezados distintos | Use los nombres exactos de la sección 10.4 |
@@ -649,7 +755,7 @@ flutter run -v        # salida detallada para diagnóstico
 
 Ver los datos reales de la base (avanzado, emulador/celular con depuración):
 ```bash
-adb shell run-as bo.spec.spec_af_inventario ls app_flutter
+adb shell run-as com.jaimeblanco.jbactivos ls app_flutter
 # archivo de base: spec_af.db  ·  fotos en la carpeta fotos/  (solo con builds de depuración)
 ```
 
@@ -661,28 +767,33 @@ Marque **OK / Falla** y anote observaciones.
 
 | N.º | Prueba | Resultado esperado resumido | OK / Falla | Observaciones |
 |---|---|---|---|---|
-| 5 | `flutter analyze` y `flutter test` | 0 problemas; 21 pruebas OK | | |
-| 10.0 | Pantalla de inicio | Contadores y 9 accesos numerados | | |
+| 5 | `flutter analyze` y `flutter test` | 0 problemas; todas las pruebas OK | | |
+| 10.0 | **Acceso y licencia** | Crear admin, ingresar, 15 días de prueba, activar con código, rechazo de código ajeno | | |
+| 10.0b | Pantalla de inicio | Contadores y mosaicos animados según el rol | | |
 | 10.1 | Entidad y logo | Se guardan y persisten; logo visible | | |
-| 10.1 | Codificación | Total 15/15; 16 bloquea Guardar; ejemplo con separadores | | |
-| 10.2 | Edificio y ambientes | Código sugerido; GPS 6 decimales; validaciones | | |
-| 10.3 | Catálogo desde Excel | 7 cuentas + 20 auxiliares; reimportar no duplica | | |
-| 10.4 | **Codificar lote** | Cuenta automática; `105-03-01.004-00001…`; reinicio en 1 | | |
+| 10.1 | Codificación | Impreso 15/15; 16 bloquea Guardar; ejemplo `025-02-35.21-01` | | |
+| 10.1 | Usuarios | Alta de inventariador y de Unidad de AF; permisos por rol | | |
+| 10.2 | Edificio y ambientes | Código sugerido; GPS 6 decimales; validaciones; responsable por lista desplegable | | |
+| 10.3 | Catálogo desde la plantilla Excel | 6 cuentas + 11 auxiliares; auxiliar sin código toma el siguiente; reimportar no duplica | | |
+| 10.4 | **Codificar lote** | Cuenta automática; `025-03-01.02-01…`; reinicio en 1; atajo *Nuevo auxiliar* | | |
 | 10.5 | **Stickers PDF** | Logo, sigla vertical, entidad, edificio, ambiente, auxiliar, código y QR; posición inicial | | |
 | 10.5 | QR | Lee el mismo código impreso | | |
 | 10.5 | Impresión real | Cabe en hoja 3 × 8 a tamaño real | | |
 | 10.6 | Fichas y fotos | Estado obligatorio; 3 fotos ≤ 1200 px; ✔ verde | | |
+| 10.6b | **Fichas técnicas** | Vehículo con 4 fotos y PDF de revalúo; inmueble con PDF de avalúo | | |
 | 10.7 | **Reporte de asignación** | Pivot, subtotales, total = contador de inicio | | |
 | 10.8 | **Acta de visita** | Logos, ambientes, responsables, 6 firmas, pie | | |
 | 10.9 | **Paquetes y consolidación** | 3 ambientes/3 equipos sin conflictos; reimportar no duplica | | |
 | 10.9 | Conflicto | Se informa y no sobrescribe; resolución funciona | | |
-| 10.10 | Excel y ZIP | 6 hojas; `CODIGO_AF` y `CODIGO_15` correctos | | |
+| 10.10 | Excel y ZIP | Hojas completas; `CODIGO_AF` (15 caracteres) y `CODIGO_NUM` correctos | | |
 | 10.10 | Respaldo/restauración | Datos y fotos recuperados | | |
 | 10.11 | Protecciones de borrado | Bloqueos correctos | | |
+| 10.11b | **Eliminar y anular** | Eliminar antes de imprimir renumera; impreso se anula; reporte de anulados | | |
+| 10.13 | **Unidad de Activos Fijos** | Acta → ingreso → salida con sus 4 documentos (manual específico) | | |
 | 11 | Modo avión | Todo (incluidos los PDF) funciona sin red | | |
 
-Criterio de aceptación sugerido: **100 % OK** en 10.4, 10.5, 10.7, 10.9, 10.10 y 11
-(códigos ≤ 15 dígitos con reinicio de correlativo, stickers, reportes, consolidación y operación sin conexión).
+Criterio de aceptación sugerido: **100 % OK** en 10.0, 10.4, 10.5, 10.7, 10.9, 10.10, 10.11b y 11
+(licencia, códigos de 15 caracteres con reinicio de correlativo, stickers, anulación, reportes, consolidación y operación sin conexión).
 
 ---
 
@@ -690,18 +801,20 @@ Criterio de aceptación sugerido: **100 % OK** en 10.4, 10.5, 10.7, 10.9, 10.10 
 
 ### 14.1 Estructura del código
 ```
-spec_af_inventario/
+spec_af_inventario/   (aplicación JB-Activos)
 ├─ lib/
 │  ├─ main.dart · app_theme.dart
 │  ├─ core/
-│  │  ├─ db/        app_database.dart (esquema v2 y migración), repository.dart, fusion.dart (consolidación)
-│  │  ├─ models/    entidad.dart (entidad, logos, equipo, hoja de etiquetas)
-│  │  ├─ pdf/       etiquetas_pdf.dart, reporte_asignacion.dart, acta_visita_pdf.dart, pdf_comun.dart
-│  │  ├─ utils/     codificacion.dart (regla 15 dígitos y formato), excel_service.dart,
+│  │  ├─ db/        app_database.dart (esquema v3 y migración), repository.dart, almacen_repository.dart, fusion.dart (consolidación)
+│  │  ├─ seguridad/ auth_service.dart (usuarios), licencia_service.dart (prueba 15 días y activación), clave_publica.dart
+│  │  ├─ models/    entidad.dart (entidad, logos, equipo, Unidad de AF), ficha_tecnica.dart (vehículo / inmueble)
+│  │  ├─ pdf/       etiquetas_pdf.dart, reporte_asignacion.dart, acta_visita_pdf.dart, ficha_activo_pdf.dart,
+│  │  │             reporte_anulados_pdf.dart, almacen_pdf.dart, pdf_comun.dart
+│  │  ├─ utils/     codificacion.dart (regla de 15 caracteres impresos), excel_service.dart,
 │  │  │             paquete_service.dart, reportes_service.dart, foto_service.dart, gps_service.dart, backup_service.dart
 │  │  ├─ providers/ providers.dart (Riverpod)
 │  │  └─ widgets/   comunes.dart (fotos, logo, selector de auxiliar)
-│  └─ features/     home · edificios · catalogo · activos (codificar, fichas) · etiquetas · reportes · paquetes · config · exportar
+│  └─ features/     inicio (ingreso, licencia) · home · edificios · catalogo · activos · etiquetas · reportes · paquetes · almacen · config · exportar
 ├─ assets/fonts/    Roboto (PDF con tildes y ñ)
 ├─ test/            pruebas automáticas y generador de capturas
 ├─ docs/            manuales (.md/.docx/.pdf), figuras e imágenes, ejemplos
@@ -711,21 +824,25 @@ spec_af_inventario/
 
 ### 14.2 Regla de codificación (resumen)
 ```
-CÓDIGO = EDIF(3) + AMB(2) + CTA(2) + AUX(3) + CORRELATIVO(5) = 15 dígitos
-Almacenado: 105030100400001          Presentado: 105-03-01.004-00001
+CÓDIGO = EDIF(3) + AMB(2) + CTA(2) + AUX(2) + CORRELATIVO(2) = 11 dígitos
+Almacenado: 02502352101              Impreso (sticker, QR, Excel, VSIAF): 025-02-35.21-01  → 15 caracteres
 ```
+El código **impreso** no puede pasar de **15 caracteres contando los 3 guiones y el punto**, por eso los 5 segmentos suman como máximo 11 dígitos.
+Puede redistribuirlos en *Configuración → Codificación* (p. ej. 3-2-2-2-2 o 2-2-2-2-3) mientras la suma sea ≤ 11.
 El correlativo se obtiene dentro de una transacción SQLite con:
 ```sql
 SELECT COALESCE(MAX(correlativo), 0) + 1 AS siguiente
 FROM activos_fijos
 WHERE id_edificio = ? AND id_ambiente = ? AND id_cta = ? AND id_aux_cta = ?;
 ```
-por eso reinicia en 1 en cada combinación distinta.
+por eso reinicia en 1 en cada combinación distinta. Los correlativos de códigos **anulados** siguen contando (quedan reservados).
 
-### 14.3 Tablas (esquema v2)
-`edificios`, `ambientes` (+`responsable`), `cuentas`, `aux_cta`, `activos_fijos` (+`color`, `uid`, `inventariador`,
-`fecha_modificacion`, `ficha_completa`, `sticker_impreso`), `config_codificacion`, `config_app` (entidad, logos, equipo, etiquetas)
-y `actas_visita`. Las bases de la versión anterior se migran automáticamente al abrir la nueva versión.
+### 14.3 Tablas (esquema v3)
+`edificios`, `ambientes` (+`responsable`), `cuentas` (+`tipo_ficha`), `aux_cta` (+`tipo_ficha`), `activos_fijos`
+(+`color`, `uid`, `inventariador`, `fecha_modificacion`, `ficha_completa`, `sticker_impreso`, `anulado`, `motivo_anulacion`, `fecha_anulacion`,
+`anulado_por`, `foto_4`, `tipo_ficha`, `datos_tec`, `situacion`), `config_codificacion`, `config_app`, `actas_visita`, y nuevas:
+`usuarios` (contraseñas con sal y hash), `sistema` (ID de equipo y licencia), `almacen_docs` y `almacen_items`.
+Las bases de versiones anteriores se migran automáticamente al abrir la nueva versión (y sus códigos de 15 dígitos se recodifican a 11 si caben).
 
 ### 14.4 Dónde se guardan los datos en el teléfono
 Almacenamiento privado de la app: `spec_af.db`, `fotos/` (imágenes comprimidas) y `config/` (logos).
@@ -736,3 +853,47 @@ Desinstalar la app los elimina; haga **respaldo** periódico (10.10) y **paquete
 - Defina la codificación antes del primer activo y úsela igual en todos los teléfonos.
 - Lleve hojas autoadhesivas A4 (3 × 8) o una impresora portátil; cargue la batería y libere ≥ 2 GB.
 - Al terminar cada jornada: paquete de resultados + respaldo, enviados a otro dispositivo.
+
+### 14.6 Estructura exacta del Excel del catálogo contable (plan de cuentas + auxiliares)
+
+La app importa **un solo libro `.xlsx`** con dos hojas de datos. Descargue la plantilla desde *Catálogo contable → ⬆ → Descargar plantilla Excel*
+(también está en `docs/ejemplos/plantilla_catalogo_contable.xlsx`). **Cada auxiliar pertenece a una cuenta** y se relaciona con ella por la columna `COD_CTA`.
+
+**Hoja `PLAN_DE_CUENTAS`** (fila 1 = encabezados; datos desde la fila 2)
+
+| Columna | ¿Obligatoria? | Contenido y reglas |
+|---|---|---|
+| `COD_CTA` | **Sí** | Código corto de la cuenta: solo dígitos; se completa con ceros al largo configurado (por defecto 2): `1` → `01` |
+| `PARTIDA` | No | Partida presupuestaria (ej. `43100`) |
+| `DESCRIPCION_PARTIDA` | No | Nombre de la partida |
+| `CUENTA` | No | Código contable completo (ej. `1.2.3.01`) |
+| `DESCRIPCION_CUENTA` | **Sí** | Nombre de la cuenta (ej. `MUEBLES Y ENSERES DE OFICINA`) |
+| `TIPO_FICHA` | No | `GENERAL` (por defecto), `VEHICULO` (ficha de revalúo técnico, 4 fotos) o `INMUEBLE` (avalúo técnico) |
+
+**Hoja `AUXILIARES`**
+
+| Columna | ¿Obligatoria? | Contenido y reglas |
+|---|---|---|
+| `COD_CTA` | **Sí** | Debe existir en `PLAN_DE_CUENTAS` (o ya estar cargada en la app). Es el vínculo auxiliar → cuenta |
+| `COD_AUX` | No | Solo dígitos (por defecto 2). **Si se deja vacío la app asigna el siguiente correlativo de esa cuenta** |
+| `DES_AUXILIAR` | **Sí** | Nombre del tipo de activo (SILLAS, MESAS ESCOLARES, CAMILLAS…) |
+| `TIPO_FICHA` | No | Vacío = hereda el de la cuenta |
+
+Ejemplo (extracto de la plantilla):
+
+| COD_CTA | PARTIDA | DESCRIPCION_CUENTA | TIPO_FICHA |
+|---|---|---|---|
+| 01 | 43100 | MUEBLES Y ENSERES DE OFICINA | GENERAL |
+| 05 | 43500 | EQUIPO DE TRANSPORTE, TRACCION Y ELEVACION | VEHICULO |
+| 06 | 41100 | EDIFICACIONES | INMUEBLE |
+
+| COD_CTA | COD_AUX | DES_AUXILIAR | TIPO_FICHA |
+|---|---|---|---|
+| 01 | 02 | SILLAS | |
+| 01 | *(vacío)* | MESAS ESCOLARES | |
+| 05 | 02 | VEHICULOS LIVIANOS (VAGONETAS, MINIBUSES) | VEHICULO |
+
+**Reglas:** los códigos deben tratarse como **texto** (si Excel quita el `0` inicial, la app lo repone) · importar dos veces el mismo archivo **no duplica**
+(actualiza por `COD_CTA` y por `COD_CTA + COD_AUX`) · las filas con error se informan al terminar y **las demás se importan** · después de importar,
+todo auxiliar nuevo creado en la app recibe el **siguiente correlativo de su cuenta** automáticamente. También se aceptan los dos archivos separados
+(*Importar solo Plan de Cuentas / solo Auxiliares*) con las mismas columnas en minúscula (`cod_cta, partida, descripcion_partida, cuenta, descripcion_cuenta` y `cod_cta, cod_aux, des_auxiliar`).

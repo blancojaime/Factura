@@ -1,20 +1,22 @@
-# SPEC-AF Inventario
+# JB-Activos
 
 App Flutter (Android/iOS) **100 % offline** para inventariar, fotografiar, codificar y exportar a Excel
-los activos fijos de una entidad municipal.
+los activos fijos de una entidad municipal. Autor: Jaime Blanco — Consultor Administrativo Financiero.
+(Antes llamada *SPEC-AF Inventario*.)
 
-## Funciones
-- **Edificios y ambientes** (códigos con ceros: `001`, `01`), sector, GPS (`geolocator`), fotos del edificio y del acta.
-- **Catálogo contable**: importar *Plan de Cuentas* y *Auxiliares* desde `.xlsx` o cargarlos a mano.
-  - Cuentas: `cod_cta, partida, descripcion_partida, cuenta, descripcion_cuenta`
-  - Auxiliares: `cod_cta, cod_aux, des_auxiliar`
-- **Activos fijos**: ficha completa, 4 fotos comprimidas a ≤1200 px (`fotos/` en el almacenamiento de la app), QR del código, alta en lote y duplicado en lote.
-- **Código único ≤ 15 caracteres**: `EDIF(3) + AMB(2) + CTA(2) + AUX(3) + CORRELATIVO(5)`.
-  El correlativo se calcula dentro de una transacción SQLite con
-  `SELECT COALESCE(MAX(correlativo),0)+1 … WHERE id_edificio=? AND id_ambiente=? AND id_cta=? AND id_aux_cta=?`,
-  por lo que **reinicia en 1 para cada combinación**. Las longitudes son editables (suma ≤ 15).
-- **Exportar**: Excel (`AUXILIAR`, `EDIFICIOS`, `AMBIENTES`, `CUENTAS`, `AUX_CTA`) o ZIP con Excel + fotos, compartible por WhatsApp/Bluetooth/correo.
-- **Respaldo/restauración** local (BD + fotos en un ZIP).
+## Descargar el APK (versión 3.0.0)
+`releases/JB-Activos_v3.0.0.apk` en este repositorio, o desde GitHub → *Actions* → último flujo verde → artefacto **jb-activos-apk**.
+Instalación y actualización: `docs/MANUAL_INSTALACION_Y_PRUEBAS.md` §0.1.
+
+## Funciones (v3.0)
+- **Ingreso con usuario y contraseña** (Administrador, Inventariador, Unidad de AF); **15 días de prueba** y **activación por equipo** (firma Ed25519; la clave privada no está en el repositorio).
+- **Edificios y ambientes** con responsable en lista desplegable (+ «registrar otro nombre»).
+- **Catálogo contable desde un Excel** (`PLAN_DE_CUENTAS` + `AUXILIARES`); auxiliares nuevos con correlativo automático.
+- **Código impreso ≤ 15 caracteres** con separadores, p. ej. `025-02-35.21-01` (segmentos configurables, suma ≤ 11 dígitos).
+- Eliminar con renumeración antes de imprimir; **anular** después, con reporte de anulados por edificio y ambiente.
+- **Fichas técnicas** de vehículos (revalúo) e inmuebles (avalúo) con 4 fotos y PDF individual.
+- **Unidad de Activos Fijos**: Acta de Conformidad → Ingreso → Salida → Acta de Entrega (PDF).
+- Stickers PDF, Reporte de Asignación, Acta de Visita, paquetes de trabajo/resultados y consolidación.
 
 ## Estructura
 ```
@@ -24,16 +26,11 @@ lib/
 test/                                  codificación, repositorio (SQLite), Excel, PDF, consolidación y migración
 ```
 
-## Novedades v2.0
-- Código con separadores `EDIF-AMB-CTA.AUX-CORR` (≤ 15 dígitos), ej. `025-02-35.021-00001`.
-- Codificación por lote (auxiliar → cuenta automática) y activos `PENDIENTE` hasta completar la ficha.
-- PDF de **stickers** (3×8, logo, entidad, edificio, ambiente, auxiliar, QR), **Reporte de Asignación** (PDF/Excel) y **Acta de Visita** (PDF).
-- Configuración de entidad, logos, equipo/inventariador.
-- **Paquetes de trabajo/resultados** (ZIP) y consolidación de varios inventariadores en una sola base.
-
-## Manuales
-- `docs/MANUAL_DE_USUARIO_Y_METODOLOGIA` (.md/.docx/.pdf): uso y metodología de campo, con capturas.
-Guía detallada de instalación y pruebas: `docs/MANUAL_INSTALACION_Y_PRUEBAS.md` (también en `.docx` y `.pdf`). Excel de ejemplo en `docs/ejemplos/`.
+## Manuales (`docs/`, en .md/.docx/.pdf)
+- `MANUAL_DE_USUARIO_Y_METODOLOGIA`: uso y metodología de campo.
+- `MANUAL_INSTALACION_Y_PRUEBAS`: instalación, actualización, pruebas y anexo con la estructura del Excel del catálogo.
+- `MANUAL_UNIDAD_ACTIVOS_FIJOS`: uso y pruebas del módulo de almacén.
+- `MANUAL_EMULADOR_PASO_A_PASO`: pruebas en emulador. Excel de ejemplo en `docs/ejemplos/`.
 
 ## Ejecutar
 ```bash

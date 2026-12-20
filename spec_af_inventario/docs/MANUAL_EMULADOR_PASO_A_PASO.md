@@ -278,7 +278,7 @@ La aplicación se abre sola en el celular virtual. Para usarla, haga clic con el
 | `R` | Reinicia la app desde cero |
 | `q` | Cierra la ejecución (la app queda instalada en el emulador) |
 
-# 8. Probar la aplicación (SPEC-AF Inventario)
+# 8. Probar la aplicación (JB-Activos)
 
 Siga el orden. Si algo no se comporta como se indica, anótelo en la tabla de la sección 9.
 
@@ -294,7 +294,7 @@ Siga el orden. Si algo no se comporta como se indica, anótelo en la tabla de la
 
 | N.º | Qué hacer | Resultado esperado |
 |---|---|---|
-| 1 | Abrir la app | Pantalla *SPEC-AF Inventario* con contadores en 0 y 9 botones |
+| 1 | Abrir la app | Pantalla *JB-Activos* con contadores en 0 y 9 botones |
 | 2 | **Configuración → Entidad:** escribir `Gobierno Autónomo Municipal de Sorata`, sigla `GAMS`, elegir el logo (`logo_ejemplo.png`) → **Guardar** | "Datos guardados"; se ve la miniatura del logo |
 | 3 | **Configuración → Codificación** | Suma 15/15 y ejemplo `025-02-35.021-00001`. Si sube a 16, no deja guardar |
 | 4 | **Configuración → Equipo:** código `INV1` y su nombre | Se guarda |
