@@ -68,7 +68,7 @@ Tiempo estimado: 20 minutos. Necesita un correo electrónico.
 ## Paso 3. Permitir el ingreso con usuario y contraseña (sin confirmación por correo)
 
 1. Menú izquierdo → **Authentication** → **Sign In / Providers** (o *Providers*) → **Email**.
-2. Asegúrese de que **Email** esté activado y **desactive «Confirm email»** (la aplicación usa usuarios como `maria` y los convierte internamente en `maria@jbactivos.app`; no son correos reales).
+2. Asegúrese de que **Email** esté activado y **desactive «Confirm email»** (la aplicación usa usuarios como `maria` y los convierte internamente en `maria@gmail.com`; no se envía ningún correo. El dominio interno se define en `EMAIL_DOMINIO` de `config.js` y debe ser un dominio real, porque Supabase rechaza dominios inexistentes («Email address … is invalid»)).
 3. Guarde (*Save*).
 
 ## Paso 4. Copiar la dirección y la clave pública
@@ -86,7 +86,8 @@ Abra el archivo **`config.js`** del sitio con el Bloc de notas y complete:
 ```
 export const CONFIG_WEB = {
   SUPABASE_URL: 'https://abcdwxyz.supabase.co',
-  SUPABASE_ANON_KEY: 'eyJhbGciOi...(su clave anon, larga)...',
+  SUPABASE_ANON_KEY: 'sb_publishable_...(su clave pública, larga)...',
+  EMAIL_DOMINIO: 'gmail.com',
 };
 ```
 
@@ -326,6 +327,8 @@ Activo solo si el administrador lo habilitó. Flujo: **Acta de conformidad (prov
 |---|---|---|
 | Dice **DEMO** aunque configuré Supabase | `config.js` sin guardar, con comillas dobles raras, o el navegador tiene la versión vieja | Revise `config.js`; en el navegador recargue con Ctrl+F5; en la PWA instalada, ciérrela y ábrala dos veces |
 | «No hay conexión con el servidor» al ingresar | Sin internet o URL mal copiada | Verifique la URL (`https://…supabase.co`) y su conexión |
+| «email rate limit exceeded» o «Supabase está intentando enviar un correo de confirmación» al registrar | «Confirm email» sigue activado en Supabase | Authentication → Sign In / Providers → Email → desactive «Confirm email» y guarde; borre el usuario en Authentication → Users si aparece; espere 1 minuto y reintente |
+| «Email address … is invalid» al registrar | `EMAIL_DOMINIO` vacío o con un dominio inexistente | Use `EMAIL_DOMINIO: 'gmail.com'` en `config.js` |
 | «Usuario o contraseña incorrectos» con un usuario nuevo | «Confirm email» sigue activo (Paso 3) | Desactívelo en Authentication → Providers → Email y cree de nuevo el usuario |
 | Ingreso y veo «Acceso pendiente» | Aún sin rol | El administrador debe asignarle rol en Configuración → Usuarios |
 | *Probar conexión* muestra ✗ en tablas | No se ejecutó `schema.sql` | Repita el Paso 2 |
@@ -340,7 +343,9 @@ Activo solo si el administrador lo habilitó. Flujo: **Acta de conformidad (prov
 
 Se probó de forma automática y repetida, en un navegador real (Chromium), el **flujo completo en modo DEMO**: ingreso, configuración, importación del catálogo (incluido un Excel creado por la app móvil), edificios/ambientes con responsable, codificación, fichas con fotos, ficha técnica de vehículo, stickers, eliminación con renumeración, anulación con reemplazo, reportes y actas, módulo completo de la Unidad AF, exportación e importación sin duplicados, y la vista en teléfono. También se verificó que **la app móvil importa el Excel generado por la web** y que el **esquema SQL y las reglas de seguridad** funcionan en un PostgreSQL real.
 
-**Lo que no pudo verificarse en el entorno de desarrollo:** la conexión contra **un proyecto Supabase real** (no hay acceso a su cuenta). El código usa las funciones estándar de Supabase y la pantalla **Configuración → Probar conexión** le indica en 10 segundos si todo está bien conectado. Si algo falla en su primera prueba (Paso 5 y guion §11), envíe la captura del mensaje para corregirlo.
+Además se probó el **modo en línea contra un servidor Supabase simulado** (registro, primer usuario administrador, ingreso, usuarios creados por el administrador sin cerrar su sesión, catálogo, edificios, codificación con conflicto de código resuelto, fotos, recarga con sesión, cola sin conexión y «Probar conexión»).
+
+**Lo que no pudo verificarse en el entorno de desarrollo:** la conexión contra **un proyecto Supabase real** (no hay acceso a su cuenta); la primera prueba real la hizo el usuario y destapó dos detalles (dominio de correo interno y «Confirm email»), ya corregidos y documentados. El código usa las funciones estándar de Supabase y la pantalla **Configuración → Probar conexión** le indica en 10 segundos si todo está bien conectado. Si algo falla en su primera prueba (Paso 5 y guion §11), envíe la captura del mensaje para corregirlo.
 
 # 14. Anexos
 

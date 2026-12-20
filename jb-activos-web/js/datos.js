@@ -34,6 +34,16 @@ async function hash(clave, sal) {
   return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 export const emailDe = (usuario) => `${usuario.toLowerCase().trim()}@${CONFIG_WEB.EMAIL_DOMINIO || 'gmail.com'}`;
+const AVISO_CONFIRM = 'Supabase está intentando enviar un correo de confirmación. Entre a Supabase → Authentication → Sign In / Providers → Email, DESACTIVE «Confirm email», guarde, borre el usuario en Authentication → Users si aparece, y reintente.';
+export function traducirError(msg) {
+  const m = String(msg || '');
+  if (/rate limit|over_email_send/i.test(m)) return AVISO_CONFIRM;
+  if (/not confirmed|email_not_confirmed/i.test(m)) return AVISO_CONFIRM;
+  if (/already registered|already been registered|already exists/i.test(m)) return 'Ese usuario ya existe.';
+  if (/invalid login/i.test(m)) return 'Usuario o contraseña incorrectos.';
+  if (/fetch|network|Load failed/i.test(m)) return 'No hay conexión con el servidor. Revise su internet.';
+  return m;
+}
 export const usuarioValido = (u) => /^[a-z0-9._-]{3,30}$/.test(u);
 
 // ───────────────────────── Modo DEMO (local) ─────────────────────────
@@ -115,8 +125,7 @@ export class SupabaseBackend {
   async login(usuario, clave) {
     let r; try { r = await this.sb.auth.signInWithPassword({ email: emailDe(usuario), password: clave }); } catch (e) { throw new Error('No hay conexión con el servidor. Revise su internet.'); }
     const { data, error } = r;
-    if (error && /fetch|network/i.test(error.message)) throw new Error('No hay conexión con el servidor. Revise su internet.');
-    if (error) throw new Error(error.message.includes('Invalid login') ? 'Usuario o contraseña incorrectos.' : error.message);
+    if (error) throw new Error(traducirError(error.message));
     await this._cargarPerfil(data.user);
     return this._ses;
   }
@@ -127,7 +136,8 @@ export class SupabaseBackend {
     // Cliente aparte para no cambiar la sesión actual (el administrador crea usuarios).
     const aux = window.supabase.createClient(CONFIG_WEB.SUPABASE_URL, CONFIG_WEB.SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data, error } = await aux.auth.signUp({ email: emailDe(usuario), password: clave, options: { data: { nombre: nombre || usuario } } });
-    if (error) throw new Error(error.message.includes('already') ? 'Ese usuario ya existe.' : error.message);
+    if (error) throw new Error(traducirError(error.message));
+    if (data.user && !data.session) throw new Error(AVISO_CONFIRM);
     if (this._ses && this._ses.rol === 'ADMIN' && rol && data.user) await this.actualizarPerfil(data.user.id, { rol });
     return data.user;
   }
