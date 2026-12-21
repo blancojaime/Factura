@@ -1,10 +1,10 @@
 ---
 title: "JB-Activos — Manual de instalación y guía de pruebas"
-subtitle: "Versión 3.0"
+subtitle: "Versión 3.1"
 lang: es
 ---
 
-Versión del manual: 3.0 · Aplicación: **JB-Activos** 3.0.0 (carpeta `spec_af_inventario`, esquema de datos v3)
+Versión del manual: 3.1 · Aplicación: **JB-Activos** 3.1.0 (carpeta `spec_af_inventario`, esquema de datos v3)
 
 Este manual explica, paso a paso, cómo (A) preparar la computadora, (B) obtener el código,
 (C) instalar la aplicación en un celular o emulador y (D) ejecutar una batería de pruebas
@@ -111,6 +111,21 @@ instalador por usted cada vez que se actualiza el código.
 > La licencia (clave de activación) no viaja en el respaldo: está atada al **ID del equipo**; al restaurar en el mismo teléfono se conserva.
 
 ---
+
+## 0.2 Compatibilidad: ¿en qué celulares funciona el APK?
+
+| Aspecto | Requisito |
+|---------|-----------|
+| Sistema | **Android 7.0 (API 24) o superior**. No funciona en Android 6 o anterior. |
+| Procesador | ARM 32 bits, ARM 64 bits y x86_64 (emuladores). Un solo APK sirve para todos. |
+| iPhone / iPad | **No hay APK**; requiere compilar para iOS (sección 9). Para iPhone use la versión web (PWA). |
+| Cámara | Opcional (sin cámara no hay fotos, el resto funciona). Permiso CAMERA. |
+| GPS | Opcional. Permiso de ubicación para guardar coordenadas. |
+| Internet | **No se necesita** para trabajar. Solo para enviar archivos. |
+| Espacio | 300 MB libres más las fotos (aprox. 0,3–1 MB por foto). |
+| Pantallas | Teléfonos y tabletas; los formularios se adaptan a una sola columna. |
+
+**Actualizar de la 3.0 a la 3.1.** Haga primero *Exportar y respaldo → Respaldo completo*. Si Android indica *conflicto de firma* (el APK de GitHub puede venir firmado con otra llave de depuración), desinstale la versión anterior, instale la 3.1 y restaure el respaldo.
 
 ## 1. Requisitos
 
@@ -701,6 +716,35 @@ la búsqueda es fluida, el PDF de una hoja de 24 etiquetas se genera en segundos
 Se prueba con el manual específico **`MANUAL_UNIDAD_ACTIVOS_FIJOS`** (acta de conformidad del proveedor → ingreso a almacén → salida y acta de entrega).
 
 ---
+
+### 10.14 Novedades 3.1: íconos, almacén y carpeta de trabajo
+
+**A. Íconos y movimiento.** **[Esperado]** Todos los botones muestran íconos de colores dentro de un círculo blanco; **nada se anima** (sin transiciones, sin rebotes, sin ondas al tocar).
+
+**B. Unidad de Activos Fijos (almacén).** *2 · Almacén → Recepción → Acta de proveedor* y *Salida*. **[Esperado]** Cada campo ocupa su propia fila con separación de 14 px, títulos de sección en negrita, el desplegable a todo el ancho y la comisión en tarjetas; ningún campo se superpone con otro, ni en pantallas pequeñas.
+
+![Acta de proveedor](figuras/v31/11d_acta_proveedor.png)
+
+**C. Mi carpeta de trabajo.** *8 · Mi carpeta de trabajo*.
+1. **[Acción]** Con la app recién configurada abra la pantalla. **[Esperado]** Tarjeta de plan vacía y la lista *ANTES de salir a campo* con pendientes.
+2. **[Acción]** Pulse **Instalar carpeta** y elija una carpeta de trabajo generada por la web (o `test/fixtures/carpeta_trabajo_web.xlsx`). **[Esperado]** Se aplican entidad, logo, codificación, catálogo, edificios y ambientes asignados; el plan muestra inventariador, código `INVn` y fechas; el código de inventariador queda fijado.
+3. **[Acción]** Codifique un activo en un ambiente asignado. **[Esperado]** El correlativo continúa tras los activos ya incluidos en la carpeta.
+4. **[Acción]** Pulse **Crear carpeta de entrega (ZIP)**. **[Esperado]** Archivo `JB-Activos_ENTREGA_<edif>_<INVn>_<fecha>.zip` con `inventario.xlsx` y `fotos/`; el CONFIG lleva `cod_inventariador` y `plan_*`.
+
+![Mi carpeta de trabajo](figuras/v31/10b_carpeta_trabajo.png)
+
+### 10.15 Funciones y procedimientos por rol (detalle)
+
+**Coordinador (con o sin web).** Prepara y valida: entidad y logo; formato de código; catálogo contable; edificios y ambientes; asignación de ambientes disjuntos por inventariador; carpetas de trabajo; recepción y consolidación; resolución de conflictos; reimpresión de stickers; informes (Asignación, Acta de visita, ficha técnica); exportación Excel y respaldo. En web, vea *Manual de coordinación e inventariadores*.
+
+**Coordinador solo con móvil.** Configura todo en su teléfono y crea *paquetes de trabajo* por edificio/ambientes (*7 · Paquetes*); los inventariadores los importan; recibe *paquetes de resultados* y los combina con **Importar paquetes** (varios a la vez).
+
+**Inventariador.** (1) Instala la APK. (2) Instala su carpeta de trabajo (*8*). (3) Verifica la lista previa. (4) Codifica por ambiente (*4*), completa fichas y 3 fotos (*5*), imprime stickers (*6*). (5) Revisa la lista final y crea la carpeta de entrega (*8*). (6) Envía el ZIP y conserva el respaldo hasta la confirmación.
+
+**Almacén.** Registra ingresos (acta de proveedor con comisión), existencias y salidas (*2 · Almacén*); emite documentos PDF; ver *Manual de la Unidad de Activos Fijos*.
+
+**Reglas que protegen los datos.** Los códigos no se reutilizan; un sticker impreso solo se *anula*; el importador nunca sobrescribe datos distintos con el mismo código (los reporta como conflicto); la reimportación del mismo ZIP no duplica.
+
 
 ## 11. Prueba sin conexión (modo campo)
 

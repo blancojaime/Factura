@@ -1,6 +1,6 @@
 ---
 title: "JB-Activos Web (PWA) — Manual de instalación, uso y pruebas"
-subtitle: "Aplicación web progresiva en línea, complemento de la app móvil JB-Activos · Versión 1.0"
+subtitle: "Aplicación web progresiva en línea, complemento de la app móvil JB-Activos · Versión 1.1"
 lang: es
 ---
 
@@ -260,6 +260,20 @@ Activo solo si el administrador lo habilitó. Flujo: **Acta de conformidad (prov
 * **Paquete de resultados del edificio**, **Excel completo** y **ZIP con Excel + fotos** (respaldo y entrega).
 * **Plantilla del catálogo.**
 
+## 7.11 Novedades de la versión 1.1
+
+**Eliminar cuentas y auxiliares.** En *Catálogo* marque casillas (o **Seleccionar todo**) y pulse **Eliminar seleccionados**. Se eliminan las que no tienen activos; las que sí tienen quedan bloqueadas y se informa.
+
+**Configuración sin pérdidas.** Lo que escriba en *Entidad* y los logos que elija **ya no desaparecen** cuando la pantalla se refresca sola (cada 45 s en línea) ni al cambiar de pestaña; se conserva el borrador hasta pulsar **Guardar**. Los logos muestran vista previa inmediata.
+
+**Sticker con el nombre completo de la entidad.** El texto se reduce y usa hasta 3 líneas; los encabezados de todos los PDF también ajustan nombres largos.
+
+**🗓 Planificación (coordinador).** Cree una tarea por inventariador móvil: usuario, código `INVn`, fechas, instrucciones y ambientes. Desde la fila descargue la **📁 Carpeta de trabajo** (ZIP con `inventario.xlsx`, logos en `config/`, `LEEME_INVENTARIADOR.txt`, `ORDEN_DE_TRABAJO_INVn.pdf` y `plan.json`) y la **📄 Orden** en PDF. La tabla muestra avance, cruces de asignación y ambientes sin asignar. Estados: PLANIFICADA, CARPETA ENTREGADA, EN CAMPO, ENTREGADA, CONSOLIDADA. El plan se guarda en la tabla `config` (clave `plan`): **no requiere cambios de SQL**. El inventariador ve su asignación en *Inicio*.
+
+**Importación de entregas móviles.** Reconoce el ZIP por `plan_id` o por el código de inventariador, aunque el ZIP esté dentro de una carpeta; sube fotos de 4 en 4; avisa de descripciones de catálogo diferentes y cuentas inexistentes; marca la tarea *ENTREGADA*. Los códigos repetidos se muestran como **conflictos**, sin sobrescribir, y el botón **Resolver** asigna el siguiente correlativo libre y deja el sticker como pendiente de reimpresión.
+
+Flujo completo: *Manual de coordinación e inventariadores móviles*.
+
 # 8. Flujo recomendado de un proyecto combinando ambas herramientas
 
 1. **Coordinador (Web):** configura entidad y codificación, importa el catálogo, crea edificios y ambientes, crea los usuarios.
@@ -354,6 +368,9 @@ Además se probó el **modo en línea contra un servidor Supabase simulado** (re
 `perfiles` (usuarios y roles) · `config` (entidad y codificación) · `edificios` · `ambientes` · `cuentas` · `aux_cta` · `activos` (un registro por activo; `codigo_num` único) · `docs_almacen` (actas y formularios, con sus ítems) · depósito de fotos `fotos`.
 
 ## 14.2 Archivos del proyecto
+
+Desde 1.1 se añade `js/vistas4.js` (Planificación).
+
 
 | Ruta | Contenido |
 |---|---|
