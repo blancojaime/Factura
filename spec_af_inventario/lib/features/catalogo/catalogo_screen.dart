@@ -67,13 +67,13 @@ class CatalogoScreen extends ConsumerWidget {
         title: const Text('Catálogo contable'),
         actions: [
           PopupMenuButton<String>(
-            icon: const Icon(Icons.upload_file),
+            icon: const Ic(Icons.upload_file),
             tooltip: 'Importar Excel',
             onSelected: (v) => _menu(context, ref, v),
             itemBuilder: (_) => const [
-              PopupMenuItem(value: 'catalogo', child: ListTile(leading: Icon(Icons.library_books), title: Text('Importar catálogo completo (1 Excel)'), dense: true)),
-              PopupMenuItem(value: 'plantilla', child: ListTile(leading: Icon(Icons.download), title: Text('Descargar plantilla Excel'), dense: true)),
-              PopupMenuItem(value: 'exportar', child: ListTile(leading: Icon(Icons.ios_share), title: Text('Exportar catálogo actual'), dense: true)),
+              PopupMenuItem(value: 'catalogo', child: ListTile(leading: Ic(Icons.library_books), title: Text('Importar catálogo completo (1 Excel)'), dense: true)),
+              PopupMenuItem(value: 'plantilla', child: ListTile(leading: Ic(Icons.download), title: Text('Descargar plantilla Excel'), dense: true)),
+              PopupMenuItem(value: 'exportar', child: ListTile(leading: Ic(Icons.ios_share), title: Text('Exportar catálogo actual'), dense: true)),
               PopupMenuDivider(),
               PopupMenuItem(value: 'cta', child: Text('Importar solo Plan de Cuentas (.xlsx)')),
               PopupMenuItem(value: 'aux', child: Text('Importar solo Auxiliares (.xlsx)')),
@@ -83,7 +83,7 @@ class CatalogoScreen extends ConsumerWidget {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _dialogoCuenta(context, ref),
-        icon: const Icon(Icons.add),
+        icon: const Ic(Icons.add),
         label: const Text('Cuenta'),
       ),
       body: async.when(
@@ -249,7 +249,7 @@ class _CuentaTile extends ConsumerWidget {
                 subtitle: (x['tipo_ficha'] as String?) == null ? null : Text(nombreTipoFicha(x['tipo_ficha'] as String)),
                 onTap: () => _dialogoAux(context, ref, idCta, x),
                 trailing: IconButton(
-                  icon: const Icon(Icons.delete_outline, size: 20),
+                  icon: const Ic(Icons.delete_outline, size: 20),
                   onPressed: () async {
                     if (!await confirmar(context, 'Eliminar auxiliar', '¿Eliminar "${x['des_auxiliar']}"?')) return;
                     try {
@@ -264,8 +264,8 @@ class _CuentaTile extends ConsumerWidget {
           orElse: () => const <Widget>[],
         ),
         OverflowBar(children: [
-          TextButton.icon(onPressed: () => _dialogoAux(context, ref, idCta), icon: const Icon(Icons.add), label: const Text('Auxiliar')),
-          TextButton.icon(onPressed: () => _dialogoCuenta(context, ref, cuenta), icon: const Icon(Icons.edit), label: const Text('Editar cuenta')),
+          TextButton.icon(onPressed: () => _dialogoAux(context, ref, idCta), icon: const Ic(Icons.add), label: const Text('Auxiliar')),
+          TextButton.icon(onPressed: () => _dialogoCuenta(context, ref, cuenta), icon: const Ic(Icons.edit), label: const Text('Editar cuenta')),
           TextButton.icon(
             onPressed: () async {
               if (!await confirmar(context, 'Eliminar cuenta', 'Se eliminarán también sus auxiliares. ¿Continuar?')) return;
@@ -276,7 +276,7 @@ class _CuentaTile extends ConsumerWidget {
                 if (context.mounted) aviso(context, mensajeError(e), error: true);
               }
             },
-            icon: const Icon(Icons.delete_outline),
+            icon: const Ic(Icons.delete_outline),
             label: const Text('Eliminar'),
           ),
         ]),

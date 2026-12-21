@@ -50,7 +50,7 @@ class _PuertaInicioState extends ConsumerState<PuertaInicio> {
     } else {
       contenido = const HomeScreen(key: ValueKey('home'));
     }
-    return AnimatedSwitcher(duration: const Duration(milliseconds: 450), child: contenido);
+    return contenido;
   }
 }
 
@@ -63,12 +63,7 @@ class PantallaPresentacion extends StatelessWidget {
       body: Container(
         decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kAzulOscuro, kAzul, kAzulClaro])),
         child: Center(
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: 1),
-            duration: const Duration(milliseconds: 900),
-            curve: Curves.easeOutBack,
-            builder: (_, v, child) => Opacity(opacity: v.clamp(0, 1), child: Transform.scale(scale: 0.6 + 0.4 * v, child: child)),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
               Container(
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(28), boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 24, offset: Offset(0, 10))]),
@@ -81,7 +76,6 @@ class PantallaPresentacion extends StatelessWidget {
               const SizedBox(height: 28),
               const SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 3, color: Colors.white)),
             ]),
-          ),
         ),
       ),
     );

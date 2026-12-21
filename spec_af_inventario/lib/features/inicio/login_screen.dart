@@ -131,7 +131,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             controller: _u,
             autofocus: true,
             textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(labelText: 'Usuario', prefixIcon: Icon(Icons.person_outline)),
+            decoration: const InputDecoration(labelText: 'Usuario', prefixIcon: IcCampo(Icons.person_outline)),
             autocorrect: false,
           ),
           const SizedBox(height: 12),
@@ -141,7 +141,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             onSubmitted: (_) => _ingresar(),
             decoration: InputDecoration(
               labelText: 'Contraseña',
-              prefixIcon: const Icon(Icons.lock_outline),
+              prefixIcon: const IcCampo(Icons.lock_outline),
               suffixIcon: IconButton(icon: Icon(_ver ? Icons.visibility_off : Icons.visibility), onPressed: () => setState(() => _ver = !_ver)),
             ),
           ),
@@ -149,7 +149,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           const SizedBox(height: 16),
           FilledButton.icon(
             onPressed: _ocupado ? null : _ingresar,
-            icon: _ocupado ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.login),
+            icon: _ocupado ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Ic(Icons.login),
             label: const Text('Ingresar'),
           ),
           TextButton(onPressed: _recuperar, child: const Text('¿Olvidó la contraseña del administrador?')),
@@ -209,16 +209,16 @@ class _CrearAdminScreenState extends ConsumerState<CrearAdminScreen> {
   Widget build(BuildContext context) {
     return FondoAcceso(
       hijo: _TarjetaAcceso(titulo: 'Bienvenido a JB-Activos', subtitulo: 'Cree el usuario administrador. Con él podrá crear los demás usuarios (inventariadores y Unidad de Activos Fijos).', hijos: [
-        TextField(controller: _nombre, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Nombre completo *', prefixIcon: Icon(Icons.badge_outlined))),
+        TextField(controller: _nombre, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Nombre completo *', prefixIcon: IcCampo(Icons.badge_outlined))),
         const SizedBox(height: 12),
-        TextField(controller: _usuario, autocorrect: false, decoration: const InputDecoration(labelText: 'Usuario *', prefixIcon: Icon(Icons.person_outline))),
+        TextField(controller: _usuario, autocorrect: false, decoration: const InputDecoration(labelText: 'Usuario *', prefixIcon: IcCampo(Icons.person_outline))),
         const SizedBox(height: 12),
-        TextField(controller: _c1, obscureText: true, decoration: const InputDecoration(labelText: 'Contraseña * (mín. 6)', prefixIcon: Icon(Icons.lock_outline))),
+        TextField(controller: _c1, obscureText: true, decoration: const InputDecoration(labelText: 'Contraseña * (mín. 6)', prefixIcon: IcCampo(Icons.lock_outline))),
         const SizedBox(height: 12),
-        TextField(controller: _c2, obscureText: true, decoration: const InputDecoration(labelText: 'Repetir contraseña *', prefixIcon: Icon(Icons.lock_reset))),
+        TextField(controller: _c2, obscureText: true, decoration: const InputDecoration(labelText: 'Repetir contraseña *', prefixIcon: IcCampo(Icons.lock_reset))),
         if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
         const SizedBox(height: 16),
-        FilledButton.icon(onPressed: _crear, icon: const Icon(Icons.check), label: const Text('Crear administrador y entrar')),
+        FilledButton.icon(onPressed: _crear, icon: const Ic(Icons.check), label: const Text('Crear administrador y entrar')),
         const SizedBox(height: 8),
         const Text('Guarde su contraseña en un lugar seguro. Si la olvida, solo el autor del sistema puede generar un código de recuperación.', style: TextStyle(fontSize: 12)),
       ]),

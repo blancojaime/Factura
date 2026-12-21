@@ -171,7 +171,7 @@ class _EtiquetasScreenState extends ConsumerState<EtiquetasScreen> {
                       Expanded(
                         child: FilledButton.icon(
                           onPressed: n == 0 || _ocupado ? null : () => _generar(lista, porHoja),
-                          icon: const Icon(Icons.picture_as_pdf),
+                          icon: const Ic(Icons.picture_as_pdf),
                           label: Text('Generar PDF ($n)'),
                         ),
                       ),

@@ -50,19 +50,19 @@ class _ActivosScreenState extends ConsumerState<ActivosScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(_sel.isEmpty ? (_soloAnulados ? 'Códigos ANULADOS' : 'Activos fijos') : '${_sel.length} seleccionado(s)'),
-        leading: _sel.isEmpty ? null : IconButton(icon: const Icon(Icons.close), onPressed: () => setState(_sel.clear)),
-        actions: [if (_sel.isNotEmpty) IconButton(icon: const Icon(Icons.delete_sweep), tooltip: 'Eliminar seleccionados', onPressed: _eliminarSel)],
+        leading: _sel.isEmpty ? null : IconButton(icon: const Ic(Icons.close), onPressed: () => setState(_sel.clear)),
+        actions: [if (_sel.isNotEmpty) IconButton(icon: const Ic(Icons.delete_sweep), tooltip: 'Eliminar seleccionados', onPressed: _eliminarSel)],
       ),
       floatingActionButton: _soloAnulados ? null : FloatingActionButton.extended(
         onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => ActivoForm(idEdificio: _idEdif, idAmbiente: _idAmb))),
-        icon: const Icon(Icons.add),
+        icon: const Ic(Icons.add),
         label: const Text('Activo'),
       ),
       body: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
           child: TextField(
-            decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Buscar código, descripción, serie, marca…'),
+            decoration: const InputDecoration(prefixIcon: IcCampo(Icons.search), hintText: 'Buscar código, descripción, serie, marca…'),
             onChanged: (v) => setState(() => _texto = v),
           ),
         ),
@@ -112,7 +112,7 @@ class _ActivosScreenState extends ConsumerState<ActivosScreen> {
                 onSelected: (v) => setState(() => _soloPendientes = v),
               ),
               FilterChip(
-                avatar: const Icon(Icons.block, size: 16),
+                avatar: const Ic(Icons.block, size: 16),
                 label: const Text('Anulados'),
                 selected: _soloAnulados,
                 onSelected: (v) => setState(() {
@@ -148,17 +148,17 @@ class _ActivosScreenState extends ConsumerState<ActivosScreen> {
                           height: 52,
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(6),
-                            child: foto == null ? const Icon(Icons.inventory_2_outlined) : MiniaturaFoto(ruta: foto),
+                            child: foto == null ? const Ic(Icons.inventory_2_outlined) : MiniaturaFoto(ruta: foto),
                           ),
                         ),
                         title: Text(a['descripcion'].toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: anulado ? const TextStyle(decoration: TextDecoration.lineThrough) : null),
                         trailing: anulado
                             ? const Chip(label: Text('ANULADO'), backgroundColor: Color(0xFFFFCDD2), visualDensity: VisualDensity.compact)
                             : Row(mainAxisSize: MainAxisSize.min, children: [
-                                if (tf == 'VEHICULO') const Icon(Icons.local_shipping, color: Color(0xFF6A1B9A), size: 20),
-                                if (tf == 'INMUEBLE') const Icon(Icons.home_work, color: Color(0xFF00897B), size: 20),
+                                if (tf == 'VEHICULO') const Ic(Icons.local_shipping, color: Color(0xFF6A1B9A), size: 16),
+                                if (tf == 'INMUEBLE') const Ic(Icons.home_work, color: Color(0xFF00897B), size: 16),
                                 const SizedBox(width: 4),
-                                a['ficha_completa'] == 1 ? const Icon(Icons.check_circle, color: Colors.green) : const Icon(Icons.pending_actions, color: Colors.orange),
+                                a['ficha_completa'] == 1 ? const Ic(Icons.check_circle, color: Colors.green) : const Ic(Icons.pending_actions, color: Colors.orange),
                               ]),
                         subtitle: Text('${a['codigo_fmt']} · ${a['estado']}\n${a['des_edificio']} / ${a['des_ambiente']}', maxLines: 2, overflow: TextOverflow.ellipsis),
                         isThreeLine: true,

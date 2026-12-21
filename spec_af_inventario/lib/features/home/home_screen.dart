@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -7,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../app_theme.dart';
 import '../../core/providers/providers.dart';
 import '../../core/seguridad/licencia_service.dart';
+import '../../core/widgets/comunes.dart';
 import '../activos/activos_screen.dart';
 import '../activos/codificar_screen.dart';
 import '../almacen/almacen_hub_screen.dart';
@@ -16,6 +15,7 @@ import '../edificios/edificios_screen.dart';
 import '../etiquetas/etiquetas_screen.dart';
 import '../exportar/exportar_screen.dart';
 import '../inicio/activacion_screen.dart';
+import '../paquetes/carpeta_trabajo_screen.dart';
 import '../paquetes/paquetes_screen.dart';
 import '../reportes/reportes_screen.dart';
 
@@ -49,6 +49,7 @@ class HomeScreen extends ConsumerWidget {
         _Opcion(Icons.inventory_2, '5 · Fichas de activos', const [Color(0xFF1565C0), Color(0xFF64B5F6)], () => const ActivosScreen()),
         _Opcion(Icons.assessment, '6 · Reportes y actas', const [Color(0xFFC62828), Color(0xFFEF9A9A)], () => const ReportesScreen()),
         _Opcion(Icons.merge_type, '7 · Paquetes y consolidación', const [Color(0xFF283593), Color(0xFF7986CB)], () => const PaquetesScreen()),
+        _Opcion(Icons.folder_special, '8 · Mi carpeta de trabajo', const [Color(0xFF00838F), Color(0xFF4DD0E1)], () => const CarpetaTrabajoScreen()),
         _Opcion(Icons.backup, 'Exportar y respaldo', const [Color(0xFF2E7D32), Color(0xFF81C784)], () => const ExportarScreen()),
       ],
       if (verAlm)
@@ -68,7 +69,7 @@ class HomeScreen extends ConsumerWidget {
           if (user != null)
             PopupMenuButton<String>(
               tooltip: 'Mi cuenta',
-              icon: const Icon(Icons.account_circle),
+              icon: const Ic(Icons.account_circle),
               onSelected: (v) {
                 if (v == 'salir') ref.read(sesionProvider.notifier).state = null;
                 if (v == 'lic') Navigator.push(context, MaterialPageRoute<void>(builder: (_) => ActivacionScreen(info: lic!)));
@@ -76,9 +77,9 @@ class HomeScreen extends ConsumerWidget {
               },
               itemBuilder: (_) => [
                 PopupMenuItem(enabled: false, child: Text('${user.nombre}\n${user.usuario} · ${nombreRolUsuario(user.rol)}')),
-                const PopupMenuItem(value: 'clave', child: ListTile(leading: Icon(Icons.password), title: Text('Cambiar mi contraseña'), dense: true)),
-                if (lic != null) const PopupMenuItem(value: 'lic', child: ListTile(leading: Icon(Icons.verified_user), title: Text('Licencia'), dense: true)),
-                const PopupMenuItem(value: 'salir', child: ListTile(leading: Icon(Icons.logout), title: Text('Cerrar sesión'), dense: true)),
+                const PopupMenuItem(value: 'clave', child: ListTile(leading: Ic(Icons.password), title: Text('Cambiar mi contraseña'), dense: true)),
+                if (lic != null) const PopupMenuItem(value: 'lic', child: ListTile(leading: Ic(Icons.verified_user), title: Text('Licencia'), dense: true)),
+                const PopupMenuItem(value: 'salir', child: ListTile(leading: Ic(Icons.logout), title: Text('Cerrar sesión'), dense: true)),
               ],
             ),
         ],
@@ -115,12 +116,9 @@ class HomeScreen extends ConsumerWidget {
               childAspectRatio: 1.3,
               children: [
                 for (var i = 0; i < opciones.length; i++)
-                  _Entrada(
-                    indice: i,
-                    child: _TileAnimado(
-                      opcion: opciones[i],
-                      onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => opciones[i].destino())),
-                    ),
+                  _Tile(
+                    opcion: opciones[i],
+                    onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => opciones[i].destino())),
                   ),
               ],
             ),
@@ -149,11 +147,11 @@ Future<void> cambiarClavePropia(BuildContext context, WidgetRef ref) async {
     context: context,
     builder: (c) => AlertDialog(
       title: const Text('Cambiar mi contraseña'),
-      content: Column(mainAxisSize: MainAxisSize.min, children: [
+      content: Column(mainAxisSize: MainAxisSize.min, children: espaciar(h: 10, [
         TextField(controller: a, obscureText: true, decoration: const InputDecoration(labelText: 'Contraseña actual')),
         TextField(controller: n, obscureText: true, decoration: const InputDecoration(labelText: 'Contraseña nueva (mín. 6)')),
         TextField(controller: r, obscureText: true, decoration: const InputDecoration(labelText: 'Repetir contraseña nueva')),
-      ]),
+      ])),
       actions: [
         TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
         FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Cambiar')),
@@ -182,7 +180,7 @@ class _Saludo extends StatelessWidget {
           boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 8, offset: Offset(0, 3))],
         ),
         child: Row(children: [
-          const CircleAvatar(backgroundColor: Colors.white, child: Icon(Icons.person, color: kAzulOscuro)),
+          const CircleAvatar(backgroundColor: Colors.white, child: Ic(Icons.person, color: kAzulOscuro)),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -201,7 +199,7 @@ class _BannerLicencia extends StatelessWidget {
   Widget build(BuildContext context) => Card(
         color: const Color(0xFFFFF3E0),
         child: ListTile(
-          leading: const Icon(Icons.hourglass_bottom, color: Color(0xFFEF6C00)),
+          leading: const Ic(Icons.hourglass_bottom, color: Color(0xFFEF6C00)),
           title: Text(info.resumen, style: const TextStyle(fontWeight: FontWeight.w600)),
           subtitle: const Text('Toque para activar con el código del autor'),
           onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => ActivacionScreen(info: info))),
@@ -220,7 +218,7 @@ class _Dato extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
           child: Column(children: [
-            Icon(icono, color: color, size: 22),
+            Ic(icono, color: color, size: 20),
             const SizedBox(height: 2),
             FittedBox(child: Text(valor, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: color))),
             Text(etiqueta, style: Theme.of(context).textTheme.labelSmall),
@@ -229,71 +227,28 @@ class _Dato extends StatelessWidget {
       );
 }
 
-/// Entrada escalonada (aparece deslizando y con fundido).
-class _Entrada extends StatelessWidget {
-  const _Entrada({required this.indice, required this.child});
-  final int indice;
-  final Widget child;
-  @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: 1),
-        duration: Duration(milliseconds: 350 + indice * 90),
-        curve: Curves.easeOutCubic,
-        builder: (_, v, c) => Opacity(opacity: v, child: Transform.translate(offset: Offset(0, 24 * (1 - v)), child: c)),
-        child: child,
-      );
-}
-
-/// Tarjeta con degradado y un icono con movimiento suave y continuo.
-class _TileAnimado extends StatefulWidget {
-  const _TileAnimado({required this.opcion, required this.onTap});
+/// Tarjeta con degradado e ícono de color fijo (sin animaciones).
+class _Tile extends StatelessWidget {
+  const _Tile({required this.opcion, required this.onTap});
   final _Opcion opcion;
   final VoidCallback onTap;
-  @override
-  State<_TileAnimado> createState() => _TileAnimadoState();
-}
-
-class _TileAnimadoState extends State<_TileAnimado> with SingleTickerProviderStateMixin {
-  AnimationController? _c;
-
-  @override
-  void initState() {
-    super.initState();
-    if (kAnimacionesContinuas) _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600))..repeat(reverse: true);
-  }
-
-  @override
-  void dispose() {
-    _c?.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
-    final o = widget.opcion;
-    final icono = Icon(o.icono, size: 40, color: Colors.white);
+    final o = opcion;
     return Material(
       borderRadius: BorderRadius.circular(18),
-      elevation: 4,
+      elevation: 3,
       shadowColor: o.colores.first.withValues(alpha: .5),
       child: Ink(
         decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: o.colores)),
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
-          onTap: widget.onTap,
+          onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(8),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              _c == null
-                  ? icono
-                  : AnimatedBuilder(
-                      animation: _c!,
-                      builder: (_, child) {
-                        final t = Curves.easeInOut.transform(_c!.value);
-                        return Transform.translate(offset: Offset(0, -4 * t), child: Transform.rotate(angle: math.sin(t * math.pi) * 0.08, child: child));
-                      },
-                      child: icono,
-                    ),
+              Ic(o.icono, size: 30, color: o.colores.first),
               const SizedBox(height: 8),
               Text(o.titulo, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
             ]),

@@ -90,7 +90,7 @@ class _EdificioFormState extends ConsumerState<EdificioForm> {
       appBar: AppBar(title: Text(widget.edificio == null ? 'Nuevo edificio' : 'Editar edificio')),
       body: Form(
         key: _form,
-        child: ListView(padding: const EdgeInsets.all(16), children: [
+        child: ListView(padding: const EdgeInsets.all(16), children: espaciar([
           TextFormField(
             controller: _c['cod_edif'],
             decoration: const InputDecoration(labelText: 'Código de edificio (ej. 001)'),
@@ -118,7 +118,7 @@ class _EdificioFormState extends ConsumerState<EdificioForm> {
               labelText: 'Ubicación GPS (lat,lng)',
               suffixIcon: _gpsCargando
                   ? const Padding(padding: EdgeInsets.all(12), child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)))
-                  : IconButton(icon: const Icon(Icons.my_location), tooltip: 'Capturar GPS', onPressed: _gps),
+                  : IconButton(icon: const Ic(Icons.my_location), tooltip: 'Capturar GPS', onPressed: _gps),
             ),
           ),
           sep,
@@ -137,10 +137,10 @@ class _EdificioFormState extends ConsumerState<EdificioForm> {
           const SizedBox(height: 24),
           FilledButton.icon(
             onPressed: _guardando ? null : _guardar,
-            icon: const Icon(Icons.save),
+            icon: const Ic(Icons.save),
             label: const Text('Guardar'),
           ),
-        ]),
+        ])),
       ),
     );
   }

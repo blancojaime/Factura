@@ -127,7 +127,7 @@ class _PaquetesScreenState extends ConsumerState<PaquetesScreen> {
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [Icon(i), const SizedBox(width: 12), Expanded(child: Text(t, style: Theme.of(context).textTheme.titleMedium))]),
+            Row(children: [Ic(i), const SizedBox(width: 12), Expanded(child: Text(t, style: Theme.of(context).textTheme.titleMedium))]),
             const SizedBox(height: 8),
             Text(d),
             const SizedBox(height: 12),

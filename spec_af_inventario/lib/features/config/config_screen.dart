@@ -20,11 +20,11 @@ class ConfigScreen extends StatelessWidget {
         appBar: AppBar(
           title: const Text('Configuración'),
           bottom: const TabBar(isScrollable: true, tabs: [
-            Tab(icon: Icon(Icons.business), text: 'Entidad'),
-            Tab(icon: Icon(Icons.pin), text: 'Codificación'),
-            Tab(icon: Icon(Icons.phone_android), text: 'Equipo'),
-            Tab(icon: Icon(Icons.people), text: 'Usuarios'),
-            Tab(icon: Icon(Icons.warehouse), text: 'Unidad AF'),
+            Tab(icon: Ic(Icons.business), text: 'Entidad'),
+            Tab(icon: Ic(Icons.pin), text: 'Codificación'),
+            Tab(icon: Ic(Icons.phone_android), text: 'Equipo'),
+            Tab(icon: Ic(Icons.people), text: 'Usuarios'),
+            Tab(icon: Ic(Icons.warehouse), text: 'Unidad AF'),
           ]),
         ),
         body: const TabBarView(children: [_TabEntidad(), _TabCodificacion(), _TabEquipo(), _TabUsuarios(), _TabUnidadAf()]),
@@ -98,7 +98,7 @@ class _TabEntidadState extends ConsumerState<_TabEntidad> {
       data: (ent) {
         _cargar(ent);
         const sep = SizedBox(height: 12);
-        return ListView(padding: const EdgeInsets.all(16), children: [
+        return ListView(padding: const EdgeInsets.all(16), children: espaciar([
           Text('Entidad contratante', style: Theme.of(context).textTheme.titleMedium),
           sep,
           TextField(controller: _c['nombre'], decoration: const InputDecoration(labelText: 'Nombre de la entidad *', hintText: 'Gobierno Autónomo Municipal de Sorata')),
@@ -120,8 +120,8 @@ class _TabEntidadState extends ConsumerState<_TabEntidad> {
           sep,
           TextField(controller: _c['cel'], decoration: const InputDecoration(labelText: 'Pie de página: celular'), keyboardType: TextInputType.phone),
           const SizedBox(height: 16),
-          FilledButton.icon(onPressed: () => _guardar(ent), icon: const Icon(Icons.save), label: const Text('Guardar entidad')),
-        ]);
+          FilledButton.icon(onPressed: () => _guardar(ent), icon: const Ic(Icons.save), label: const Text('Guardar entidad')),
+        ]));
       },
     );
   }
@@ -146,7 +146,7 @@ class _TabCodificacionState extends ConsumerState<_TabCodificacion> {
       data: (guardada) {
         final c = _cfg ?? guardada;
         final err = c.validar();
-        return ListView(padding: const EdgeInsets.all(16), children: [
+        return ListView(padding: const EdgeInsets.all(16), children: espaciar([
           Text('Estructura impresa: EDIFICIO-AMBIENTE-CUENTA.AUXILIAR-CORRELATIVO', style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 4),
           const Text('El código impreso (sticker, QR, Excel, VSIAF) lleva 3 guiones y 1 punto y no puede superar $kMaxCodigoAf caracteres en total: los 5 segmentos suman como máximo $kMaxDigitosCodigo dígitos. Por defecto: 3-2-2-2-2 → 025-02-35.21-01.'),
@@ -180,10 +180,10 @@ class _TabCodificacionState extends ConsumerState<_TabCodificacion> {
                       if (context.mounted) aviso(context, mensajeError(e), error: true);
                     }
                   },
-            icon: const Icon(Icons.save),
+            icon: const Ic(Icons.save),
             label: const Text('Guardar codificación'),
           ),
-        ]);
+        ]));
       },
     );
   }
@@ -197,9 +197,9 @@ class _TabCodificacionState extends ConsumerState<_TabCodificacion> {
 
   Widget _fila(String t, int v, ValueChanged<int> onChanged) => Row(children: [
         Expanded(child: Text(t)),
-        IconButton(onPressed: v > 1 ? () => onChanged(v - 1) : null, icon: const Icon(Icons.remove_circle_outline)),
+        IconButton(onPressed: v > 1 ? () => onChanged(v - 1) : null, icon: const Ic(Icons.remove_circle_outline)),
         SizedBox(width: 28, child: Text('$v', textAlign: TextAlign.center)),
-        IconButton(onPressed: v < 9 ? () => onChanged(v + 1) : null, icon: const Icon(Icons.add_circle_outline)),
+        IconButton(onPressed: v < 9 ? () => onChanged(v + 1) : null, icon: const Ic(Icons.add_circle_outline)),
       ]);
 }
 
@@ -238,7 +238,7 @@ class _TabEquipoState extends ConsumerState<_TabEquipo> {
           _cols = ent.etiquetaCols;
           _filas = ent.etiquetaFilas;
         }
-        return ListView(padding: const EdgeInsets.all(16), children: [
+        return ListView(padding: const EdgeInsets.all(16), children: espaciar([
           Text('Este equipo (inventariador)', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 4),
           const Text('El código identifica a quien registró cada activo y forma parte del nombre de las fotos y paquetes. '
@@ -252,15 +252,15 @@ class _TabEquipoState extends ConsumerState<_TabEquipo> {
           const SizedBox(height: 8),
           Row(children: [
             const Expanded(child: Text('Columnas por hoja')),
-            IconButton(onPressed: _cols > 1 ? () => setState(() => _cols--) : null, icon: const Icon(Icons.remove_circle_outline)),
+            IconButton(onPressed: _cols > 1 ? () => setState(() => _cols--) : null, icon: const Ic(Icons.remove_circle_outline)),
             Text('$_cols'),
-            IconButton(onPressed: _cols < 5 ? () => setState(() => _cols++) : null, icon: const Icon(Icons.add_circle_outline)),
+            IconButton(onPressed: _cols < 5 ? () => setState(() => _cols++) : null, icon: const Ic(Icons.add_circle_outline)),
           ]),
           Row(children: [
             const Expanded(child: Text('Filas por hoja')),
-            IconButton(onPressed: _filas > 1 ? () => setState(() => _filas--) : null, icon: const Icon(Icons.remove_circle_outline)),
+            IconButton(onPressed: _filas > 1 ? () => setState(() => _filas--) : null, icon: const Ic(Icons.remove_circle_outline)),
             Text('$_filas'),
-            IconButton(onPressed: _filas < 14 ? () => setState(() => _filas++) : null, icon: const Icon(Icons.add_circle_outline)),
+            IconButton(onPressed: _filas < 14 ? () => setState(() => _filas++) : null, icon: const Ic(Icons.add_circle_outline)),
           ]),
           Text('${_cols * _filas} etiquetas por hoja A4 (por defecto 3 × 8 = 24).'),
           const SizedBox(height: 16),
@@ -280,10 +280,10 @@ class _TabEquipoState extends ConsumerState<_TabEquipo> {
                 if (context.mounted) aviso(context, mensajeError(e), error: true);
               }
             },
-            icon: const Icon(Icons.save),
+            icon: const Ic(Icons.save),
             label: const Text('Guardar'),
           ),
-        ]);
+        ]));
       },
     );
   }
@@ -347,7 +347,7 @@ class _TabUsuarios extends ConsumerWidget {
     final yo = ref.watch(sesionProvider);
     final lic = ref.watch(licenciaProvider).valueOrNull;
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(onPressed: () => _editar(context, ref, null), icon: const Icon(Icons.person_add), label: const Text('Nuevo usuario')),
+      floatingActionButton: FloatingActionButton.extended(onPressed: () => _editar(context, ref, null), icon: const Ic(Icons.person_add), label: const Text('Nuevo usuario')),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('$e')),
@@ -356,10 +356,10 @@ class _TabUsuarios extends ConsumerWidget {
             Card(
               margin: const EdgeInsets.all(12),
               child: ListTile(
-                leading: const Icon(Icons.verified_user),
+                leading: const Ic(Icons.verified_user),
                 title: Text(lic.resumen),
                 subtitle: Text('ID de equipo: ${lic.idEquipo}'),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const Ic(Icons.chevron_right),
                 onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => ActivacionScreen(info: lic))),
               ),
             ),
@@ -408,7 +408,7 @@ class _TabUnidadAfState extends ConsumerState<_TabUnidadAf> {
           _ce.text = ent.almacenCodEdif;
           _ca.text = ent.almacenCodAmb;
         }
-        return ListView(padding: const EdgeInsets.all(16), children: [
+        return ListView(padding: const EdgeInsets.all(16), children: espaciar([
           Text('Unidad de Activos Fijos', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 4),
           const Text('Módulo para activos NUEVOS: Acta de Conformidad del proveedor → Ingreso a almacén → Salida y Acta de entrega a la unidad solicitante. '
@@ -437,10 +437,10 @@ class _TabUnidadAfState extends ConsumerState<_TabUnidadAf> {
                 if (context.mounted) aviso(context, mensajeError(e), error: true);
               }
             },
-            icon: const Icon(Icons.save),
+            icon: const Ic(Icons.save),
             label: const Text('Guardar'),
           ),
-        ]);
+        ]));
       },
     );
   }

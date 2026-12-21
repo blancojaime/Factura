@@ -18,7 +18,7 @@ class AmbientesScreen extends ConsumerWidget {
       appBar: AppBar(title: Text('Ambientes · ${edificio['cod_edif']}')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _dialogo(context, ref),
-        icon: const Icon(Icons.add),
+        icon: const Ic(Icons.add),
         label: const Text('Ambiente'),
       ),
       body: async.when(
@@ -38,7 +38,7 @@ class AmbientesScreen extends ConsumerWidget {
                     subtitle: Text('${m['n_activos']} activos${m['observacion'] != null ? ' · ${m['observacion']}' : ''}'),
                     onTap: () => _dialogo(context, ref, m),
                     trailing: IconButton(
-                      icon: const Icon(Icons.delete_outline),
+                      icon: const Ic(Icons.delete_outline),
                       onPressed: () async {
                         if ((m['n_activos'] as int) > 0) {
                           aviso(context, 'Este ambiente tiene activos; no puede eliminarse.', error: true);

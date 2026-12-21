@@ -173,7 +173,8 @@ class PaqueteService {
     }
     final out = ZipEncoder().encode(zip);
     if (out == null) throw Exception('No se pudo generar el ZIP.');
-    var nombre = 'JB-Activos_${prefijo}_${_sello()}.zip';
+    final invCod = (await _repo.getEntidad()).codInventariador;
+    var nombre = 'JB-Activos_${prefijo}_${invCod}_${_sello()}.zip';
     if (idEdificio != null) {
       final e = (await _repo.edificios()).firstWhere((x) => x['id_edificio'] == idEdificio);
       final inv = (await _repo.getEntidad()).codInventariador;

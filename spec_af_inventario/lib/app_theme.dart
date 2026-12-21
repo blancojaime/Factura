@@ -5,8 +5,8 @@ const kAzul = Color(0xFF2F6DB5);
 const kAzulOscuro = Color(0xFF1B4F8F);
 const kAzulClaro = Color(0xFF5BA3E0);
 
-/// Si es `false` (pruebas/capturas) se desactivan las animaciones continuas de los íconos.
-bool kAnimacionesContinuas = true;
+/// Se mantiene por compatibilidad con las pruebas: la interfaz ya no tiene animaciones continuas.
+bool kAnimacionesContinuas = false;
 
 ThemeData temaJb() {
   final cs = ColorScheme.fromSeed(seedColor: kAzul, brightness: Brightness.light).copyWith(
@@ -17,6 +17,15 @@ ThemeData temaJb() {
   return ThemeData(
     colorScheme: cs,
     useMaterial3: true,
+    // Interfaz estática: sin efectos de ondas ni transiciones animadas entre pantallas.
+    splashFactory: NoSplash.splashFactory,
+    pageTransitionsTheme: const PageTransitionsTheme(builders: {
+      TargetPlatform.android: _SinTransicion(),
+      TargetPlatform.iOS: _SinTransicion(),
+      TargetPlatform.linux: _SinTransicion(),
+      TargetPlatform.windows: _SinTransicion(),
+      TargetPlatform.macOS: _SinTransicion(),
+    }),
     scaffoldBackgroundColor: const Color(0xFFF3F7FB),
     appBarTheme: const AppBarTheme(
       backgroundColor: kAzulOscuro,
@@ -54,4 +63,10 @@ ThemeData temaJb() {
     listTileTheme: const ListTileThemeData(iconColor: kAzul),
     chipTheme: ChipThemeData(selectedColor: kAzulClaro.withValues(alpha: 0.35)),
   );
+}
+
+class _SinTransicion extends PageTransitionsBuilder {
+  const _SinTransicion();
+  @override
+  Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) => child;
 }

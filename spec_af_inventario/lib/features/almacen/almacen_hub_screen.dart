@@ -32,10 +32,10 @@ class AlmacenHubScreen extends ConsumerWidget {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Unidad de Activos Fijos'),
-          bottom: const TabBar(isScrollable: true, tabs: [
-            Tab(icon: Icon(Icons.local_shipping), text: '1 · Recepción'),
-            Tab(icon: Icon(Icons.warehouse), text: '2 · En almacén'),
-            Tab(icon: Icon(Icons.folder_copy), text: '3 · Documentos'),
+          bottom: const TabBar(labelStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w600), unselectedLabelStyle: TextStyle(fontSize: 12), tabs: [
+            Tab(icon: Ic(Icons.local_shipping), text: '1 · Recepción'),
+            Tab(icon: Ic(Icons.warehouse), text: '2 · Almacén'),
+            Tab(icon: Ic(Icons.folder_copy), text: '3 · Documentos'),
           ]),
         ),
         body: const TabBarView(children: [_TabRecepcion(), _TabAlmacen(), _TabDocumentos()]),
@@ -64,7 +64,7 @@ class _TabRecepcion extends ConsumerWidget {
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const ActaProveedorForm())),
-        icon: const Icon(Icons.add),
+        icon: const Ic(Icons.add),
         label: const Text('Nueva acta de conformidad'),
       ),
       body: docs.when(
@@ -188,7 +188,7 @@ class _TabAlmacenState extends ConsumerState<_TabAlmacen> {
                 final ok = await Navigator.push<bool>(context, MaterialPageRoute<bool>(builder: (_) => SalidaForm(ids: _sel.toList())));
                 if (ok == true) setState(_sel.clear);
               },
-              icon: const Icon(Icons.outbox),
+              icon: const Ic(Icons.outbox),
               label: Text('Entregar (${_sel.length})'),
             ),
       body: ex.when(
@@ -209,7 +209,7 @@ class _TabAlmacenState extends ConsumerState<_TabAlmacen> {
                 onChanged: (v) => setState(() => v == true ? _sel.add(id) : _sel.remove(id)),
                 title: Text('${a['codigo_fmt']}', style: const TextStyle(fontWeight: FontWeight.bold)),
                 subtitle: Text('${a['descripcion'] ?? a['des_auxiliar']} · ${a['des_ambiente']}'),
-                secondary: const Icon(Icons.inventory_2, color: kAzul),
+                secondary: const Ic(Icons.inventory_2, color: kAzul),
               );
             },
           );
@@ -235,7 +235,7 @@ class _TabDocumentos extends ConsumerWidget {
               itemBuilder: (_, i) {
                 final d = lista[i];
                 return ListTile(
-                  leading: const Icon(Icons.picture_as_pdf, color: Color(0xFFC62828)),
+                  leading: const Ic(Icons.picture_as_pdf, color: Color(0xFFC62828)),
                   title: Text('${numeroDoc(d)} · ${nombreDoc(d['tipo'] as String)}'),
                   subtitle: Text(DateFormat('dd/MM/yyyy HH:mm').format(DateTime.parse(d['fecha'] as String))),
                   onTap: () => _verPdf(context, ref, d),

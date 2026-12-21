@@ -17,7 +17,7 @@ class EdificiosScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Edificios')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const EdificioForm())),
-        icon: const Icon(Icons.add),
+        icon: const Ic(Icons.add),
         label: const Text('Edificio'),
       ),
       body: async.when(

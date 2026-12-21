@@ -22,6 +22,9 @@ class ConfigEntidad {
   final String almacenCodEdif; // edificio donde está el almacén de activos fijos
   final String almacenCodAmb; // ambiente (depósito) del almacén
 
+  /// Plan de trabajo recibido del sistema web (claves `plan_*`): inventariador, fechas, edificios, instrucciones.
+  final Map<String, String> plan;
+
   const ConfigEntidad({
     this.nombre = '',
     this.sigla = '',
@@ -42,6 +45,7 @@ class ConfigEntidad {
     this.cargoJefeUnidadAf = 'Responsable de Activos Fijos',
     this.almacenCodEdif = '',
     this.almacenCodAmb = '',
+    this.plan = const {},
   });
 
   /// Claves propias de cada equipo o de la Unidad de AF: no se copian al instalar un paquete.
@@ -79,6 +83,7 @@ class ConfigEntidad {
       cargoJefeUnidadAf: n('cargo_jefe_unidad_af') ?? d.cargoJefeUnidadAf,
       almacenCodEdif: m['almacen_cod_edif'] ?? '',
       almacenCodAmb: m['almacen_cod_amb'] ?? '',
+      plan: {for (final e in m.entries) if (e.key.startsWith('plan_') && e.value.isNotEmpty) e.key: e.value},
     );
   }
 
@@ -102,6 +107,7 @@ class ConfigEntidad {
         'cargo_jefe_unidad_af': cargoJefeUnidadAf,
         'almacen_cod_edif': almacenCodEdif,
         'almacen_cod_amb': almacenCodAmb,
+        ...plan,
       };
 
   ConfigEntidad copyWith({
@@ -109,7 +115,7 @@ class ConfigEntidad {
     String? tituloServicio, String? pieDireccion, String? pieEmail, String? pieCelular,
     String? codInventariador, String? nombreInventariador, int? etiquetaCols, int? etiquetaFilas,
     bool? moduloAlmacen, String? unidadAf, String? jefeUnidadAf, String? cargoJefeUnidadAf,
-    String? almacenCodEdif, String? almacenCodAmb,
+    String? almacenCodEdif, String? almacenCodAmb, Map<String, String>? plan,
   }) =>
       ConfigEntidad(
         nombre: nombre ?? this.nombre,
@@ -131,6 +137,7 @@ class ConfigEntidad {
         cargoJefeUnidadAf: cargoJefeUnidadAf ?? this.cargoJefeUnidadAf,
         almacenCodEdif: almacenCodEdif ?? this.almacenCodEdif,
         almacenCodAmb: almacenCodAmb ?? this.almacenCodAmb,
+        plan: plan ?? this.plan,
       );
   static const _s = Object();
 }

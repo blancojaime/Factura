@@ -60,8 +60,8 @@ class _ReportesScreenState extends ConsumerState<ReportesScreen> {
                 const Text('Por ambiente y auxiliar, con cantidades por estado, subtotales por ambiente y total general. Se obtiene al concluir la inventariación, codificación y fotografías.'),
                 const SizedBox(height: 12),
                 Wrap(spacing: 8, children: [
-                  FilledButton.icon(onPressed: _ocupado || ids.isEmpty ? null : () => _ejecutar(() => svc.asignacionPdf(ids), 'Reporte de asignación de activos fijos'), icon: const Icon(Icons.picture_as_pdf), label: const Text('PDF')),
-                  OutlinedButton.icon(onPressed: _ocupado || ids.isEmpty ? null : () => _ejecutar(() => svc.asignacionExcel(ids), 'Reporte de asignación de activos fijos'), icon: const Icon(Icons.table_view), label: const Text('Excel')),
+                  FilledButton.icon(onPressed: _ocupado || ids.isEmpty ? null : () => _ejecutar(() => svc.asignacionPdf(ids), 'Reporte de asignación de activos fijos'), icon: const Ic(Icons.picture_as_pdf), label: const Text('PDF')),
+                  OutlinedButton.icon(onPressed: _ocupado || ids.isEmpty ? null : () => _ejecutar(() => svc.asignacionExcel(ids), 'Reporte de asignación de activos fijos'), icon: const Ic(Icons.table_view), label: const Text('Excel')),
                 ]),
               ]),
             ),
@@ -78,7 +78,7 @@ class _ReportesScreenState extends ConsumerState<ReportesScreen> {
                   onPressed: _ocupado || _idEdif == null
                       ? null
                       : () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => ActaForm(idEdificio: _idEdif!))),
-                  icon: const Icon(Icons.assignment_turned_in),
+                  icon: const Ic(Icons.assignment_turned_in),
                   label: Text(_idEdif == null ? 'Elija un edificio' : 'Preparar acta'),
                 ),
               ]),
@@ -89,13 +89,13 @@ class _ReportesScreenState extends ConsumerState<ReportesScreen> {
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [const Icon(Icons.block, color: Colors.red), const SizedBox(width: 8), Text('Reporte de códigos ANULADOS', style: Theme.of(context).textTheme.titleMedium)]),
+                Row(children: [const Ic(Icons.block, color: Colors.red), const SizedBox(width: 8), Text('Reporte de códigos ANULADOS', style: Theme.of(context).textTheme.titleMedium)]),
                 const SizedBox(height: 6),
                 const Text('Códigos cuyo sticker ya estaba impreso y fueron anulados (por error, daño, duplicado o baja), agrupados por edificio y ambiente, con motivo, fecha y responsable. Respeta el edificio elegido arriba.'),
                 const SizedBox(height: 12),
                 Wrap(spacing: 8, children: [
-                  FilledButton.icon(onPressed: _ocupado ? null : () => _ejecutar(() => svc.anuladosPdf(idEdificio: _idEdif), 'Reporte de códigos anulados'), icon: const Icon(Icons.picture_as_pdf), label: const Text('PDF')),
-                  OutlinedButton.icon(onPressed: _ocupado ? null : () => _ejecutar(() => svc.anuladosExcel(idEdificio: _idEdif), 'Reporte de códigos anulados'), icon: const Icon(Icons.table_view), label: const Text('Excel')),
+                  FilledButton.icon(onPressed: _ocupado ? null : () => _ejecutar(() => svc.anuladosPdf(idEdificio: _idEdif), 'Reporte de códigos anulados'), icon: const Ic(Icons.picture_as_pdf), label: const Text('PDF')),
+                  OutlinedButton.icon(onPressed: _ocupado ? null : () => _ejecutar(() => svc.anuladosExcel(idEdificio: _idEdif), 'Reporte de códigos anulados'), icon: const Ic(Icons.table_view), label: const Text('Excel')),
                 ]),
               ]),
             ),
@@ -165,17 +165,17 @@ class _ActaFormState extends ConsumerState<ActaForm> {
       body: ListView(padding: const EdgeInsets.all(16), children: [
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.event),
+          leading: const Ic(Icons.event),
           title: Text(f == null ? 'Fecha en blanco (se completa a mano)' : '${f.day.toString().padLeft(2, '0')}/${f.month.toString().padLeft(2, '0')}/${f.year}'),
           trailing: Wrap(children: [
             IconButton(
-              icon: const Icon(Icons.edit_calendar),
+              icon: const Ic(Icons.edit_calendar),
               onPressed: () async {
                 final r = await showDatePicker(context: context, initialDate: f ?? DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2100));
                 if (r != null) setState(() => _fecha = r);
               },
             ),
-            IconButton(icon: const Icon(Icons.clear), tooltip: 'Dejar en blanco', onPressed: () => setState(() => _fecha = null)),
+            IconButton(icon: const Ic(Icons.clear), tooltip: 'Dejar en blanco', onPressed: () => setState(() => _fecha = null)),
           ]),
         ),
         const Divider(),
@@ -191,7 +191,7 @@ class _ActaFormState extends ConsumerState<ActaForm> {
             ]),
           ),
         const SizedBox(height: 12),
-        FilledButton.icon(onPressed: _ocupado ? null : _generar, icon: const Icon(Icons.picture_as_pdf), label: const Text('Generar acta (PDF)')),
+        FilledButton.icon(onPressed: _ocupado ? null : _generar, icon: const Ic(Icons.picture_as_pdf), label: const Text('Generar acta (PDF)')),
       ]),
     );
   }

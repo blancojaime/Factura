@@ -418,6 +418,18 @@ class Fusionador {
       if (locales.contains(k) || !c.containsKey(k)) continue;
       await t.insert('config_app', {'clave': k, 'valor': c[k]}, conflictAlgorithm: ConflictAlgorithm.replace);
     }
+    // Plan de trabajo enviado por el coordinador (sistema web): se instala junto con el paquete y
+    // deja al equipo identificado con el código del inventariador asignado.
+    for (final e in c.entries) {
+      if (e.key.startsWith('plan_') && e.value.isNotEmpty) {
+        await t.insert('config_app', {'clave': e.key, 'valor': e.value}, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+    }
+    final codPlan = (c['plan_cod_inv'] ?? '').trim();
+    if (codPlan.isNotEmpty) {
+      await t.insert('config_app', {'clave': 'cod_inventariador', 'valor': codPlan}, conflictAlgorithm: ConflictAlgorithm.replace);
+      await t.insert('config_app', {'clave': 'nombre_inventariador', 'valor': (c['plan_inventariador'] ?? '').trim()}, conflictAlgorithm: ConflictAlgorithm.replace);
+    }
     r.configAplicada = true;
   }
 }

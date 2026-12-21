@@ -168,7 +168,7 @@ class _ActivoFormState extends ConsumerState<ActivoForm> {
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(color: Theme.of(context).colorScheme.secondaryContainer, borderRadius: BorderRadius.circular(10)),
       child: Row(children: [
-        const Icon(Icons.fact_check),
+        const Ic(Icons.fact_check),
         const SizedBox(width: 8),
         Expanded(child: Text(_tipoFicha == kFichaVehiculo ? 'Ficha técnica para REVALÚO TÉCNICO del vehículo' : 'Ficha técnica para AVALÚO TÉCNICO del inmueble', style: const TextStyle(fontWeight: FontWeight.bold))),
       ]),
@@ -230,13 +230,13 @@ class _ActivoFormState extends ConsumerState<ActivoForm> {
       appBar: AppBar(title: Text(_edicion ? 'Editar activo' : 'Nuevo activo')),
       body: Form(
         key: _form,
-        child: ListView(padding: const EdgeInsets.all(16), children: [
+        child: ListView(padding: const EdgeInsets.all(16), children: espaciar([
           Card(
             color: Theme.of(context).colorScheme.primaryContainer,
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Row(children: [
-                const Icon(Icons.qr_code_2),
+                const Ic(Icons.qr_code_2),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
@@ -271,7 +271,7 @@ class _ActivoFormState extends ConsumerState<ActivoForm> {
               dense: true,
               title: Text(_aux == null ? 'Toque para buscar (silla, mesa, camilla…)' : '${_aux!['cod_aux']} · ${_aux!['des_auxiliar']}'),
               subtitle: _aux == null ? null : Text('Cuenta contable: ${_aux!['cod_cta']} · ${_aux!['descripcion_cuenta']}'),
-              trailing: _edicion ? const Icon(Icons.lock_outline) : const Icon(Icons.search),
+              trailing: _edicion ? const Ic(Icons.lock_outline) : const Ic(Icons.search),
               onTap: _edicion
                   ? null
                   : () async {
@@ -350,14 +350,14 @@ class _ActivoFormState extends ConsumerState<ActivoForm> {
             const Divider(height: 32),
             Row(children: [
               const Expanded(child: Text('Crear en lote (copias idénticas con correlativos consecutivos)')),
-              IconButton(onPressed: _copias > 1 ? () => setState(() => _copias--) : null, icon: const Icon(Icons.remove_circle_outline)),
+              IconButton(onPressed: _copias > 1 ? () => setState(() => _copias--) : null, icon: const Ic(Icons.remove_circle_outline)),
               Text('$_copias'),
-              IconButton(onPressed: _copias < 200 ? () => setState(() => _copias++) : null, icon: const Icon(Icons.add_circle_outline)),
+              IconButton(onPressed: _copias < 200 ? () => setState(() => _copias++) : null, icon: const Ic(Icons.add_circle_outline)),
             ]),
           ],
           const SizedBox(height: 16),
-          FilledButton.icon(onPressed: _guardando ? null : _guardar, icon: const Icon(Icons.save), label: Text(_edicion ? 'Guardar cambios' : (_copias > 1 ? 'Guardar $_copias activos' : 'Guardar'))),
-        ]),
+          FilledButton.icon(onPressed: _guardando ? null : _guardar, icon: const Ic(Icons.save), label: Text(_edicion ? 'Guardar cambios' : (_copias > 1 ? 'Guardar $_copias activos' : 'Guardar'))),
+        ])),
       ),
     );
   }

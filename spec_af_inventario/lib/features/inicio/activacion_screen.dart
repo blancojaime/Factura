@@ -81,7 +81,7 @@ class _ActivacionScreenState extends ConsumerState<ActivacionScreen> {
               Expanded(child: SelectableText(i.idEquipo, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, letterSpacing: 1.5, color: kAzulOscuro))),
               IconButton(
                 tooltip: 'Copiar',
-                icon: const Icon(Icons.copy),
+                icon: const Ic(Icons.copy),
                 onPressed: () {
                   Clipboard.setData(ClipboardData(text: i.idEquipo));
                   aviso(context, 'ID copiado');
@@ -89,7 +89,7 @@ class _ActivacionScreenState extends ConsumerState<ActivacionScreen> {
               ),
               IconButton(
                 tooltip: 'Enviar por WhatsApp/correo',
-                icon: const Icon(Icons.share),
+                icon: const Ic(Icons.share),
                 onPressed: () => Share.share('Solicito activación de JB-Activos. ID de equipo: ${i.idEquipo}'),
               ),
             ]),
@@ -102,13 +102,13 @@ class _ActivacionScreenState extends ConsumerState<ActivacionScreen> {
               decoration: InputDecoration(
                 labelText: 'Código de activación',
                 hintText: 'Pegue aquí el código recibido',
-                suffixIcon: IconButton(icon: const Icon(Icons.content_paste), tooltip: 'Pegar', onPressed: _pegar),
+                suffixIcon: IconButton(icon: const Ic(Icons.content_paste), tooltip: 'Pegar', onPressed: _pegar),
               ),
             ),
             const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: _ocupado ? null : _activar,
-              icon: const Icon(Icons.key),
+              icon: const Ic(Icons.key),
               label: const Text('Activar'),
             ),
             if (widget.bloqueada)
@@ -121,7 +121,7 @@ class _ActivacionScreenState extends ConsumerState<ActivacionScreen> {
                     if (context.mounted) aviso(context, mensajeError(e), error: true);
                   }
                 },
-                icon: const Icon(Icons.backup),
+                icon: const Ic(Icons.backup),
                 label: const Text('Guardar un respaldo de mis datos'),
               ),
           ]),

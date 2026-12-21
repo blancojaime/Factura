@@ -26,10 +26,10 @@ class ActivoDetalleScreen extends ConsumerWidget {
           appBar: AppBar(
             title: const Text('Ficha del activo'),
             actions: [
-              IconButton(icon: const Icon(Icons.picture_as_pdf), tooltip: 'Reporte individual (PDF)', onPressed: () => _pdf(context, ref)),
-              if (a['anulado'] != 1) IconButton(icon: const Icon(Icons.edit), tooltip: 'Editar', onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => ActivoForm(activo: a)))),
-              if (a['anulado'] != 1) IconButton(icon: const Icon(Icons.qr_code_2), tooltip: 'Imprimir sticker', onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => EtiquetasScreen(idEdificio: a['id_edificio'] as int, idAmbiente: a['id_ambiente'] as int, idsPreseleccionados: [idActivo])))),
-              if (a['anulado'] != 1) IconButton(icon: const Icon(Icons.copy_all), tooltip: 'Duplicar en lote', onPressed: () => _duplicar(context, ref, a)),
+              IconButton(icon: const Ic(Icons.picture_as_pdf), tooltip: 'Reporte individual (PDF)', onPressed: () => _pdf(context, ref)),
+              if (a['anulado'] != 1) IconButton(icon: const Ic(Icons.edit), tooltip: 'Editar', onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => ActivoForm(activo: a)))),
+              if (a['anulado'] != 1) IconButton(icon: const Ic(Icons.qr_code_2), tooltip: 'Imprimir sticker', onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => EtiquetasScreen(idEdificio: a['id_edificio'] as int, idAmbiente: a['id_ambiente'] as int, idsPreseleccionados: [idActivo])))),
+              if (a['anulado'] != 1) IconButton(icon: const Ic(Icons.copy_all), tooltip: 'Duplicar en lote', onPressed: () => _duplicar(context, ref, a)),
               if (a['anulado'] != 1)
                 IconButton(
                   icon: Icon(a['sticker_impreso'] == 1 ? Icons.block : Icons.delete_outline),
@@ -54,7 +54,7 @@ class ActivoDetalleScreen extends ConsumerWidget {
               Card(
                 color: const Color(0xFFFFEBEE),
                 child: ListTile(
-                  leading: const Icon(Icons.block, color: Colors.red),
+                  leading: const Ic(Icons.block, color: Colors.red),
                   title: const Text('CÓDIGO ANULADO', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
                   subtitle: Text('${a['motivo_anulacion'] ?? ''}\n${(a['fecha_anulacion'] ?? '').toString().split('T').first} · ${a['anulado_por'] ?? ''}'),
                   isThreeLine: true,
@@ -198,9 +198,9 @@ class ActivoDetalleScreen extends ConsumerWidget {
             const Text('Se crearán copias con la misma ficha y fotos (sin serie ni código anterior), con correlativos consecutivos.'),
             const SizedBox(height: 12),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              IconButton(onPressed: n > 1 ? () => setS(() => n--) : null, icon: const Icon(Icons.remove_circle_outline)),
+              IconButton(onPressed: n > 1 ? () => setS(() => n--) : null, icon: const Ic(Icons.remove_circle_outline)),
               Text('$n', style: Theme.of(d).textTheme.headlineSmall),
-              IconButton(onPressed: n < 200 ? () => setS(() => n++) : null, icon: const Icon(Icons.add_circle_outline)),
+              IconButton(onPressed: n < 200 ? () => setS(() => n++) : null, icon: const Ic(Icons.add_circle_outline)),
             ]),
           ]),
           actions: [

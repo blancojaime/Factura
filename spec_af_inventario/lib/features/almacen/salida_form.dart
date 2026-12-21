@@ -66,13 +66,13 @@ class _SalidaFormState extends ConsumerState<SalidaForm> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text('Entrega de ${widget.ids.length} activo(s)')),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+      body: ListView(padding: const EdgeInsets.all(16), children: espaciar([
         const Text('Se generan el Formulario de Salida de Almacén y el Acta de Conformidad de Entrega a la unidad solicitante. '
             'Si el destino es otro ambiente, el código se actualiza y el sticker queda pendiente de reimpresión.'),
         const SizedBox(height: 12),
-        TextField(controller: _unidad, decoration: const InputDecoration(labelText: 'Unidad solicitante *', prefixIcon: Icon(Icons.business))),
+        TextField(controller: _unidad, decoration: const InputDecoration(labelText: 'Unidad solicitante *', prefixIcon: IcCampo(Icons.business))),
         TextField(controller: _sol, decoration: const InputDecoration(labelText: 'N° / referencia de la solicitud')),
-        TextField(controller: _rec, decoration: const InputDecoration(labelText: 'Recibe (nombre) *', prefixIcon: Icon(Icons.person))),
+        TextField(controller: _rec, decoration: const InputDecoration(labelText: 'Recibe (nombre) *', prefixIcon: IcCampo(Icons.person))),
         TextField(controller: _cargo, decoration: const InputDecoration(labelText: 'Cargo de quien recibe')),
         const SizedBox(height: 12),
         Text('Destino (edificio / ambiente)', style: Theme.of(context).textTheme.titleSmall),
@@ -83,8 +83,8 @@ class _SalidaFormState extends ConsumerState<SalidaForm> {
         }),
         TextField(controller: _obs, maxLines: 2, decoration: const InputDecoration(labelText: 'Observaciones')),
         const SizedBox(height: 16),
-        FilledButton.icon(onPressed: _ocupado ? null : _guardar, icon: const Icon(Icons.outbox), label: const Text('Registrar salida y generar documentos')),
-      ]),
+        FilledButton.icon(onPressed: _ocupado ? null : _guardar, icon: const Ic(Icons.outbox), label: const Text('Registrar salida y generar documentos')),
+      ])),
     );
   }
 }

@@ -43,6 +43,7 @@ import 'package:spec_af_inventario/features/edificios/edificios_screen.dart';
 import 'package:spec_af_inventario/features/etiquetas/etiquetas_screen.dart';
 import 'package:spec_af_inventario/features/exportar/exportar_screen.dart';
 import 'package:spec_af_inventario/features/home/home_screen.dart';
+import 'package:spec_af_inventario/features/paquetes/carpeta_trabajo_screen.dart';
 import 'package:spec_af_inventario/features/paquetes/paquetes_screen.dart';
 import 'package:spec_af_inventario/features/reportes/reportes_screen.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -366,12 +367,25 @@ void main() {
     await _captura(t, '09_paquetes');
     await _mostrar(t, const ExportarScreen());
     await _captura(t, '10_exportar');
+    final entPlan = await t.runAsync(() => repo.getEntidad());
+    await t.runAsync(() => repo.setEntidad(entPlan!.copyWith(plan: {
+          'plan_cod_inv': 'INV2',
+          'plan_inventariador': 'María Quispe',
+          'plan_coordinador': 'Jaime Blanco',
+          'plan_fecha_ini': '2026-12-22',
+          'plan_fecha_fin': '2026-12-30',
+          'plan_edificios': '001 Unidad Educativa Central (ambientes 01 a 12)',
+          'plan_instrucciones': 'Fotografiar cada activo y completar la ficha de vehículos.',
+        })));
+    await _mostrar(t, const CarpetaTrabajoScreen());
+    await _reposo(t, veces: 30);
+    await _captura(t, '10b_carpeta_trabajo');
   }, skip: skip != false);
 
   testWidgets('almacén (Unidad de Activos Fijos)', (t) async {
     await _mostrar(t, const AlmacenHubScreen());
     await _captura(t, '11a_almacen_recepcion');
-    await t.tap(find.text('2 · En almacén'));
+    await t.tap(find.text('2 · Almacén'));
     await _reposo(t, veces: 4);
     await _captura(t, '11b_almacen_existencias');
     await t.tap(find.text('3 · Documentos'));

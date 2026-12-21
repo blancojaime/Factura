@@ -1,7 +1,7 @@
 name: spec_af_inventario
 description: "JB-Activos: inventario, fotografía, codificación (máx. 15 caracteres), recepción/almacén y exportación a Excel de activos fijos. 100% offline."
 publish_to: 'none'
-version: 3.0.0+3
+version: 3.1.0+4
 
 environment:
   sdk: ^3.5.0

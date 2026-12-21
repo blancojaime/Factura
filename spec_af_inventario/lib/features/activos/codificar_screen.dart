@@ -88,7 +88,7 @@ class _CodificarScreenState extends ConsumerState<CodificarScreen> {
               'Imprima los stickers, péguelos en cada activo y luego complete la ficha de cada uno.'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Seguir codificando')),
-            FilledButton.icon(onPressed: () => Navigator.pop(d, true), icon: const Icon(Icons.print), label: const Text('Imprimir stickers')),
+            FilledButton.icon(onPressed: () => Navigator.pop(d, true), icon: const Ic(Icons.print), label: const Text('Imprimir stickers')),
           ],
         ),
       );
@@ -136,8 +136,8 @@ class _CodificarScreenState extends ConsumerState<CodificarScreen> {
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Activos del ambiente (${_lineas.length} tipos · $_total unidades)', style: Theme.of(context).textTheme.titleSmall),
             Wrap(spacing: 6, children: [
-              OutlinedButton.icon(onPressed: _idAmb == null ? null : () => _agregar(nuevo: true), icon: const Icon(Icons.playlist_add), label: const Text('Nuevo auxiliar')),
-              FilledButton.tonalIcon(onPressed: _idAmb == null ? null : _agregar, icon: const Icon(Icons.add), label: const Text('Agregar')),
+              OutlinedButton.icon(onPressed: _idAmb == null ? null : () => _agregar(nuevo: true), icon: const Ic(Icons.playlist_add), label: const Text('Nuevo auxiliar')),
+              FilledButton.tonalIcon(onPressed: _idAmb == null ? null : _agregar, icon: const Ic(Icons.add), label: const Text('Agregar')),
             ]),
           ]),
           const SizedBox(height: 8),
@@ -153,7 +153,7 @@ class _CodificarScreenState extends ConsumerState<CodificarScreen> {
                 title: Text(_lineas[i].aux['des_auxiliar'].toString()),
                 subtitle: Text('Auxiliar ${_lineas[i].aux['cod_aux']} · Cuenta ${_lineas[i].aux['cod_cta']} ${_lineas[i].aux['descripcion_cuenta']}'),
                 leading: CircleAvatar(child: Text('${_lineas[i].cantidad}')),
-                trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => setState(() => _lineas.removeAt(i))),
+                trailing: IconButton(icon: const Ic(Icons.delete_outline), onPressed: () => setState(() => _lineas.removeAt(i))),
               ),
             ),
           const SizedBox(height: 80),
@@ -163,7 +163,7 @@ class _CodificarScreenState extends ConsumerState<CodificarScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: listo && !_ocupado ? _generar : null,
         backgroundColor: listo ? null : Theme.of(context).disabledColor,
-        icon: const Icon(Icons.qr_code_2),
+        icon: const Ic(Icons.qr_code_2),
         label: Text('Generar $_total códigos'),
       ),
     );

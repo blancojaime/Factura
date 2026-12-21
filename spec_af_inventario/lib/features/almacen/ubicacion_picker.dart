@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/db/repository.dart';
 import '../../core/providers/providers.dart';
+import '../../core/widgets/comunes.dart';
 
 /// Elige edificio y ambiente (en cascada). Devuelve ids por [onChanged].
 class UbicacionPicker extends ConsumerStatefulWidget {
@@ -41,7 +42,7 @@ class _UbicacionPickerState extends ConsumerState<UbicacionPicker> {
       DropdownButtonFormField<int>(
         value: _e,
         isExpanded: true,
-        decoration: const InputDecoration(labelText: 'Edificio', prefixIcon: Icon(Icons.apartment)),
+        decoration: const InputDecoration(labelText: 'Edificio', prefixIcon: IcCampo(Icons.apartment)),
         items: [for (final e in edificios) DropdownMenuItem(value: e['id_edificio'] as int, child: Text('${e['cod_edif']} · ${e['descripcion']}', overflow: TextOverflow.ellipsis))],
         onChanged: (v) {
           setState(() {
@@ -51,12 +52,12 @@ class _UbicacionPickerState extends ConsumerState<UbicacionPicker> {
           widget.onChanged(_e, null);
         },
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: 14),
       DropdownButtonFormField<int>(
         key: ValueKey('amb$_e'),
         value: ambientes.any((m) => m['id_ambiente'] == _a) ? _a : null,
         isExpanded: true,
-        decoration: const InputDecoration(labelText: 'Ambiente', prefixIcon: Icon(Icons.meeting_room)),
+        decoration: const InputDecoration(labelText: 'Ambiente', prefixIcon: IcCampo(Icons.meeting_room)),
         items: [for (final m in ambientes) DropdownMenuItem(value: m['id_ambiente'] as int, child: Text('${m['cod_amb']} · ${m['des_ambiente']}', overflow: TextOverflow.ellipsis))],
         onChanged: (v) {
           setState(() => _a = v);
