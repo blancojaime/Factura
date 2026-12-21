@@ -4,8 +4,8 @@ App Flutter (Android/iOS) **100 % offline** para inventariar, fotografiar, codif
 los activos fijos de una entidad municipal. Autor: Jaime Blanco — Consultor Administrativo Financiero.
 (Antes llamada *SPEC-AF Inventario*.)
 
-## Descargar el APK (versión 3.0.0)
-`releases/JB-Activos_v3.0.0.apk` en este repositorio, o desde GitHub → *Actions* → último flujo verde → artefacto **jb-activos-apk**.
+## Descargar el APK (versión 3.1.0)
+`releases/JB-Activos_v3.1.0.apk` en este repositorio, o desde GitHub → *Actions* → último flujo verde → artefacto **jb-activos-apk**.
 Instalación y actualización: `docs/MANUAL_INSTALACION_Y_PRUEBAS.md` §0.1.
 
 ## Funciones (v3.0)
