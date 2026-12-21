@@ -1,5 +1,5 @@
 // Generación de PDF en el navegador (jsPDF + autoTable). Sin servidor, funciona sin conexión.
-import { S, cfg, fmtCodigo, enriquecer, edificio, ambiente, auxiliar, tipoFicha, numeroDoc, NOMBRE_DOC } from './dominio.js';
+import { S, cfg, L, fmtCodigo, enriquecer, edificio, ambiente, auxiliar, tipoFicha, numeroDoc, NOMBRE_DOC, ambientesDe } from './dominio.js';
 import { CAMPOS, FOTOS, SLOTS, TITULO_FICHA } from './fichas.js';
 import { descargar } from './intercambio.js';
 
@@ -29,9 +29,14 @@ async function cabecera(doc, titulo, sub) {
   doc.setFillColor(...VERDE); doc.rect(0, 0, W, 24, 'F');
   const lg = await imagen(c.logo);
   if (lg) { doc.setFillColor(255, 255, 255); doc.roundedRect(8, 4, 28, 16, 2, 2, 'F'); poner(doc, lg, 9, 5, 26, 14); }
-  doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(12);
-  doc.text((c.nombre || 'ENTIDAD').toUpperCase(), lg ? 40 : 10, 10);
-  doc.setFontSize(9); doc.setFont('helvetica', 'normal'); doc.text(c.titulo_servicio || 'Inventario de Activos Fijos', lg ? 40 : 10, 16);
+  // El nombre COMPLETO de la entidad se ajusta (letra menor y hasta 2 líneas) para que nunca se corte.
+  const x0 = lg ? 40 : 10, ancho = W - x0 - 8; const nom = (c.nombre || 'ENTIDAD').toUpperCase(); let fz = 12, ln = [nom];
+  doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold');
+  for (; fz >= 7; fz -= 0.5) { doc.setFontSize(fz); ln = doc.splitTextToSize(nom, ancho); if (ln.length <= 2) break; }
+  doc.setFontSize(fz); doc.text(ln.slice(0, 3), x0, ln.length > 1 ? 7.5 : 10, { lineHeightFactor: 1.05 });
+  const sub2 = c.titulo_servicio || 'Inventario de Activos Fijos'; let fs2 = 9;
+  doc.setFont('helvetica', 'normal'); for (; fs2 > 5.5; fs2 -= 0.5) { doc.setFontSize(fs2); if (doc.getTextWidth(sub2) <= ancho) break; }
+  doc.text(sub2, x0, ln.length > 1 ? 19.5 : 16);
   doc.setTextColor(0, 0, 0); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text(titulo, W / 2, 33, { align: 'center' });
   if (sub) { doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...GRIS); doc.text(sub, W / 2, 38.5, { align: 'center' }); doc.setTextColor(0, 0, 0); }
   return 43;
@@ -56,6 +61,39 @@ function firmas(doc, y, nombres) {
   return y + 16;
 }
 
+
+// ───────────── Orden de trabajo del inventariador móvil ─────────────
+export async function pdfOrdenTrabajo(t, devolver = false) {
+  const doc = nuevo(); const c = cfg(); const W = doc.internal.pageSize.getWidth();
+  const fd = (v) => (v ? fecha(v + 'T12:00:00') : '____ / ____ / ________');
+  let y = await cabecera(doc, 'ORDEN DE TRABAJO DE CAMPO', `Inventariación y codificación de activos fijos · Inventariador ${t.cod_inv || ''}`);
+  y = tbl(doc, y, ['Dato', 'Detalle'], [
+    ['Inventariador', `${t.nombre || ''}  (código de inventariador: ${t.cod_inv || ''})`],
+    ['Coordinador', S.ses ? S.ses.nombre || S.ses.usuario : ''],
+    ['Periodo de trabajo', `${fd(t.ini)}   al   ${fd(t.fin)}`],
+    ['Formato del código', `${L('len_edif')}-${L('len_amb')}-${L('len_cta')}.${L('len_aux')}-${L('len_corr')}  (edificio-ambiente-cuenta.auxiliar-correlativo; máx. 15 caracteres impresos)`],
+    ['Indicaciones', t.instr || '—'],
+  ], { columnStyles: { 0: { cellWidth: 38, fontStyle: 'bold' } } });
+  const amb = ambientesDe(t); const filas = [];
+  for (const k of amb) {
+    const [ce, ca] = k.split('|'); const e = edificio(ce), m = ambiente(ce, ca);
+    filas.push([`${ce} ${e ? e.descripcion : ''}`, `${ca} ${m ? m.des_ambiente : ''}`, (m && m.responsable) || (e && e.responsable) || '', S.activos.filter((a) => a.cod_edif === ce && a.cod_amb === ca && !a.anulado).length]);
+  }
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text('Edificios y ambientes asignados', 10, y); y += 2;
+  y = tbl(doc, y, ['Edificio', 'Ambiente', 'Responsable', 'Activos ya registrados'], filas.length ? filas : [['(sin ambientes asignados)', '', '', '']]);
+  const lista = (titulo, items) => {
+    if (y > 245) { doc.addPage(); y = 20; }
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text(titulo, 10, y); y += 5; doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+    for (const i of items) { doc.text(`[    ]  ${i}`, 14, y); y += 5.2; }
+    y += 3;
+  };
+  lista('Antes de salir a campo', ['Instalé la carpeta de trabajo en la app (Paquetes y consolidación > Importar)', 'En «Mi carpeta de trabajo» todos los puntos están en verde', 'Mi código de inventariador coincide con el de esta orden', 'Cámara con permiso, batería cargada, hojas adhesivas para stickers']);
+  lista('Al terminar (entrega al coordinador)', ['Revisé fichas completas, fotos y stickers pendientes', 'Creé la carpeta de entrega (ZIP) y la envié al coordinador', 'Hice un respaldo completo y lo conservo hasta la confirmación']);
+  firmas(doc, y, [{ rotulo: 'Coordinador', nombre: S.ses ? S.ses.nombre || S.ses.usuario : '' }, { rotulo: 'Inventariador', nombre: t.nombre || '' }]);
+  void c; void W;
+  return salida(doc, `ORDEN_DE_TRABAJO_${t.cod_inv || ''}.pdf`, devolver);
+}
+
 // ───────────── Stickers ─────────────
 export async function pdfStickers(activos, posInicial = 0, devolver = false) {
   const c = cfg(); const cols = Number(c.etiqueta_cols) || 3, filas = Number(c.etiqueta_filas) || 8;
@@ -69,13 +107,18 @@ export async function pdfStickers(activos, posInicial = 0, devolver = false) {
     doc.setDrawColor(150); doc.rect(x + 0.5, y + 0.5, cw - 1, ch - 1);
     doc.setFillColor(...VERDE); doc.rect(x + 0.5, y + 0.5, 5, ch - 1, 'F');
     doc.setTextColor(255); doc.setFontSize(7); doc.setFont('helvetica', 'bold'); doc.text(c.sigla || '', x + 4, y + ch - 3, { angle: 90 });
-    doc.setTextColor(0); doc.setFontSize(6.5); doc.text(doc.splitTextToSize((c.nombre || '').toUpperCase(), cw - 30)[0], x + 7, y + 4.2);
-    doc.setFontSize(Math.min(11, cw / 5.6)); doc.text(a.codigo_fmt, x + 7, y + 10.5);
+    // Nombre COMPLETO de la entidad: se reduce la letra (hasta 4.6 pt) y se usan hasta 2 líneas.
+    const nom = (c.nombre || '').toUpperCase(); let fz = 6.5, ln = [];
+    doc.setTextColor(0); doc.setFont('helvetica', 'bold');
+    for (; fz >= 4.6; fz -= 0.3) { doc.setFontSize(fz); ln = doc.splitTextToSize(nom, lg ? cw - 30 : cw - 10); if (ln.length <= 2) break; }
+    doc.setFontSize(fz); doc.text(ln.slice(0, 3), x + 7, y + 3.8, { lineHeightFactor: 1.05 });
+    const dy = ln.length > 1 ? 2.4 : 0; const maxL = ln.length > 1 ? 1 : 2;
+    doc.setFontSize(Math.min(11, cw / 5.6)); doc.text(a.codigo_fmt, x + 7, y + 10.5 + dy);
     const qr = window.qrcode(0, 'M'); qr.addData(a.codigo_fmt); qr.make();
     const qs = Math.min(ch - 10, 20); doc.addImage(qr.createDataURL(4, 0), 'GIF', x + cw - qs - 2, y + ch - qs - 2, qs, qs);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(6.3);
-    const t1 = doc.splitTextToSize(`Edif.: ${a.des_edificio}`, cw - qs - 12); doc.text(t1.slice(0, 2), x + 7, y + 15);
-    const t2 = doc.splitTextToSize(`Amb.: ${a.des_ambiente}`, cw - qs - 12); doc.text(t2.slice(0, 2), x + 7, y + 15 + 3 * Math.min(2, t1.length) + 0.5);
+    const t1 = doc.splitTextToSize(`Edif.: ${a.des_edificio}`, cw - qs - 12).slice(0, maxL); doc.text(t1, x + 7, y + 15 + dy);
+    const t2 = doc.splitTextToSize(`Amb.: ${a.des_ambiente}`, cw - qs - 12).slice(0, maxL); doc.text(t2, x + 7, y + 15 + dy + 3 * t1.length + 0.5);
     const t3 = doc.splitTextToSize(a.des_aux, cw - qs - 12); doc.text(t3.slice(0, 2), x + 7, y + ch - 2 - 3 * Math.min(2, t3.length) + 1.5);
     if (lg) poner(doc, lg, x + cw - 20, y + 1, 18, 7);
   }

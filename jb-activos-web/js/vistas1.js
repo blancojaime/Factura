@@ -1,8 +1,9 @@
-import { S, cfg, L, padTxt, siguienteCod, edificio, ambiente, cuenta, auxiliar, resumen, enriquecer, fmtCodigo, guardarCuenta, guardarAuxiliar, importarCatalogo, codificarLote, upsertLocal, puedeInventariar, esAdmin, tipoFicha } from './dominio.js';
+import { S, cfg, L, padTxt, siguienteCod, edificio, ambiente, cuenta, auxiliar, resumen, enriquecer, fmtCodigo, guardarCuenta, guardarAuxiliar, importarCatalogo, eliminarCatalogo, codificarLote, upsertLocal, puedeInventariar, esAdmin, tipoFicha } from './dominio.js';
 import { uuid } from './datos.js';
 import { esc, $, $$, modal, toast, seguro, confirmar, pedir, opts, val, abrirArchivo, ctx } from './ui.js';
 import { descargarPlantillaCatalogo, exportarCatalogo } from './intercambio.js';
 import { pdfStickers } from './pdf.js';
+import { htmlAsignacion } from './vistas4.js';
 
 export const nombresResp = () => [...new Set([...S.edificios.map((e) => e.responsable), ...S.ambientes.map((m) => m.responsable), ...S.activos.map((a) => a.responsable)].map((x) => (x || '').trim()).filter(Boolean))].sort();
 /** Lista desplegable de responsables con la opción «Registrar otro nombre…». */
@@ -29,6 +30,7 @@ export function vistaInicio(root) {
     <div class="kpi k1"><b>${r.total}</b>Activos codificados</div><div class="kpi k2"><b>${r.pendientes}</b>Fichas pendientes</div>
     <div class="kpi k3"><b>${S.edificios.length}</b>Edificios · ${S.ambientes.length} ambientes</div><div class="kpi k4"><b>${r.sinSticker}</b>Sin sticker impreso</div>
     <div class="kpi k5"><b>${r.anulados}</b>Códigos anulados</div>${cfg().modulo_almacen === '1' ? `<div class="kpi k3"><b>${r.enAlmacen}</b>En almacén</div>` : ''}</div>
+    <div style="margin-top:12px">${htmlAsignacion()}</div>
     <div class="card" style="margin-top:12px"><h3>Avance por inventariador</h3>${por.length ? `<table><tr><th>Usuario</th><th>Codificados</th><th>Pendientes</th><th>Avance de fichas</th></tr>${por.map(([u, v]) => `<tr><td>${esc(u)}</td><td>${v.total}</td><td>${v.pend}</td><td><progress max="${v.total}" value="${v.total - v.pend}" style="width:100%"></progress></td></tr>`).join('')}</table>` : '<p class="mini">Aún no hay activos codificados.</p>'}</div>
     <div class="card"><h3>Primeros pasos</h3><ol><li><b>Configuración:</b> entidad, logo y longitudes del código.</li><li><b>Catálogo:</b> importe el Excel de cuentas y auxiliares.</li><li><b>Edificios:</b> registre edificios y ambientes (con su responsable).</li><li><b>Codificar:</b> elija el ambiente y cuántos activos hay de cada tipo.</li><li><b>Etiquetas:</b> imprima stickers. <b>Fichas:</b> complete datos y fotos.</li></ol></div>`;
 }
@@ -96,17 +98,32 @@ function formAmbiente(ce, m) {
 // ───────────── Catálogo ─────────────
 export function vistaCatalogo(root) {
   const cs = S.cuentas; const q = (ctx.estado.qCat || '').toLowerCase();
-  root.innerHTML = `<div class="card"><div class="fila"><h2 style="flex:1;margin:0">Catálogo contable</h2>${esAdmin() || puedeInventariar() ? `<button class="auto" id="impCat">⬆ Importar Excel</button><button class="auto sec" id="plant">Plantilla</button><button class="auto sec" id="expCat">Exportar</button><button class="auto sec" id="nCta">+ Cuenta</button><button class="auto sec" id="nAux">+ Auxiliar</button>` : ''}</div>
+  const puede = esAdmin() || puedeInventariar(); const sel = ctx.estado.selCat || (ctx.estado.selCat = new Set());
+  for (const k of [...sel]) { const [t, a, b] = k.split('|'); if (t === 'C' ? !cuenta(a) : !auxiliar(a, b)) sel.delete(k); }
+  const chk = (k) => (puede ? `<input type="checkbox" class="sel" data-k="${k}" ${sel.has(k) ? 'checked' : ''} title="Seleccionar">` : '');
+  root.innerHTML = `<div class="card"><div class="fila"><h2 style="flex:1;margin:0">Catálogo contable</h2>${esAdmin() || puedeInventariar() ? `<button class="auto" id="impCat">⬆ Importar Excel</button><button class="auto sec" id="plant">Plantilla</button><button class="auto sec" id="expCat">Exportar</button><button class="auto sec" id="nCta">+ Cuenta</button><button class="auto sec" id="nAux">+ Auxiliar</button><button class="auto sec" id="selAll">☑ Seleccionar todo</button>${sel.size ? `<button class="auto sec" id="selNone">Quitar selección</button><button class="auto rj" id="delSel">🗑 Eliminar seleccionados (${sel.size})</button>` : ''}` : ''}</div>
   <input id="qCat" placeholder="Buscar cuenta o auxiliar…" value="${esc(ctx.estado.qCat || '')}" style="margin-top:8px"></div>
-  ${cs.filter((c) => !q || c.descripcion_cuenta.toLowerCase().includes(q) || c.cod_cta.includes(q) || S.aux_cta.some((x) => x.cod_cta === c.cod_cta && x.des_auxiliar.toLowerCase().includes(q))).map((c) => `<div class="card"><h3><span class="cod">${c.cod_cta}</span> ${esc(c.descripcion_cuenta)} ${c.tipo_ficha && c.tipo_ficha !== 'GENERAL' ? `<span class="badge az">${c.tipo_ficha}</span>` : ''} <button class="pq sec" data-ec="${c.cod_cta}">✏</button></h3>
+  ${cs.filter((c) => !q || c.descripcion_cuenta.toLowerCase().includes(q) || c.cod_cta.includes(q) || S.aux_cta.some((x) => x.cod_cta === c.cod_cta && x.des_auxiliar.toLowerCase().includes(q))).map((c) => `<div class="card"><h3>${chk('C|' + c.cod_cta)} <span class="cod">${c.cod_cta}</span> ${esc(c.descripcion_cuenta)} ${c.tipo_ficha && c.tipo_ficha !== 'GENERAL' ? `<span class="badge az">${c.tipo_ficha}</span>` : ''} <button class="pq sec" data-ec="${c.cod_cta}">✏</button></h3>
   <div class="mini">Partida ${esc(c.partida)} ${esc(c.descripcion_partida)} ${c.cuenta ? '· Cuenta ' + esc(c.cuenta) : ''}</div>
-  <div class="tbl"><table>${S.aux_cta.filter((x) => x.cod_cta === c.cod_cta && (!q || x.des_auxiliar.toLowerCase().includes(q) || c.descripcion_cuenta.toLowerCase().includes(q))).map((x) => `<tr><td class="cod" style="width:60px">${x.cod_aux}</td><td>${esc(x.des_auxiliar)} ${x.tipo_ficha ? `<span class="badge az">${x.tipo_ficha}</span>` : ''}</td><td style="width:50px"><button class="pq sec" data-ex="${c.cod_cta}|${x.cod_aux}">✏</button></td></tr>`).join('')}</table></div></div>`).join('') || '<div class="card">El catálogo está vacío. Importe el Excel con la plantilla.</div>'}`;
+  <div class="tbl"><table>${S.aux_cta.filter((x) => x.cod_cta === c.cod_cta && (!q || x.des_auxiliar.toLowerCase().includes(q) || c.descripcion_cuenta.toLowerCase().includes(q))).map((x) => `<tr><td style="width:28px">${chk('X|' + c.cod_cta + '|' + x.cod_aux)}</td><td class="cod" style="width:60px">${x.cod_aux}</td><td>${esc(x.des_auxiliar)} ${x.tipo_ficha ? `<span class="badge az">${x.tipo_ficha}</span>` : ''}</td><td style="width:50px"><button class="pq sec" data-ex="${c.cod_cta}|${x.cod_aux}">✏</button></td></tr>`).join('')}</table></div></div>`).join('') || '<div class="card">El catálogo está vacío. Importe el Excel con la plantilla.</div>'}`;
   $('#qCat', root).oninput = (e) => { ctx.estado.qCat = e.target.value; const p = e.target.selectionStart; vistaCatalogo(root); const n = $('#qCat', root); n.focus(); n.setSelectionRange(p, p); };
   $('#plant', root)?.addEventListener('click', descargarPlantillaCatalogo); $('#expCat', root)?.addEventListener('click', exportarCatalogo);
   $('#impCat', root)?.addEventListener('click', () => seguro(async () => {
     const f = await abrirArchivo('.xlsx,.xls'); if (!f) return;
     const r = await importarCatalogo(XLSX.read(await f.arrayBuffer(), { type: 'array' }));
     modal('Resultado de la importación', `<p><b>${r.cuentas}</b> cuentas y <b>${r.auxiliares}</b> auxiliares importados.</p>${r.errores.length ? `<div class="aviso"><b>${r.errores.length} filas con error:</b><br>${r.errores.slice(0, 40).map(esc).join('<br>')}</div>` : ''}`, [{ t: 'Cerrar' }]); ctx.redibujar();
+  }));
+  $$('input.sel', root).forEach((i) => { i.onchange = () => { if (i.checked) sel.add(i.dataset.k); else sel.delete(i.dataset.k); vistaCatalogo(root); }; });
+  $('#selAll', root)?.addEventListener('click', () => { const visibles = $$('input.sel', root); const todas = visibles.every((i) => sel.has(i.dataset.k)); visibles.forEach((i) => { if (todas) sel.delete(i.dataset.k); else sel.add(i.dataset.k); }); vistaCatalogo(root); });
+  $('#selNone', root)?.addEventListener('click', () => { sel.clear(); vistaCatalogo(root); });
+  $('#delSel', root)?.addEventListener('click', () => seguro(async () => {
+    const cuentasSel = [...sel].filter((k) => k.startsWith('C|')).map((k) => k.split('|')[1]);
+    const auxSel = [...sel].filter((k) => k.startsWith('X|')).map((k) => { const [, a, b] = k.split('|'); return { cod_cta: a, cod_aux: b }; }).filter((x) => !cuentasSel.includes(x.cod_cta));
+    const nAuxDeCuentas = S.aux_cta.filter((x) => cuentasSel.includes(x.cod_cta)).length;
+    const txt = `Se eliminarán ${cuentasSel.length} cuenta(s)${nAuxDeCuentas ? ' (con sus ' + nAuxDeCuentas + ' auxiliares)' : ''} y ${auxSel.length} auxiliar(es). Las que tengan activos codificados NO se eliminan. ¿Continuar?`;
+    if (!(await confirmar(txt, 'Eliminar', 'rj'))) return;
+    const r = await eliminarCatalogo({ cuentas: cuentasSel, aux: auxSel }); sel.clear();
+    modal('Resultado', `<p><b>${r.eliminadas}</b> cuenta(s) y <b>${r.auxEliminados}</b> auxiliar(es) eliminados.</p>${r.bloqueados.length ? `<div class="aviso"><b>No se eliminaron (tienen activos):</b><br>${r.bloqueados.map(esc).join('<br>')}</div>` : ''}`, [{ t: 'Cerrar' }]); ctx.redibujar();
   }));
   $('#nCta', root)?.addEventListener('click', () => formCuenta()); $('#nAux', root)?.addEventListener('click', () => formAuxiliar());
   $$('[data-ec]', root).forEach((b) => b.onclick = () => formCuenta(cuenta(b.dataset.ec)));

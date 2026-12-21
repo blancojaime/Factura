@@ -1,4 +1,4 @@
-import { S, cfg, L, validarLongitudes, edificio, ambiente, auxiliar, fmtCodigo, numeroDoc, NOMBRE_DOC, crearDoc, registrarIngreso, registrarSalida, puedeAlmacen, esAdmin, rol } from './dominio.js';
+import { S, cfg, L, validarLongitudes, edificio, ambiente, auxiliar, fmtCodigo, numeroDoc, NOMBRE_DOC, crearDoc, registrarIngreso, registrarSalida, puedeAlmacen, esAdmin, rol, marcarEntrega } from './dominio.js';
 import { ROLES, uuid } from './datos.js';
 import { esc, $, $$, modal, toast, seguro, confirmar, opts, val, abrirArchivo, ctx, fechaHora, hayModal } from './ui.js';
 import { selEdif, selAmb, elegirAux } from './vistas1.js';
@@ -72,16 +72,29 @@ export function vistaIntercambio(root) {
   const st = ctx.estado; st.ix = st.ix || { ce: '' }; const ce = st.ix.ce; const ambs = S.ambientes.filter((m) => m.cod_edif === ce);
   root.innerHTML = `<div class="card"><h2>Intercambio con la aplicación móvil y respaldos</h2><p class="mini">Use el MISMO formato de paquetes (ZIP con <code>inventario.xlsx</code> y <code>fotos/</code>) que la app JB-Activos del celular: así puede enviar trabajo a quienes salen sin internet y recibir lo que hicieron.</p></div>
   <div class="card"><h3>Importar paquetes</h3><p class="mini">Paquetes de resultados de la app móvil (ZIP) o un Excel exportado. Se fusionan por código: no se duplican, y si un código ya existe con otro activo se informa como conflicto.</p><button id="x_imp">⬆ Importar ZIP / Excel</button><div id="x_res"></div></div>
-  <div class="card"><h3>Paquete de trabajo para la app móvil (zonas sin internet)</h3><p class="mini">Edificio + ambientes elegidos + catálogo + configuración, sin activos. El inventariador lo instala en la app y trabaja con los mismos códigos.</p>
+  <div class="card"><h3>Paquete de trabajo rápido para la app móvil (un edificio)</h3><p class="mini">Para repartir el trabajo con fechas, instrucciones y orden de trabajo por inventariador use <a href="#/plan"><b>🗓 Planificación</b></a>. Aquí puede crear al instante un paquete simple: edificio + ambientes + catálogo + configuración, sin activos.</p>
   <label>Edificio</label>${selEdif('x_e', ce, '— elija —')}<div id="x_a">${ambs.map((m) => `<label style="display:inline-block;margin-right:12px"><input type="checkbox" data-a="${m.cod_amb}" checked> ${m.cod_amb} ${esc(m.des_ambiente)}</label>`).join('')}</div>
   <div class="fila" style="margin-top:8px"><button class="auto" id="x_tra" ${ce ? '' : 'disabled'}>Crear paquete de trabajo</button><button class="auto sec" id="x_res2" ${ce ? '' : 'disabled'}>Paquete de resultados del edificio</button></div></div>
   <div class="card"><h3>Exportar todo</h3><div class="fila"><button class="auto" id="x_xl">Excel (inventario completo)</button><button class="auto sec" id="x_zip">ZIP con Excel + fotos</button><button class="auto sec" id="x_pl">Plantilla del catálogo</button></div><p class="mini" id="x_pr"></p></div>`;
   $('#x_e', root).onchange = (e) => { st.ix.ce = e.target.value; vistaIntercambio(root); };
   $('#x_imp', root).onclick = () => seguro(async () => {
-    const fs = await abrirArchivo('.zip,.xlsx', true); if (!fs.length) return; const out = [];
-    for (const f of fs) { $('#x_res', root).innerHTML = `<p>Importando ${esc(f.name)}…</p>`; const r = await importarPaquete(f, (t) => { $('#x_res', root).innerHTML = `<p>${esc(f.name)}: ${t}</p>`; }); out.push({ n: f.name, r }); }
-    $('#x_res', root).innerHTML = out.map(({ n, r }) => `<div class="aviso"><b>${esc(n)}</b><br>Activos nuevos: <b>${r.nuevos}</b> · Sin cambios: ${r.sinCambios} · Actualizados: ${r.actualizados} · Fotos: ${r.fotos}<br>Nuevos edificios ${r.edificios}, ambientes ${r.ambientes}, cuentas ${r.cuentas}, auxiliares ${r.auxiliares}
-      ${r.conflictos.length ? `<br><b style="color:#c62828">⚠ Conflictos (${r.conflictos.length}):</b> ${r.conflictos.slice(0, 15).map(esc).join('; ')}` : ''}${r.errores.length ? `<br><b>Errores (${r.errores.length}):</b> ${r.errores.slice(0, 15).map(esc).join('; ')}` : ''}</div>`).join(''); ctx.redibujar && toast('Importación terminada');
+    const fs = await abrirArchivo('.zip,.xlsx', true); if (!fs.length) return; const out = []; const caja = $('#x_res', root);
+    for (const f of fs) {
+      caja.innerHTML = `<p>Importando ${esc(f.name)}…</p>`;
+      try { const r = await importarPaquete(f, (t) => { caja.innerHTML = `<p>${esc(f.name)}: ${esc(t)}</p>`; }); const t = await marcarEntrega(r.meta, r, f.name); out.push({ n: f.name, r, t }); }
+      catch (e) { out.push({ n: f.name, error: e.message }); }
+    }
+    const pintar = () => {
+      caja.innerHTML = out.map(({ n, r, t, error }, i) => error ? `<div class="aviso"><b>${esc(n)}</b><br><span style="color:#c62828">✘ ${esc(error)}</span></div>` : `<div class="aviso"><b>${esc(n)}</b>${r.meta.codInv ? ` · inventariador <b>${esc(r.meta.codInv)}</b>${r.meta.nombreInv ? ' ' + esc(r.meta.nombreInv) : ''}` : ''}<br>Activos nuevos: <b>${r.nuevos}</b> · Sin cambios: ${r.sinCambios} · Actualizados: ${r.actualizados} · Fotos: ${r.fotos}<br>Nuevos edificios ${r.edificios}, ambientes ${r.ambientes}, cuentas ${r.cuentas}, auxiliares ${r.auxiliares}
+      ${t ? `<br>✔ La asignación de <b>${esc(t.nombre)}</b> (${esc(t.cod_inv)}) pasó a «Resultados recibidos».` : ''}
+      ${r.avisos.length ? `<br><b>Avisos (${r.avisos.length}):</b> ${r.avisos.slice(0, 10).map(esc).join('; ')}` : ''}
+      ${r.conflictos.length ? `<br><b style="color:#c62828">⚠ Conflictos (${r.conflictos.length}) — no se importaron:</b> ${r.conflictos.slice(0, 12).map(esc).join('; ')}<br><button class="pq" data-res="${i}">Resolver: asignarles un correlativo libre (sus stickers deberán reimprimirse)</button>` : ''}${r.errores.length ? `<br><b>Errores (${r.errores.length}):</b> ${r.errores.slice(0, 12).map(esc).join('; ')}` : ''}</div>`).join('');
+      $$('[data-res]', caja).forEach((b) => b.onclick = () => seguro(async () => {
+        const { r } = out[Number(b.dataset.res)]; const h = await r.resolver(); toast(`${h.length} activo(s) recodificados`);
+        modal('Activos recodificados', `<p class="mini">Reimprima sus stickers desde «Stickers» (quedaron como no impresos).</p><div class="aviso">${h.map(esc).join('<br>')}</div>`, [{ t: 'Cerrar' }]); pintar();
+      }));
+    };
+    pintar(); toast('Importación terminada');
   });
   $('#x_tra', root).onclick = () => seguro(() => exportarZip({ codEdif: ce, ambs: new Set($$('[data-a]', root).filter((c) => c.checked).map((c) => c.dataset.a)), incluirActivos: false, incluirFotos: false, prefijo: 'trabajo' }, (t) => { $('#x_pr', root).textContent = t; }));
   $('#x_res2', root).onclick = () => seguro(() => exportarZip({ codEdif: ce, prefijo: 'resultados' }, (t) => { $('#x_pr', root).textContent = t; }));
@@ -95,26 +108,44 @@ export function vistaConfig(root) {
   root.innerHTML = `<div class="card"><h2>Configuración</h2><div class="fila">${tabs.map(([k, t]) => `<button class="${k === tab ? '' : 'sec'}" data-t="${k}">${t}</button>`).join('')}</div></div><div id="cfcuerpo"></div>`;
   $$('[data-t]', root).forEach((b) => b.onclick = () => { st.cf = b.dataset.t; vistaConfig(root); });
   const cu = $('#cfcuerpo', root);
-  const guardar = async (cambios) => { const n = { ...S.cfg, ...cambios }; await S.be.setConfig(n); S.cfg = n; toast('Configuración guardada'); };
+  // Lo escrito y los archivos elegidos se conservan aunque la pantalla se redibuje o se cambie de pestaña.
+  const borr = st.draft || (st.draft = {}); const archivos = st.archivos || (st.archivos = {});
+  const fijar = () => {
+    $$('input:not([type=file]):not([type=checkbox]), textarea', cu).forEach((e) => {
+      if (!e.id) return; if (e.id in borr) e.value = borr[e.id];
+      e.addEventListener('input', () => { borr[e.id] = e.value; ctx.sucio = true; });
+    });
+    $$('input[type=checkbox]', cu).forEach((e) => { if (!e.id) return; if (e.id in borr) e.checked = borr[e.id]; e.addEventListener('change', () => { borr[e.id] = e.checked; ctx.sucio = true; }); });
+  };
+  const limpiar = () => { $$('[id]', cu).forEach((e) => { delete borr[e.id]; delete archivos[e.id]; }); ctx.sucio = false; };
+  const guardar = async (cambios) => { const n = { ...S.cfg, ...cambios }; await S.be.setConfig(n); S.cfg = n; limpiar(); toast('Configuración guardada'); };
   const inp = (id, et, k, extra = '') => `<div><label>${et}</label><input id="${id}" value="${esc(c[k] ?? '')}" ${extra}></div>`;
   if (tab === 'ent') {
     cu.innerHTML = `<div class="card"><div class="fila">${inp('c_nom', 'Nombre de la entidad', 'nombre')}${inp('c_sig', 'Sigla', 'sigla')}</div><div class="fila">${inp('c_eje', 'Empresa ejecutora', 'ejecutora')}${inp('c_tit', 'Título del servicio', 'titulo_servicio')}</div>
     <div class="fila">${inp('c_pd', 'Pie: dirección', 'pie_direccion')}${inp('c_pe', 'Pie: correo', 'pie_email')}${inp('c_pc', 'Pie: celular', 'pie_celular')}</div>
-    <div class="fila"><div><label>Logo de la entidad (PNG/JPG)</label><input type="file" id="c_lg" accept="image/*"><div class="mini">${c.logo ? 'Logo cargado: ' + esc(c.logo) : 'Sin logo'}</div></div><div><label>Logo de la empresa ejecutora</label><input type="file" id="c_lge" accept="image/*"><div class="mini">${c.logo_ejecutora ? 'Cargado' : 'Sin logo'}</div></div></div>
+    <div class="fila"><div><label>Logo de la entidad (PNG/JPG)</label><input type="file" id="c_lg" accept="image/*"><img id="pv_lg" class="pvlogo" alt="Vista previa del logo"><div class="mini" id="m_lg">${c.logo ? 'Logo cargado (se reemplaza si elige otro archivo).' : 'Sin logo'}</div></div><div><label>Logo de la empresa ejecutora</label><input type="file" id="c_lge" accept="image/*"><img id="pv_lge" class="pvlogo" alt="Vista previa del logo"><div class="mini" id="m_lge">${c.logo_ejecutora ? 'Cargado (se reemplaza si elige otro archivo).' : 'Sin logo'}</div></div></div>
     <div class="fila">${inp('c_cols', 'Etiquetas: columnas por hoja', 'etiqueta_cols', 'type=number')}${inp('c_fil', 'Etiquetas: filas por hoja', 'etiqueta_filas', 'type=number')}</div><button id="c_g" style="margin-top:10px">Guardar entidad</button></div>`;
+    fijar();
+    const vista = async (id, pv, ruta) => { const el = $('#' + pv, cu); const f = archivos[id]; if (f) { el.src = URL.createObjectURL(f); el.style.display = 'block'; } else if (ruta) { const u = await S.be.urlFoto(ruta); if (u) { el.src = u; el.style.display = 'block'; } } };
+    for (const [id, pv, k, mm] of [['c_lg', 'pv_lg', 'logo', 'm_lg'], ['c_lge', 'pv_lge', 'logo_ejecutora', 'm_lge']]) {
+      $('#' + id, cu).onchange = (e) => { const f = e.target.files[0]; if (f) { archivos[id] = f; ctx.sucio = true; $('#' + mm, cu).textContent = `Seleccionado: ${f.name}. Pulse «Guardar entidad» para cargarlo.`; } vista(id, pv, c[k]); };
+      if (archivos[id]) $('#' + mm, cu).textContent = `Seleccionado: ${archivos[id].name}. Pulse «Guardar entidad» para cargarlo.`;
+      vista(id, pv, c[k]);
+    }
     $('#c_g', cu).onclick = () => seguro(async () => {
-      const sube = async (id, clave) => { const f = $('#' + id, cu).files[0]; if (!f) return {}; const ruta = `config/${clave}_${Date.now().toString(36)}.${f.type.includes('png') ? 'png' : 'jpg'}`; await S.be.subirFoto(ruta, f); return { [clave]: ruta }; };
+      const sube = async (id, clave) => { const f = archivos[id] || $('#' + id, cu).files[0]; if (!f) return {}; const ruta = `config/${clave}_${Date.now().toString(36)}.${f.type.includes('png') ? 'png' : 'jpg'}`; await S.be.subirFoto(ruta, f); return { [clave]: ruta }; };
       await guardar({ nombre: val('c_nom', cu), sigla: val('c_sig', cu), ejecutora: val('c_eje', cu), titulo_servicio: val('c_tit', cu), pie_direccion: val('c_pd', cu), pie_email: val('c_pe', cu), pie_celular: val('c_pc', cu), etiqueta_cols: val('c_cols', cu), etiqueta_filas: val('c_fil', cu), ...(await sube('c_lg', 'logo')), ...(await sube('c_lge', 'logo_ejecutora')) }); ctx.redibujar();
     });
   } else if (tab === 'cod') {
     const ks = [['len_edif', 'Edificio'], ['len_amb', 'Ambiente'], ['len_cta', 'Cuenta'], ['len_aux', 'Auxiliar'], ['len_corr', 'Correlativo']];
     cu.innerHTML = `<div class="card"><p>El código impreso lleva 3 guiones y 1 punto y no puede pasar de 15 caracteres (máx. 11 dígitos). Ejemplo con 3-2-2-2-2: <b class="cod">025-02-35.21-01</b>.</p><div class="fila">${ks.map(([k, t]) => `<div><label>${t}</label><input type="number" min="1" max="9" id="${k}" value="${c[k]}"></div>`).join('')}</div><p id="c_tot" class="cod"></p>${S.activos.length ? '<div class="aviso">Ya hay activos codificados: cambiar las longitudes NO modifica los códigos existentes. Hágalo solo antes de empezar y use la misma configuración en la app móvil.</div>' : ''}<button id="c_g">Guardar</button></div>`;
     const tot = () => { const o = Object.fromEntries(ks.map(([k]) => [k, Number(val(k, cu))])); const e = validarLongitudes(o); const t = ks.reduce((s, [k]) => s + o[k], 0); $('#c_tot', cu).innerHTML = e ? `<span style="color:#c62828">${esc(e)}</span>` : `Total ${t} dígitos + 4 separadores = ${t + 4} caracteres ✔`; return e || o; };
-    ks.forEach(([k]) => { $('#' + k, cu).oninput = tot; }); tot();
+    fijar(); ks.forEach(([k]) => { $('#' + k, cu).addEventListener('input', tot); }); tot();
     $('#c_g', cu).onclick = () => seguro(async () => { const o = tot(); if (typeof o === 'string') throw new Error(o); await guardar(o); });
   } else if (tab === 'una') {
     cu.innerHTML = `<div class="card"><label><input type="checkbox" id="u_mod" ${c.modulo_almacen === '1' ? 'checked' : ''}> Activar el módulo de la Unidad de Activos Fijos (almacén)</label><div class="fila">${inp('u_un', 'Nombre de la unidad', 'unidad_af')}${inp('u_je', 'Responsable (firma de entrega)', 'jefe_unidad_af')}${inp('u_ca', 'Cargo', 'cargo_jefe_unidad_af')}</div>
     <div class="fila"><div><label>Edificio de almacén (predeterminado)</label>${selEdif('u_e', c.almacen_cod_edif, '—')}</div><div><label>Ambiente de almacén</label>${selAmb('u_m', c.almacen_cod_edif, c.almacen_cod_amb, '—')}</div></div><button id="c_g" style="margin-top:10px">Guardar</button></div>`;
+    fijar();
     $('#u_e', cu).onchange = (e) => { $('#u_m', cu).outerHTML = selAmb('u_m', e.target.value, '', '—'); };
     $('#c_g', cu).onclick = () => seguro(async () => { await guardar({ modulo_almacen: $('#u_mod', cu).checked ? '1' : '0', unidad_af: val('u_un', cu), jefe_unidad_af: val('u_je', cu), cargo_jefe_unidad_af: val('u_ca', cu), almacen_cod_edif: val('u_e', cu), almacen_cod_amb: val('u_m', cu) }); ctx.redibujar(); });
   } else if (tab === 'usu') usuarios(cu);

@@ -4,6 +4,7 @@ import { $, $$, esc, toast, seguro, ctx, hayModal, val } from './ui.js';
 import { vistaInicio, vistaEdificios, vistaCatalogo, vistaCodificar, vistaEtiquetas } from './vistas1.js';
 import { vistaActivos, vistaReportes } from './vistas2.js';
 import { vistaAlmacen, vistaIntercambio, vistaConfig } from './vistas3.js';
+import { vistaPlan } from './vistas4.js';
 
 const RUTAS = {
   inicio: ['🏠 Inicio', vistaInicio, () => true],
@@ -14,6 +15,7 @@ const RUTAS = {
   activos: ['📋 Fichas', vistaActivos, () => true],
   reportes: ['📄 Reportes', vistaReportes, () => true],
   almacen: ['📦 Unidad AF', vistaAlmacen, puedeAlmacen],
+  plan: ['🗓 Planificación', vistaPlan, esAdmin],
   intercambio: ['🔁 Intercambio', vistaIntercambio, puedeInventariar],
   config: ['⚙ Configuración', vistaConfig, () => true],
 };
@@ -64,7 +66,7 @@ function estadoRed() {
 window.addEventListener('online', estadoRed); window.addEventListener('offline', estadoRed); window.addEventListener('cola', estadoRed);
 
 function dibujar() {
-  if (!$('#vista')) return; const r = ruta();
+  if (!$('#vista')) return; const r = ruta(); ctx.sucio = false;
   $('nav.menu').innerHTML = Object.entries(RUTAS).filter(([, v]) => v[2]()).map(([k, v]) => `<a href="#/${k}" data-r="${k}">${v[0]}</a>`).join('');
   $$('nav.menu a').forEach((a) => a.classList.toggle('act', a.dataset.r === r));
   seguro(async () => RUTAS[r][1]($('#vista')));
@@ -81,7 +83,7 @@ async function iniciar() {
   try { await cargar(); } catch (e) { app().innerHTML = `<div class="login"><div class="card"><h3>No se pudo cargar</h3><p>${esc(e.message)}</p><p class="mini">Revise la conexión o la configuración del servidor (Configuración → Probar conexión).</p><button id="rt">Reintentar</button></div></div>`; $('#rt').onclick = () => location.reload(); return; }
   cascaron(); dibujar();
   clearInterval(poll);
-  if (S.be.modo === 'online') poll = setInterval(async () => { if (!hayModal() && navigator.onLine && !['codificar', 'etiquetas'].includes(ruta())) { try { await cargar(); dibujar(); } catch { /* sin red */ } } }, 45000);
+  if (S.be.modo === 'online') poll = setInterval(async () => { if (!hayModal() && navigator.onLine && !['codificar', 'etiquetas'].includes(ruta()) && !ctx.sucio && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement && document.activeElement.tagName) || '')) { try { await cargar(); dibujar(); } catch { /* sin red */ } } }, 45000);
 }
 async function arrancar() { try { S.be = S.be || await crearBackend(); await iniciar(); } catch (e) { app().innerHTML = `<div class="login"><div class="card"><h3>Error</h3><p>${esc(e.message)}</p></div></div>`; console.error(e); } }
 window.__jb = { S, cfg, esAdmin };

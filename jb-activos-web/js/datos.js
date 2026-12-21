@@ -85,6 +85,8 @@ export class LocalBackend {
   async guardar(t, fila) { fila.actualizado = ahora(); await idbPut(this.db, t, fila); return fila; }
   async guardarVarios(t, filas) { for (const f of filas) await this.guardar(t, f); }
   async borrar(t, id) { await idbDel(this.db, t, id); }
+  async getKv(k) { const r = await idbGet(this.db, 'kv', 'x_' + k); return r ? r.v : null; }
+  async setKv(k, v) { await idbPut(this.db, 'kv', { k: 'x_' + k, v }); }
   async getConfig() { const r = await idbGet(this.db, 'kv', 'config'); return r ? r.v : {}; }
   async setConfig(c) { await idbPut(this.db, 'kv', { k: 'config', v: c }); }
   async subirFoto(ruta, blob) { await idbPut(this.db, 'fotos', { k: ruta, blob }); }
@@ -174,6 +176,8 @@ export class SupabaseBackend {
     try { const { error } = await this.sb.from(t).delete().eq('id', id); if (error) throw error; }
     catch (e) { if (this._esRed(e)) { await this._encolar({ id: uuid(), op: 'borrar', t, rid: id }); return; } throw e; }
   }
+  async getKv(k) { const { data, error } = await this.sb.from('config').select('valor').eq('clave', k).maybeSingle(); if (error) throw error; return data ? data.valor : null; }
+  async setKv(k, v) { const { error } = await this.sb.from('config').upsert({ clave: k, valor: v }); if (error) throw error; }
   async getConfig() { const { data, error } = await this.sb.from('config').select('valor').eq('clave', 'general').maybeSingle(); if (error) throw error; return data ? data.valor : {}; }
   async setConfig(c) { const { error } = await this.sb.from('config').upsert({ clave: 'general', valor: c }); if (error) throw error; }
   async subirFoto(ruta, blob) {

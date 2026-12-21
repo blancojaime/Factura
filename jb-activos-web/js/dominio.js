@@ -3,7 +3,7 @@ import { uuid, TABLAS } from './datos.js';
 
 export const KMAX = 15, SEP = 4, MAXDIG = KMAX - SEP;
 export const ESTADOS = ['BUENO', 'REGULAR', 'MALO', 'DE BAJA', 'NUEVO'];
-export const S = { be: null, ses: null, cfg: {}, edificios: [], ambientes: [], cuentas: [], aux_cta: [], activos: [], docs_almacen: [] };
+export const S = { be: null, ses: null, cfg: {}, plan: { tareas: [] }, edificios: [], ambientes: [], cuentas: [], aux_cta: [], activos: [], docs_almacen: [] };
 
 export const CFG_DEF = { len_edif: 3, len_amb: 2, len_cta: 2, len_aux: 2, len_corr: 2, etiqueta_cols: 3, etiqueta_filas: 8, modulo_almacen: '0', cod_inventariador: 'INV1' };
 export const cfg = () => ({ ...CFG_DEF, ...S.cfg });
@@ -23,9 +23,10 @@ export const fmtCodigo = (a) => `${a.cod_edif}-${a.cod_amb}-${a.cod_cta}.${a.cod
 export const numCodigo = (a) => `${a.cod_edif}${a.cod_amb}${a.cod_cta}${a.cod_aux}${corr2(a.correlativo)}`;
 
 export async function cargar() {
-  const r = await Promise.all([...TABLAS.map((t) => S.be.todo(t)), S.be.getConfig()]);
+  const r = await Promise.all([...TABLAS.map((t) => S.be.todo(t)), S.be.getConfig(), S.be.getKv('plan').catch(() => null)]);
   TABLAS.forEach((t, i) => { S[t] = r[i]; });
   S.cfg = r[TABLAS.length] || {};
+  S.plan = r[TABLAS.length + 1] && Array.isArray(r[TABLAS.length + 1].tareas) ? r[TABLAS.length + 1] : { tareas: [] };
   S.edificios.sort((a, b) => a.cod_edif.localeCompare(b.cod_edif));
   S.ambientes.sort((a, b) => (a.cod_edif + a.cod_amb).localeCompare(b.cod_edif + b.cod_amb));
   S.cuentas.sort((a, b) => a.cod_cta.localeCompare(b.cod_cta));
@@ -245,4 +246,62 @@ export function resumen() {
   const por = {};
   for (const a of vivos) { const k = (a.inventariador || '—').split(':').pop(); por[k] = por[k] || { total: 0, pend: 0 }; por[k].total++; if (!a.ficha_completa) por[k].pend++; }
   return { total: vivos.length, pendientes: vivos.filter((a) => !a.ficha_completa).length, anulados: S.activos.length - vivos.length, sinSticker: vivos.filter((a) => !a.sticker_impreso).length, enAlmacen: vivos.filter((a) => a.situacion === 'EN_ALMACEN').length, por };
+}
+
+// ───────────── Eliminación en el catálogo ─────────────
+/** Elimina cuentas y/o auxiliares que NO tengan activos. Devuelve {eliminadas, auxEliminados, bloqueados[]}. */
+export async function eliminarCatalogo({ cuentas = [], aux = [] }) {
+  const usoCta = (cc) => S.activos.filter((a) => a.cod_cta === cc).length;
+  const usoAux = (cc, cx) => S.activos.filter((a) => a.cod_cta === cc && a.cod_aux === cx).length;
+  const r = { eliminadas: 0, auxEliminados: 0, bloqueados: [] };
+  const hechos = new Set();
+  for (const cc of cuentas) {
+    const c = cuenta(cc); if (!c) continue;
+    const n = usoCta(cc);
+    if (n) { r.bloqueados.push(`Cuenta ${cc} «${c.descripcion_cuenta}»: tiene ${n} activo(s) codificado(s).`); continue; }
+    for (const x of S.aux_cta.filter((y) => y.cod_cta === cc)) { await S.be.borrar('aux_cta', x.id); hechos.add(x.id); r.auxEliminados++; }
+    await S.be.borrar('cuentas', c.id); S.cuentas = S.cuentas.filter((y) => y.id !== c.id); r.eliminadas++;
+  }
+  for (const { cod_cta: cc, cod_aux: cx } of aux) {
+    const x = auxiliar(cc, cx); if (!x || hechos.has(x.id)) continue;
+    const n = usoAux(cc, cx);
+    if (n) { r.bloqueados.push(`Auxiliar ${cc}.${cx} «${x.des_auxiliar}»: tiene ${n} activo(s) codificado(s).`); continue; }
+    await S.be.borrar('aux_cta', x.id); hechos.add(x.id); r.auxEliminados++;
+  }
+  S.aux_cta = S.aux_cta.filter((y) => !hechos.has(y.id));
+  return r;
+}
+
+// ───────────── Planificación del trabajo de campo ─────────────
+export async function guardarPlan() { await S.be.setKv('plan', S.plan); }
+export const ESTADOS_TAREA = [['PLANIFICADA', 'Planificada'], ['CARPETA_ENTREGADA', 'Carpeta entregada'], ['EN_CAMPO', 'En campo'], ['ENTREGADA', 'Resultados recibidos'], ['CONSOLIDADA', 'Consolidada']];
+/** Pares edificio/ambiente de una tarea (ambs '*' = todos los ambientes del edificio). */
+export function ambientesDe(t) {
+  const out = [];
+  for (const o of t.ambitos || []) for (const m of S.ambientes.filter((x) => x.cod_edif === o.cod_edif && (o.ambs === '*' || (o.ambs || []).includes(x.cod_amb)))) out.push(`${m.cod_edif}|${m.cod_amb}`);
+  return out;
+}
+export function avanceTarea(t) {
+  const amb = new Set(ambientesDe(t)); const act = S.activos.filter((a) => amb.has(`${a.cod_edif}|${a.cod_amb}`) && !a.anulado);
+  const conAct = new Set(act.map((a) => `${a.cod_edif}|${a.cod_amb}`));
+  return { ambientes: amb.size, conActivos: conAct.size, activos: act.length, fichas: act.filter((a) => a.ficha_completa).length, sinSticker: act.filter((a) => !a.sticker_impreso).length };
+}
+/** Ambientes asignados a más de una tarea (riesgo de códigos repetidos) y ambientes sin asignar. */
+export function revisarPlan(tareas = S.plan.tareas, excepto = null) {
+  const dueño = new Map(); const dup = [];
+  for (const t of tareas) { if (t.id === excepto) continue; for (const k of ambientesDe(t)) { if (dueño.has(k)) dup.push(`${k.replace('|', '-')} (${dueño.get(k)} y ${t.nombre || t.cod_inv})`); else dueño.set(k, t.nombre || t.cod_inv); } }
+  const sin = S.ambientes.filter((m) => !dueño.has(`${m.cod_edif}|${m.cod_amb}`));
+  return { dup, sin, asignados: dueño.size };
+}
+export const resumenAmbito = (t) => (t.ambitos || []).map((o) => { const e = edificio(o.cod_edif); const n = S.ambientes.filter((m) => m.cod_edif === o.cod_edif).length; return `${o.cod_edif} ${e ? e.descripcion : ''} (${o.ambs === '*' ? 'todos los ambientes' : (o.ambs || []).length + ' de ' + n + ' ambientes'})`; }).join('; ');
+
+/** Cuando llega el paquete de un inventariador, la asignación correspondiente pasa a «Resultados recibidos». */
+export async function marcarEntrega(meta, r, archivo) {
+  const porCod = (x) => x.cod_inv && [meta.planCod, meta.codInv].filter(Boolean).includes(x.cod_inv);
+  const t = S.plan.tareas.find((x) => meta.planId && x.id === meta.planId) || S.plan.tareas.find(porCod);
+  if (!t) return null;
+  t.estado = 'ENTREGADA'; t.entregado = new Date().toISOString();
+  t.ultimo = { archivo, nuevos: r.nuevos, actualizados: r.actualizados, conflictos: r.conflictos.length };
+  try { await guardarPlan(); } catch { /* solo el coordinador puede guardar el plan */ }
+  return t;
 }
