@@ -5,10 +5,10 @@ const PDF = path.join(__dirname, '../tools/manuales/Presupuesto_2027.pdf');
 async function sesion(b, u) { const c = await b.newContext({ viewport: { width: 1280, height: 900 } }); await c.route(/cdnjs/, r => r.abort()); const p = await c.newPage(); p.setDefaultTimeout(15000); p.on('dialog', d => d.accept()); await p.goto(B + '/index.php?r=auth/login'); await p.fill('[name=login]', u); await p.fill('[name=password]', 'Demo12345'); await p.click('button.btn.primary'); await p.waitForLoadState('domcontentloaded'); return p; }
 (async () => { const b = await chromium.launch(); const ana = await sesion(b, 'u401');
   await ana.goto(B + '/index.php?r=documento/index'); await ana.click('a.tipo-card:has-text("Informe")');
-  await ana.selectOption('select[name=_dest]', await ana.locator('select[name=_dest] option', { hasText: 'Beto Flores' }).first().getAttribute('value')); await ana.fill('[name=referencia]', 'Prueba adjuntos al derivar'); await ana.fill('#contenido', 'Texto de prueba.'); await ana.click('button.btn.primary'); await ana.waitForLoadState('domcontentloaded');
+  await ana.selectOption('select[name=_dest]', await ana.locator('select[name=_dest] option', { hasText: 'SECRETARIO MUNICIPAL ADMINISTRATIVO FINANCIERO' }).first().getAttribute('value')); await ana.fill('[name=referencia]', 'Prueba adjuntos al derivar'); await ana.fill('#contenido', 'Texto de prueba.'); await ana.click('button.btn.primary'); await ana.waitForLoadState('domcontentloaded');
   const nur = (await ana.textContent('main > p')).match(/GAME\/\d+-\d+/)[0];
   const href = await ana.getAttribute('main > p a[href*="hoja%2Fderivar"]', 'href'); const derUrl = new URL(href, B + '/').toString();
-  const dest = async p => p.selectOption('select[name=destino]', await p.locator('select[name=destino] option', { hasText: 'Beto Flores' }).first().getAttribute('value'));
+  const dest = async p => p.selectOption('select[name=destino]', await p.locator('select[name=destino] option', { hasText: 'SECRETARIO MUNICIPAL ADMINISTRATIVO FINANCIERO' }).first().getAttribute('value'));
   // 1) tipo no permitido: no debe derivar
   await ana.goto(derUrl); await dest(ana); await ana.fill('[name=proveido]', 'Con archivo malo'); const mal = '/tmp/virus.exe'; fs.writeFileSync(mal, 'MZ falso'); await ana.setInputFiles('input[name="archivos[]"]', mal); await ana.click('button[value=oficial]'); await ana.waitForLoadState('domcontentloaded');
   ok(/no permitido/i.test(await ana.textContent('body')), 'archivo .exe rechazado con mensaje claro');
@@ -27,6 +27,6 @@ async function sesion(b, u) { const c = await b.newContext({ viewport: { width: 
   ok(/Presupuesto_2027\.pdf/.test(await ana.textContent('body')), 'el seguimiento muestra el archivo de la derivación');
   // 6) archivo mayor al límite del servidor
   const grande = '/tmp/grande.pdf'; fs.writeFileSync(grande, Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(3.5 * 1048576, 'a')]));
-  await ana.goto(derUrl); await ana.selectOption('select[name=destino]', await ana.locator('select[name=destino] option', { hasText: 'Elena Vargas' }).first().getAttribute('value')); await ana.fill('[name=proveido]', 'Copia grande'); await ana.setInputFiles('input[name="archivos[]"]', grande); await ana.click('button[value=copia]'); await ana.waitForLoadState('domcontentloaded');
+  await ana.goto(derUrl); await ana.selectOption('select[name=destino]', await ana.locator('select[name=destino] option', { hasText: 'SECRETARIO MUNICIPAL DE DESARROLLO HUMANO' }).first().getAttribute('value')); await ana.fill('[name=proveido]', 'Copia grande'); await ana.setInputFiles('input[name="archivos[]"]', grande); await ana.click('button[value=copia]'); await ana.waitForLoadState('domcontentloaded');
   ok(/superó el límite/i.test(await ana.textContent('body')), 'envío mayor al límite del servidor muestra aviso claro (no error de sesión)');
   await b.close(); console.log(fallos ? `\n${fallos} FALLO(S)` : '\nTODO OK'); process.exit(fallos ? 1 : 0); })().catch(e => { console.error(e); process.exit(1); });
