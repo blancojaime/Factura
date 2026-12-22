@@ -1,6 +1,6 @@
 ---
 title: "JB-Activos — Manual de coordinación e inventariadores móviles"
-subtitle: "Flujo conjunto Web + Móvil, de principio a fin · Versión 3.1"
+subtitle: "Flujo conjunto Web + Móvil, de principio a fin · Versión 3.2"
 lang: es
 ---
 
@@ -120,7 +120,7 @@ encabezados de todos los PDF también ajustan el nombre largo).
 * **Android 7.0 o superior** (API 24), cualquier marca. Procesadores ARM de 32 o 64 bits y x86_64. Sin iPhone (no hay APK para iOS).
 * Cámara y GPS son **opcionales**: sin ellos se puede trabajar (sin fotos / sin coordenadas).
 * Espacio recomendado: 300 MB libres + lo que ocupen las fotos. **No necesita internet** para trabajar.
-* Instalar: copie `JB-Activos_v3.1.0.apk` al celular y ábralo. Si Android lo pide, habilite *Instalar apps desconocidas* para el explorador de archivos.
+* Instalar: copie `JB-Activos_v3.2.0.apk` al celular y ábralo. Si Android lo pide, habilite *Instalar apps desconocidas* para el explorador de archivos.
 * **Actualizar desde la versión 3.0:** primero haga un **respaldo** (*Exportar y respaldo → Respaldo completo*); si Android indica conflicto de firma, desinstale la
   versión anterior, instale la nueva y restaure el respaldo.
 
@@ -135,7 +135,7 @@ encabezados de todos los PDF también ajustan el nombre largo).
 
 ### 4.3 En campo
 
-1. *4 · Codificar*: elija edificio, ambiente y auxiliar; la app propone el siguiente correlativo y genera el código (por ejemplo `001-01-01.02-03`).
+1. *4 · Codificar*: elija edificio, ambiente y auxiliar; la app propone el siguiente correlativo y genera el código (por ejemplo `001-01-01002-03`: edificio 001, ambiente 01, cuenta 01 + auxiliar 002, correlativo 03).
 2. *5 · Fichas*: complete la ficha y las **3 fotografías** (las fichas de vehículo e inmueble tienen datos propios).
 3. *6 · Etiquetas*: genere el PDF de stickers e imprímalos. Pegue el sticker y marque como impreso.
 4. Si se equivoca de código: *Eliminar* (si no se imprimió) o *Anular* (si ya se imprimió); no reutilice códigos.
@@ -159,7 +159,7 @@ En *2 · Almacén* están Recepción, Existencias y Documentos. En 3.1 los formu
 
 **El inventariador necesita, antes de salir:**
 
-* [ ] APK instalado (v3.1.0) · [ ] carpeta de trabajo ZIP del coordinador · [ ] orden de trabajo firmada · [ ] stickers/impresora acordados · [ ] batería y cargador.
+* [ ] APK instalado (v3.2.0) · [ ] carpeta de trabajo ZIP del coordinador · [ ] orden de trabajo firmada · [ ] stickers/impresora acordados · [ ] batería y cargador.
 
 **El inventariador entrega:**
 
@@ -174,6 +174,23 @@ En *2 · Almacén* están Recepción, Existencias y Documentos. En 3.1 los formu
 La app móvil es **independiente**: configure la entidad, importe el catálogo desde Excel, codifique, imprima stickers y exporte
 Excel/PDF sin conexión. Para varios teléfonos sin web use *7 · Paquetes y consolidación* (paquete de trabajo / resultados), como
 describe el *Manual de instalación y pruebas*.
+
+## 6A. Después de la consultoría: nuevas adquisiciones y continuidad
+
+**Formato del código (desde la 3.2).** `EDIF-AMB-CTAAUX-CORR`, por ejemplo `025-02-35021-01`: tres dígitos de edificio, dos de ambiente, cuenta (2) y auxiliar contable (3) **unidos sin punto**, y dos de correlativo (15 caracteres como máximo).
+
+**Quien sigue con web + móvil.** La web conserva toda la base. Los activos nuevos se inventarían, codifican y completan en el móvil o en la web marcando **«Nueva adquisición»**; luego la Unidad de Activos Fijos los **recepciona** (acta de conformidad + formulario de ingreso con el código asignado) y lleva el **Kardex**; la **salida** a la unidad solicitante genera el formulario de salida y el acta de conformidad y descuenta del Kardex.
+
+**Quien sigue solo con el móvil.** Al concluir la consultoría:
+1. El coordinador exporta en la web: *Intercambio → ZIP con Excel + fotos (base completa)*.
+2. En el celular: *7 · Paquetes → Continuidad tras la consultoría → Cargar base de la web…* y elige el ZIP.
+3. El teléfono recibe **todos los activos con sus fotos**, el catálogo, edificios, ambientes y la codificación; el siguiente código de cada ambiente y auxiliar **continúa la numeración**.
+4. Desde allí se usa el módulo *2 · Almacén* (recepción, kardex, salida) con el mismo procedimiento.
+
+![Recepción en el móvil](figuras/v32/11a_almacen_recepcion.png)
+
+![Kardex en el móvil](figuras/v32/11f_kardex.png)
+
 
 ## 7. Verificaciones realizadas
 

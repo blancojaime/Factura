@@ -4,15 +4,15 @@ App Flutter (Android/iOS) **100 % offline** para inventariar, fotografiar, codif
 los activos fijos de una entidad municipal. Autor: Jaime Blanco — Consultor Administrativo Financiero.
 (Antes llamada *SPEC-AF Inventario*.)
 
-## Descargar el APK (versión 3.1.0)
-`releases/JB-Activos_v3.1.0.apk` en este repositorio, o desde GitHub → *Actions* → último flujo verde → artefacto **jb-activos-apk**.
+## Descargar el APK (versión 3.2.0)
+`releases/JB-Activos_v3.2.0.apk` en este repositorio, o desde GitHub → *Actions* → último flujo verde → artefacto **jb-activos-apk**.
 Instalación y actualización: `docs/MANUAL_INSTALACION_Y_PRUEBAS.md` §0.1.
 
 ## Funciones (v3.0)
 - **Ingreso con usuario y contraseña** (Administrador, Inventariador, Unidad de AF); **15 días de prueba** y **activación por equipo** (firma Ed25519; la clave privada no está en el repositorio).
 - **Edificios y ambientes** con responsable en lista desplegable (+ «registrar otro nombre»).
 - **Catálogo contable desde un Excel** (`PLAN_DE_CUENTAS` + `AUXILIARES`); auxiliares nuevos con correlativo automático.
-- **Código impreso ≤ 15 caracteres** con separadores, p. ej. `025-02-35.21-01` (segmentos configurables, suma ≤ 11 dígitos).
+- **Código impreso ≤ 15 caracteres** con separadores, p. ej. `025-02-35021-01` (cuenta y auxiliar contable unidos, sin punto; segmentos configurables, suma ≤ 12 dígitos).
 - Eliminar con renumeración antes de imprimir; **anular** después, con reporte de anulados por edificio y ambiente.
 - **Fichas técnicas** de vehículos (revalúo) e inmuebles (avalúo) con 4 fotos y PDF individual.
 - **Unidad de Activos Fijos**: Acta de Conformidad → Ingreso → Salida → Acta de Entrega (PDF).

@@ -427,7 +427,7 @@ JOIN aux_cta x ON x.id_aux_cta = a.id_aux_cta''';
     return r.map(_conFormato).toList();
   }
 
-  /// Agrega `codigo_fmt` (EDIF-AMB-CTA.AUX-CORR) a una fila de activo.
+  /// Agrega `codigo_fmt` (EDIF-AMB-CTAAUX-CORR) a una fila de activo.
   static Fila _conFormato(Fila r) => {
         ...r,
         'codigo_fmt': Codificador.formatear(

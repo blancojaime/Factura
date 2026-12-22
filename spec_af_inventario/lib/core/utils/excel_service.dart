@@ -257,7 +257,7 @@ class ExcelService {
       'REGLAS',
       '  - Los codigos deben ser TEXTO (si Excel quita el 0 inicial, la app lo repone).',
       '  - Importar dos veces el mismo archivo NO duplica: actualiza por (COD_CTA) y (COD_CTA + COD_AUX).',
-      '  - Un auxiliar nuevo tendra el codigo impreso EDIF-AMB-CTA.AUX-CORR (maximo 15 caracteres con guiones y punto).',
+      '  - Un auxiliar nuevo tendra el codigo impreso EDIF-AMB-CTAAUX-CORR (cuenta y auxiliar unidos, maximo 15 caracteres con guiones).',
       '  - Las filas con error se informan al terminar; las demas se importan.',
     ]) {
       i.appendRow([TextCellValue(l)]);

@@ -57,18 +57,52 @@ Pulse **Guardar acta y generar PDF**. El acta queda en la lista como **«Pendien
 
 ![Acta de conformidad e ingreso (PDF)](figuras/v3/p04_almacen_a.png)
 
+# 3A. Flujo recomendado desde la versión 3.2: activos ya codificados
+
+El propósito principal de la Unidad es **dar continuidad** a la inventariación, codificación y registro de información de los activos fijos **nuevos** que la entidad adquiera durante la consultoría y después de ella. Por eso la **Recepción** parte de los activos que ya completaron su ficha:
+
+1. **Inventariar y codificar** el activo nuevo (*Codificar* o *Activos → Activo*) marcando **«Nueva adquisición (por ingresar a almacén)»**. Recibe su código y su sticker como cualquier activo.
+2. **Completar la ficha técnica con fotos** (estado, características, costo, al menos una fotografía).
+3. En **Recepción → Por recepcionar** aparecen los activos nuevos: los que tienen ficha y fotos dicen *listo para conformidad*; los demás indican qué les falta y no se pueden marcar.
+4. Marque los listos → **Recepcionar** → complete proveedor, documento de respaldo y comisión → **Generar acta de conformidad e ingreso**. Se emiten en un solo paso:
+   * el **Acta de Conformidad de Entrega (proveedor)** con los códigos de los activos;
+   * el **Formulario de Ingreso a Almacenes** con el **código ya asignado** (no se recodifica; el sticker pegado sigue valiendo).
+5. Los activos quedan **EN ALMACÉN** y el ingreso se registra en el **Kardex**.
+6. Cuando la unidad solicitante pide el activo: pestaña **Almacén** → marque → **Entregar** → se emiten el **Formulario de Salida** (con el código del activo que sale) y el **Acta de Conformidad de la unidad solicitante**; la salida **descuenta del Kardex**.
+
+![Recepción de activos codificados](figuras/v32/11a_almacen_recepcion.png)
+
+![Kardex por auxiliar contable](figuras/v32/11f_kardex.png)
+
+La **«Acta directa»** (secciones 3 y 4) sigue disponible para bienes que llegan sin haber sido inventariados: allí el sistema codifica al registrar el ingreso.
+
+## Kardex por auxiliar contable
+
+Pestaña **Kardex** (móvil) / **3 · Kardex** (web). Muestra, por cada auxiliar contable (código = cuenta + auxiliar, por ejemplo `01002 · SILLAS`):
+
+| Columna | Contenido |
+|---|---|
+| Fecha / Documento | Fecha y número del formulario de ingreso (`IAF-…`) o de salida (`SAF-…`) |
+| Detalle | Proveedor (ingreso) o unidad solicitante (salida) |
+| Códigos de activo | Los códigos de cada activo que entra o sale |
+| Entra / Sale / Saldo | Control de **cantidad** con saldo acumulado |
+| Entrada / Salida / Saldo Bs | Control de **valor** (cantidad × costo unitario) |
+
+El botón **Kardex PDF** emite el documento **«Kardex de Activos Fijos por Auxiliar Contable»** (hoja horizontal, una tabla por auxiliar, con firmas del responsable de almacén y del jefe de la unidad). El Kardex se calcula con los formularios de ingreso y de salida: no se digita.
+
+
 # 4. Paso 2 — Ingreso a almacén
 
 1. En la lista de actas, menú ⋮ de la que corresponda → **Registrar ingreso a almacén**.
 2. Elija **edificio** y **ambiente** donde quedan los activos mientras estén en almacén → **Registrar ingreso**.
-3. La app **codifica automáticamente** cada unidad (cantidad × auxiliar) con el código `EDIF-AMB-CTA.AUX-CORR`, los crea con situación **EN ALMACÉN** y estado **NUEVO**, y genera el **Formulario de Ingreso a Almacenes de Activos Fijos**.
+3. La app **codifica automáticamente** cada unidad (cantidad × auxiliar) con el código `EDIF-AMB-CTAAUX-CORR` (p. ej. `001-09-01002-06`), los crea con situación **EN ALMACÉN** y estado **NUEVO**, y genera el **Formulario de Ingreso a Almacenes de Activos Fijos**.
 4. Imprima los **stickers** (*Etiquetas*) y péguelos en los bienes.
 
 El acta pasa a **«Ingresada a almacén»** y ya no puede eliminarse.
 
 # 5. Paso 3 — Salida de almacén y entrega
 
-Pestaña **2 · En almacén**:
+Pestaña **Almacén**:
 
 ![En almacén y entrega](figuras/v3/g10_almacen_2.png)
 
@@ -84,7 +118,7 @@ Pestaña **2 · En almacén**:
 
 # 6. Paso 4 — Documentos y reimpresión
 
-Pestaña **3 · Documentos**: lista de todos los documentos emitidos con su número y fecha. Toque uno para **abrir/compartir el PDF** nuevamente (se regenera con los datos guardados).
+Pestaña **Documentos**: lista de todos los documentos emitidos con su número y fecha. Toque uno para **abrir/compartir el PDF** nuevamente (se regenera con los datos guardados).
 
 Desde *Fichas de activos* los activos entregados aparecen con su código definitivo y pueden completarse (fotos, estado, ficha técnica) igual que el resto.
 

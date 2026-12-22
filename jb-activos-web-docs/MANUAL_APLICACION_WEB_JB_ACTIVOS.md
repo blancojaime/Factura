@@ -1,6 +1,6 @@
 ---
 title: "JB-Activos Web (PWA) — Manual de instalación, uso y pruebas"
-subtitle: "Aplicación web progresiva en línea, complemento de la app móvil JB-Activos · Versión 1.1"
+subtitle: "Aplicación web progresiva en línea, complemento de la app móvil JB-Activos · Versión 1.2"
 lang: es
 ---
 
@@ -162,7 +162,7 @@ El menú superior cambia según su rol. En el celular se desplaza hacia los lado
 
 **Configuración → Entidad:** nombre, sigla, empresa ejecutora, título del servicio, pie de página, **logos** y tamaño de la hoja de stickers (columnas × filas). **Guardar entidad.**
 
-**Configuración → Codificación:** longitudes de los segmentos del código. El código impreso lleva 3 guiones y 1 punto y **no puede pasar de 15 caracteres** (máximo 11 dígitos). Ejemplo 3-2-2-2-2: `025-02-35.21-01`. La pantalla avisa en rojo si se excede. **Defina esto antes de codificar y use la misma configuración en la app móvil.**
+**Configuración → Codificación:** longitudes de los segmentos del código. El código impreso lleva 3 guiones (la cuenta y el auxiliar contable van unidos, **sin punto**) y **no puede pasar de 15 caracteres** (máximo 12 dígitos). Por defecto 3-2-2-3-2: `025-02-35021-01`. La pantalla avisa en rojo si se excede. **Defina esto antes de codificar y use la misma configuración en la app móvil.**
 
 ![Longitudes del código](figuras/w13_config_cod.png)
 
@@ -273,6 +273,25 @@ Activo solo si el administrador lo habilitó. Flujo: **Acta de conformidad (prov
 **Importación de entregas móviles.** Reconoce el ZIP por `plan_id` o por el código de inventariador, aunque el ZIP esté dentro de una carpeta; sube fotos de 4 en 4; avisa de descripciones de catálogo diferentes y cuentas inexistentes; marca la tarea *ENTREGADA*. Los códigos repetidos se muestran como **conflictos**, sin sobrescribir, y el botón **Resolver** asigna el siguiente correlativo libre y deja el sticker como pendiente de reimpresión.
 
 Flujo completo: *Manual de coordinación e inventariadores móviles*.
+
+## 7.12 Novedades de la versión 1.2
+
+**Código sin punto.** La cuenta y el auxiliar contable se unen en un solo bloque: `EDIF-AMB-CTAAUX-CORR` (`025-02-35021-01`). Por defecto el auxiliar tiene 3 dígitos. Si su proyecto ya tenía activos con otro formato, sus códigos no cambian (solo se muestran sin punto).
+
+**Paridad con la app móvil.** En *Fichas de activos* hay ahora **＋ Nuevo activo** (equivale al botón «Activo» del móvil: elige edificio, ambiente, auxiliar y cantidad de copias y abre la ficha) y **⧉ Copiar** en cada fila y en la ficha (copias idénticas con la misma ficha y fotos, correlativos consecutivos; disponible aunque el sticker ya esté impreso). Codificar, fichas con fotos, fichas técnicas de vehículo e inmueble, stickers, anulación, planificación y carpetas de trabajo funcionan igual que en el móvil.
+
+**Unidad de Activos Fijos: recepción de activos codificados y Kardex.**
+1. Al *Codificar* (o en la ficha, o en **＋ Nuevo activo**) marque **«Nueva adquisición (por ingresar a almacén)»**.
+2. Complete la ficha y al menos una foto.
+3. *📦 Unidad AF → 1 · Recepción → Por recepcionar*: seleccione los activos *listos para conformidad* (los incompletos muestran qué les falta) → **Recepcionar** → proveedor y comisión → se generan el **Acta de Conformidad** y el **Formulario de Ingreso a Almacenes** con el código ya asignado; los activos quedan EN ALMACÉN.
+4. *2 · En almacén → Entregar* genera el **Formulario de Salida** y el **Acta de Conformidad de la unidad solicitante**.
+5. *3 · Kardex*: por auxiliar contable, entradas, salidas y saldo en cantidad y en Bs, con el botón **Kardex (PDF)**. La salida descuenta del Kardex automáticamente.
+
+![Recepción en la web](figuras/v32/a02_recepcion.png)
+
+![Kardex en la web](figuras/v32/a03_kardex.png)
+
+**Continuidad tras la consultoría.** *Intercambio → Exportar todo → ZIP con Excel + fotos (base completa)* produce el archivo que se carga en la app móvil (*7 · Paquetes → Cargar base de la web*) para quienes seguirán solo con el celular; la numeración de los nuevos códigos continúa sin repetirse.
 
 # 8. Flujo recomendado de un proyecto combinando ambas herramientas
 

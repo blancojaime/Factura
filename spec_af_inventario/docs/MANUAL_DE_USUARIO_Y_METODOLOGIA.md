@@ -11,7 +11,7 @@ lang: es
 1. Entrar con **usuario y contraseña** (roles: Administrador, Inventariador y Unidad de Activos Fijos). Se prueba **15 días gratis** y luego se activa con un **código de activación** emitido por el autor para cada equipo.
 2. Registrar **edificios** y sus **ambientes**, con el **responsable** elegido de una lista desplegable (o registrando un nombre nuevo).
 3. Cargar el **catálogo contable** (cuentas y auxiliares) **desde un solo Excel** con estructura definida (§4.4).
-4. **Codificar** cada activo con un código de **15 caracteres como máximo, con separadores**: `025-02-35.21-01`.
+4. **Codificar** cada activo con un código de **15 caracteres como máximo, con separadores**: `025-02-35021-01`.
 5. **Imprimir stickers** (PDF con logo, entidad, edificio, código, ambiente, auxiliar y QR).
 6. Completar la **ficha** de cada activo con **fotografías** y, para **vehículos** (revalúo técnico) e **inmuebles** (avalúo técnico), una **ficha técnica** especial con 4 fotos y su **PDF individual**.
 7. **Eliminar** códigos creados por error antes de imprimir o **anularlos** después de imprimir, con **reporte de anulados** por edificio y ambiente.
@@ -37,13 +37,13 @@ lang: es
 ## 3.1 Estructura
 
 ```
-   EDIFICIO - AMBIENTE - CUENTA . AUXILIAR - CORRELATIVO
-     025    -   02     -  35    .   21     -    01          →  025-02-35.21-01   (15 caracteres)
+   EDIFICIO - AMBIENTE - AUXILIAR CONTABLE (cuenta + auxiliar) - CORRELATIVO
+     025    -   02     -     35   +   021      -    01      →  025-02-35021-01   (15 caracteres)
 ```
 
 * Cada segmento se rellena con **ceros a la izquierda** según su longitud configurada.
-* El código **impreso** (sticker, QR, pantallas, Excel `CODIGO_AF`) lleva **3 guiones y 1 punto** y **no puede pasar de 15 caracteres**; por eso los 5 segmentos suman como máximo **11 dígitos**.
-* El código **almacenado** (`CODIGO_NUM` en Excel) lleva solo los dígitos: `02502352101`.
+* El código **impreso** (sticker, QR, pantallas, Excel `CODIGO_AF`) lleva **3 guiones** (la cuenta y el auxiliar contable van **unidos, sin punto**) y **no puede pasar de 15 caracteres**; por eso los 5 segmentos suman como máximo **12 dígitos**. Por defecto: edificio 3, ambiente 2, cuenta 2, auxiliar 3, correlativo 2.
+* El código **almacenado** (`CODIGO_NUM` en Excel) lleva solo los dígitos: `025023502101`.
 * El **correlativo reinicia en 1** para cada combinación *edificio + ambiente + cuenta + auxiliar*.
 * El auxiliar determina la cuenta: al elegir «SILLAS» la app ya sabe su cuenta contable.
 
@@ -255,7 +255,7 @@ Un conflicto significa que dos equipos asignaron **el mismo código a dos activo
 | Versión anterior | JB-Activos 3.0 |
 |---|---|
 | Sin control de acceso | **Usuarios y contraseñas** con roles; **15 días de prueba** y activación por equipo |
-| Código de 15 dígitos sin separadores en el impreso | Código impreso **025-02-35.21-01** (≤ 15 caracteres con separadores) y longitudes configurables |
+| Código de 15 dígitos sin separadores en el impreso | Código impreso **025-02-35021-01** (≤ 15 caracteres con separadores) y longitudes configurables |
 | Catálogo en dos archivos | **Un Excel** con cuentas y auxiliares; auxiliares nuevos con **correlativo automático** |
 | Responsable escrito a mano | **Lista desplegable** + «registrar otro nombre» |
 | Eliminar libremente | **Eliminar y renumerar** antes de imprimir; **anular** después, con reporte por edificio y ambiente |

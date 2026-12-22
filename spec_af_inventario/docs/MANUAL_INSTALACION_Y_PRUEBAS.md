@@ -1,10 +1,10 @@
 ---
 title: "JB-Activos — Manual de instalación y guía de pruebas"
-subtitle: "Versión 3.1"
+subtitle: "Versión 3.2"
 lang: es
 ---
 
-Versión del manual: 3.1 · Aplicación: **JB-Activos** 3.1.0 (carpeta `spec_af_inventario`, esquema de datos v3)
+Versión del manual: 3.2 · Aplicación: **JB-Activos** 3.2.0 (carpeta `spec_af_inventario`, esquema de datos v3)
 
 Este manual explica, paso a paso, cómo (A) preparar la computadora, (B) obtener el código,
 (C) instalar la aplicación en un celular o emulador y (D) ejecutar una batería de pruebas
@@ -463,9 +463,9 @@ Registre cada resultado en la tabla de la sección 13. Ejecute las pruebas **en 
 usa datos de las anteriores). Parta de la app recién instalada. Datos de ejemplo: edificio `105`,
 ambiente `03`, catálogo de `docs/ejemplos/`.
 
-Con la configuración por defecto (3-2-2-2-2) los códigos tienen la forma
-`EDIF-AMB-CTA.AUX-CORR` con **guiones y un punto**, **15 caracteres como máximo contando los separadores**
-(requisito VSIAF), por ejemplo **`025-02-35.21-01`**. En el Excel, `CODIGO_NUM` = `02502352101` (solo dígitos, 11).
+Con la configuración por defecto (3-2-2-3-2) los códigos tienen la forma
+`EDIF-AMB-CTAAUX-CORR` con **guiones** (cuenta y auxiliar contable unidos, sin punto), **15 caracteres como máximo contando los separadores**
+(requisito VSIAF), por ejemplo **`025-02-35021-01`**. En el Excel, `CODIGO_NUM` = `025023502101` (solo dígitos, 12).
 
 ### 10.0 Acceso: administrador, ingreso y licencia
 
@@ -499,8 +499,8 @@ Con la configuración por defecto (3-2-2-2-2) los códigos tienen la forma
 3. **[Acción]** Complete empresa ejecutora, pie de página y su logo. **Guardar entidad**.
 4. **[Esperado]** "Datos de la entidad guardados"; el logo se ve en la miniatura; al salir y volver a entrar los datos persisten.
 5. **[Acción]** Pestaña **Codificación**.
-6. **[Esperado]** 3 · 2 · 2 · 2 · 2, `Total impreso: 15 / 15 caracteres (11 dígitos + 4 separadores)`, ejemplo `025-02-35.21-01  (15 caracteres)`.
-7. **[Acción]** Suba *Correlativo* a 3. **[Esperado]** `Total impreso: 16 / 15`, mensaje rojo y **Guardar desactivado**. Regrese a 2. (Puede redistribuir los dígitos, p. ej. 2-2-2-2-3, mientras sumen 11.)
+6. **[Esperado]** 3 · 2 · 2 · 3 · 2, `Total impreso: 15 / 15 caracteres (12 dígitos + 3 separadores)`, ejemplo `025-02-35021-01  (15 caracteres)`.
+7. **[Acción]** Suba *Correlativo* a 3. **[Esperado]** `Total impreso: 16 / 15`, mensaje rojo y **Guardar desactivado**. Regrese a 2. (Puede redistribuir los dígitos, p. ej. 2-2-2-2-3, mientras sumen 12.)
 8. **[Acción]** Pestaña **Equipo**: Código `INV1`, Nombre del inventariador. Guardar. **[Esperado]** "Guardado".
 9. **[Acción]** Pestaña **Usuarios** → **Nuevo usuario**: cree `inv1` con rol *Inventariador* y `almacen1` con rol *Unidad de Activos Fijos*.
    **[Esperado]** Ambos aparecen en la lista; al ingresar como `inv1` no existe el mosaico *Configuración*; `almacen1` solo ve la Unidad de AF.
@@ -557,7 +557,7 @@ Con la configuración por defecto (3-2-2-2-2) los códigos tienen la forma
 | ambiente 03, aux 01 (escritorio) | `025-03-01.01-01` |
 | ambiente 03, cuenta 04 aux 01 (camilla), 1.ª | `025-03-04.01-01` |
 
-Todos los códigos impresos deben tener **15 caracteres como máximo** (incluyendo guiones y punto) y no repetirse.
+Todos los códigos impresos deben tener **15 caracteres como máximo** (incluyendo los guiones) y no repetirse.
 
 8. **Atajo para crear un auxiliar que no está en la lista:** en *Codificar ambiente* pulse **Nuevo auxiliar** (o, dentro de *Agregar*,
    **¿No está en la lista? Crear auxiliar nuevo**). Elija la **cuenta**, escriba la descripción (`LÁMPARAS CIALÍTICAS`) y, si corresponde, el tipo de ficha.
@@ -746,6 +746,28 @@ Se prueba con el manual específico **`MANUAL_UNIDAD_ACTIVOS_FIJOS`** (acta de c
 **Reglas que protegen los datos.** Los códigos no se reutilizan; un sticker impreso solo se *anula*; el importador nunca sobrescribe datos distintos con el mismo código (los reporta como conflicto); la reimportación del mismo ZIP no duplica.
 
 
+### 10.16 Novedades 3.2: código sin punto, recepción de activos codificados y Kardex
+
+**A. Código.** *Configuración → Codificación*: **[Esperado]** `3 · 2 · 2 · 3 · 2`, `Total impreso: 15 / 15 (12 dígitos + 3 separadores)` y ejemplo `025-02-35021-01`. Codifique un activo: el sticker, el QR, la pantalla y el Excel muestran el código **sin punto** (`001-01-01002-01`). Los activos de versiones anteriores conservan su código y se muestran también sin punto.
+
+**B. Recepción de activos ya codificados.**
+1. *4 · Codificar*: active **«Nueva adquisición (por ingresar a almacén)»** y genere 3 sillas. (También se puede marcar en la ficha.)
+2. Complete la ficha técnica y al menos una foto de **2** de ellas; deje la tercera pendiente.
+3. *2 · Almacén → Recepción*. **[Esperado]** «Por recepcionar» muestra las 3; las 2 completas dicen *listo para conformidad* y se pueden marcar; la tercera dice *Falta: ficha técnica y fotografías* y no se puede marcar.
+4. Marque las 2 → **Recepcionar (2)** → proveedor `MUEBLES SRL`, documento y comisión → **Generar acta de conformidad e ingreso**.
+5. **[Esperado]** Se generan **2 PDF** (Acta `ACP-0001/AAAA` con los códigos y Formulario de Ingreso `IAF-0001/AAAA` con el código asignado); los activos quedan **EN ALMACÉN** y conservan su código y sticker.
+
+**C. Kardex por auxiliar contable.**
+1. Pestaña **Kardex**. **[Esperado]** `01002 · SILLAS · Entradas 2 · Salidas 0 · SALDO 2 · Bs 900,00`.
+2. Pestaña **Almacén** → marque 1 → **Entregar** → unidad solicitante `SECRETARÍA`, receptor y destino → registre la salida.
+3. **[Esperado]** Se generan el Formulario de Salida y el Acta de Conformidad de la unidad solicitante; el Kardex pasa a `Entradas 2 · Salidas 1 · SALDO 1 · Bs 450,00`, con una línea por documento (`IAF-…`, `SAF-…`) y su saldo acumulado.
+4. **Kardex PDF** → documento horizontal con una tabla por auxiliar contable: fecha, documento, detalle, códigos, entrada, salida y saldo en cantidad y en bolivianos.
+
+![Kardex](figuras/v32/11f_kardex.png)
+
+**D. Continuidad: cargar la base de la web.** *7 · Paquetes → Continuidad tras la consultoría → Cargar base de la web…* y elija el ZIP completo exportado por la web (*Intercambio → ZIP con Excel + fotos*). **[Esperado]** Mensaje con activos nuevos y «Activos en este teléfono: N»; al codificar en un ambiente ya inventariado, el correlativo **continúa** (si el último era `…-03`, el siguiente es `…-04`); no hay códigos repetidos.
+
+
 ## 11. Prueba sin conexión (modo campo)
 
 1. Con la app instalada, active el **Modo avión** y **desactive Wi‑Fi y datos móviles**.
@@ -815,7 +837,7 @@ Marque **OK / Falla** y anote observaciones.
 | 10.0 | **Acceso y licencia** | Crear admin, ingresar, 15 días de prueba, activar con código, rechazo de código ajeno | | |
 | 10.0b | Pantalla de inicio | Contadores y mosaicos animados según el rol | | |
 | 10.1 | Entidad y logo | Se guardan y persisten; logo visible | | |
-| 10.1 | Codificación | Impreso 15/15; 16 bloquea Guardar; ejemplo `025-02-35.21-01` | | |
+| 10.1 | Codificación | Impreso 15/15; 16 bloquea Guardar; ejemplo `025-02-35021-01` | | |
 | 10.1 | Usuarios | Alta de inventariador y de Unidad de AF; permisos por rol | | |
 | 10.2 | Edificio y ambientes | Código sugerido; GPS 6 decimales; validaciones; responsable por lista desplegable | | |
 | 10.3 | Catálogo desde la plantilla Excel | 6 cuentas + 11 auxiliares; auxiliar sin código toma el siguiente; reimportar no duplica | | |
@@ -868,11 +890,11 @@ spec_af_inventario/   (aplicación JB-Activos)
 
 ### 14.2 Regla de codificación (resumen)
 ```
-CÓDIGO = EDIF(3) + AMB(2) + CTA(2) + AUX(2) + CORRELATIVO(2) = 11 dígitos
-Almacenado: 02502352101              Impreso (sticker, QR, Excel, VSIAF): 025-02-35.21-01  → 15 caracteres
+CÓDIGO = EDIF(3) + AMB(2) + CTA(2) + AUX(3) + CORRELATIVO(2) = 12 dígitos
+Almacenado: 025023502101             Impreso (sticker, QR, Excel, VSIAF): 025-02-35021-01  → 15 caracteres
 ```
-El código **impreso** no puede pasar de **15 caracteres contando los 3 guiones y el punto**, por eso los 5 segmentos suman como máximo 11 dígitos.
-Puede redistribuirlos en *Configuración → Codificación* (p. ej. 3-2-2-2-2 o 2-2-2-2-3) mientras la suma sea ≤ 11.
+El código **impreso** no puede pasar de **15 caracteres contando los 3 guiones**, por eso los 5 segmentos suman como máximo 12 dígitos (la cuenta y el auxiliar contable van unidos, sin punto).
+Puede redistribuirlos en *Configuración → Codificación* (p. ej. 3-2-2-3-2 o 2-2-2-3-3) mientras la suma sea ≤ 12.
 El correlativo se obtiene dentro de una transacción SQLite con:
 ```sql
 SELECT COALESCE(MAX(correlativo), 0) + 1 AS siguiente
