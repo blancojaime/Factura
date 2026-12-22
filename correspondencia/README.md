@@ -43,6 +43,12 @@ Guía para quien no sabe de informática (instalación en Windows con XAMPP y pr
 
 Requisitos PHP: `pdo_mysql`, `mbstring`, `fileinfo`, `dom` (y `zip` para el respaldo). Se recomienda HTTPS.
 
+## Novedades v1.3
+- **Adjuntar archivos digitales al derivar** (PDF, Word, Excel, imágenes, ZIP; hasta 10 MB c/u): los ve y descarga quien recibe la derivación; si un archivo falla, no se deriva nada; aviso claro si se supera el límite del servidor. Migración `004` automática.
+- Versión visible al pie de las pantallas (archivo `VERSION`).
+- **Actualizar un sistema ya instalado en servidor:** `docs/Manual_Actualizacion_Servidor_Plesk.docx/.pdf` y paquete `tools/empaquetar_actualizacion.sh` (solo programas; no toca `config/` ni `storage/`).
+- **Presentación de capacitación** con dos casos prácticos (derivaciones del Alcalde; solicitud de pago de un proveedor en Ventanilla): `docs/Presentacion_Capacitacion_Correspondencia.pptx/.pdf` (se regenera con `tools/presentacion/`).
+
 ## Novedades v1.2
 - **Documentos por colores:** cada tipo (Informe, Carta, Circular…) tiene su color formal en el menú, formulario y listas.
 - **Nombre y cargo** del usuario arriba a la derecha en todas las pantallas.
