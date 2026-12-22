@@ -155,3 +155,8 @@ body.print{background:#e9edf2}.hoja-a4{width:210mm;height:297mm;margin:1rem auto
 
 /* hoja de ruta: código de control bajo el NUR */
 .hr-titulo em{display:block;font-style:normal;font-size:7.5pt;color:#333;margin-top:.5mm}.hr-titulo em b{font-size:9pt;letter-spacing:.12em}
+
+/* v1.3 adjuntos en derivaciones y pie con versión */
+.adj{display:inline-block;margin:2px 8px 2px 0;padding:2px 8px;border:1px solid #c5d3e3;border-radius:12px;background:#f2f7fc;font-size:.85rem;text-decoration:none}
+.adjs{margin-top:6px}
+.pie{text-align:center;color:#8a97a6;font-size:.8rem;padding:14px 0 22px}

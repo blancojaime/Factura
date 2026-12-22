@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace App\Controllers;
 
-use App\Core\{Auth, Controller, DB};
+use App\Core\{Audit, Auth, Controller, DB, Uploader};
 use App\Services\Correspondencia as C;
 
 final class HojaController extends Controller
@@ -29,16 +29,37 @@ final class HojaController extends Controller
         $hold = C::tenencia((int)$u['id'], $hojaId);
         if (!$hold && (int)$hoja['creada_por'] !== (int)$u['id']) throw new \RuntimeException('No tiene esta hoja de ruta para derivarla.');
         if ($this->esPost()) {
-            C::derivar($u, $hojaId, $this->inInt('destino'), $this->in('tipo'), $this->in('accion'), $this->in('proveido'), $this->in('urgente') === '1', $this->in('adjunto_txt'));
-            flash($this->in('tipo') === 'oficial' ? 'Derivación oficial registrada.' : 'Copia derivada.');
+            // Archivos digitales: se validan y guardan ANTES de derivar; si uno falla no se deriva nada.
+            $guardados = [];
+            try {
+                $files = $_FILES['archivos'] ?? null;
+                if ($files && is_array($files['name'])) {
+                    foreach ($files['name'] as $i => $nombre) {
+                        if ($files['error'][$i] === UPLOAD_ERR_NO_FILE) continue;
+                        $guardados[] = Uploader::guardar(['name' => $nombre, 'tmp_name' => $files['tmp_name'][$i], 'size' => $files['size'][$i], 'error' => $files['error'][$i]]);
+                    }
+                }
+                $txt = $this->in('adjunto_txt');
+                if ($txt === '' && $guardados) $txt = mb_substr(implode(', ', array_column($guardados, 0)), 0, 255);
+                $derId = C::derivar($u, $hojaId, $this->inInt('destino'), $this->in('tipo'), $this->in('accion'), $this->in('proveido'), $this->in('urgente') === '1', $txt);
+            } catch (\Throwable $e) {
+                foreach ($guardados as $g) @unlink(Uploader::dir() . '/' . $g[1]);
+                throw $e;
+            }
+            foreach ($guardados as [$orig, $disco, $mime, $tam]) {
+                $aid = DB::insert('adjuntos', ['hoja_id' => $hojaId, 'documento_id' => null, 'derivacion_id' => $derId, 'nombre_original' => $orig, 'nombre_disco' => $disco, 'mime' => $mime, 'tamano' => $tam, 'subido_por' => $u['id'], 'creado_en' => ahora()]);
+                Audit::log('adjuntar', 'adjunto', (int)$aid, $orig);
+            }
+            flash(($this->in('tipo') === 'oficial' ? 'Derivación oficial registrada.' : 'Copia derivada.') . ($guardados ? ' Se adjuntaron ' . count($guardados) . ' archivo(s).' : ''));
             redirect('hoja/derivar', ['id' => $hojaId]);
         }
         $padre = $hold['id'] ?? null;
         $enviadas = DB::all("SELECT d.*, au.nombre AS a_nombre, au.cargo AS a_cargo, ao.nombre AS a_oficina FROM derivaciones d JOIN usuarios au ON au.id=d.a_usuario_id JOIN oficinas ao ON ao.id=au.oficina_id
             WHERE d.hoja_id=? AND d.de_usuario_id=? AND d.padre_id <=> ? AND d.estado<>'cancelado' ORDER BY d.id", [$hojaId, $u['id'], $padre]);
         $docs = DB::all('SELECT d.id, d.cite, d.referencia, t.nombre AS tipo FROM documentos d JOIN tipos_documento t ON t.id=d.tipo_id WHERE d.hoja_id=? ORDER BY d.id', [$hojaId]);
+        $adjuntos = DB::all('SELECT a.*, u.nombre AS por FROM adjuntos a LEFT JOIN usuarios u ON u.id=a.subido_por WHERE a.hoja_id=? ORDER BY a.id', [$hojaId]);
         $this->pag('hoja/derivar', 'Derivar hoja de ruta', [
-            'hoja' => $hoja, 'docs' => $docs, 'enviadas' => $enviadas,
+            'adjuntos' => $adjuntos, 'hoja' => $hoja, 'docs' => $docs, 'enviadas' => $enviadas,
             'hayOficial' => (bool)array_filter($enviadas, fn($x) => $x['tipo'] === 'oficial'),
         ]);
     }

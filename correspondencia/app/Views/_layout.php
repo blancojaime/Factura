@@ -44,6 +44,7 @@ $actual = $_GET['r'] ?? '';
 <h1><?= e($titulo ?? '') ?></h1>
 <?= $contenido ?>
 </main></div>
+<footer class="pie noprint">Sistema de Correspondencia <?= e(version_sistema() ? 'v' . version_sistema() : '') ?></footer>
 <script>window.CSRF=<?= json_encode(App\Core\Csrf::token()) ?>;window.URL_HOJAS=<?= json_encode(url('documento/hojas')) ?>;</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.min.js" defer></script>

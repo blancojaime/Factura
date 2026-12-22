@@ -113,3 +113,18 @@ function tipo_badge(string $prefijo, string $nombre): string
 {
     return '<span class="tbadge" style="--tc:' . e(tipo_estilo($prefijo)['color']) . '"><i>' . e($prefijo) . '</i>' . e($nombre) . '</span>';
 }
+
+/** Archivos digitales adjuntados al derivar (ligados a una derivación). */
+function adjuntos_derivacion(int $derivacionId): array
+{
+    static $cache = [];
+    return $cache[$derivacionId] ??= App\Core\DB::all('SELECT id, nombre_original, tamano FROM adjuntos WHERE derivacion_id=? ORDER BY id', [$derivacionId]);
+}
+function tam_legible(int $b): string { return $b >= 1048576 ? number_format($b / 1048576, 1) . ' MB' : max(1, (int)round($b / 1024)) . ' KB'; }
+function version_sistema(): string { $f = ROOT . '/VERSION'; return is_file($f) ? trim((string)file_get_contents($f)) : ''; }
+function enlaces_adjuntos(int $derivacionId): string
+{
+    $o = '';
+    foreach (adjuntos_derivacion($derivacionId) as $a) $o .= '<a class="adj" href="' . e(url('documento/descargar', ['id' => $a['id']])) . '">📎 ' . e($a['nombre_original']) . ' <small>(' . tam_legible((int)$a['tamano']) . ')</small></a> ';
+    return $o;
+}

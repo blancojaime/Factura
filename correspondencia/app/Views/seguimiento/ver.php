@@ -7,7 +7,7 @@
 <?php foreach ($seg as $s): $actual = in_array($s['estado'], ['no_recibido', 'pendiente'], true); ?>
 <div class="paso <?= $actual ? 'actual' : '' ?>"><div class="de"><b><?= e($s['de_oficina']) ?></b><br><?= e($s['de_nombre']) ?><br><small><?= e($s['de_cargo']) ?></small></div><div class="flecha">➜</div>
   <div class="a"><b><?= e($s['a_oficina']) ?></b><br><?= e($s['a_nombre']) ?> <?= $s['tipo'] === 'copia' ? '<span class="tag copia">COPIA</span>' : '' ?><br><small><?= e($s['a_cargo']) ?></small></div>
-  <div class="det"><b>Acción:</b> <?= e($s['accion']) ?> · <b>Estado:</b> <?= ['no_recibido' => 'No recibido', 'pendiente' => 'Recibido / acción pendiente', 'derivado' => 'Recibido / derivado', 'archivado' => 'Archivado', 'agrupado' => 'Agrupado'][$s['estado']] ?><br>
+  <div class="det"><?php $ea = enlaces_adjuntos((int)$s['id']); if ($ea): ?><b>Archivos:</b> <?= $ea ?><br><?php endif; ?><b>Acción:</b> <?= e($s['accion']) ?> · <b>Estado:</b> <?= ['no_recibido' => 'No recibido', 'pendiente' => 'Recibido / acción pendiente', 'derivado' => 'Recibido / derivado', 'archivado' => 'Archivado', 'agrupado' => 'Agrupado'][$s['estado']] ?><br>
   <small>Enviado <?= e(fecha_corta($s['fecha_envio'])) ?><?= $s['fecha_recepcion'] ? ' · Recibido ' . e(fecha_corta($s['fecha_recepcion'])) : '' ?></small><br>Proveído: <?= e($s['proveido']) ?></div></div>
 <?php endforeach; ?>
 <?php if (!$seg): ?><p class="vacio">Aún no se ha derivado esta hoja de ruta.</p><?php endif; ?>

@@ -32,6 +32,11 @@ final class Router
         $publica = (new \ReflectionProperty($clase, 'publicas'))->getValue($c);
         $roles = (new \ReflectionProperty($clase, 'roles'))->getValue($c);
 
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$_POST && !$_FILES && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+            http_response_code(413);
+            echo View::render('error', ['codigo' => 413, 'mensaje' => 'El envío superó el límite de tamaño del servidor (' . ini_get('post_max_size') . '). Suba archivos más livianos o pida al administrador aumentar post_max_size y upload_max_filesize de PHP.'], 'layout_simple');
+            return;
+        }
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !Csrf::check()) {
             http_response_code(419);
             echo View::render('error', ['codigo' => 419, 'mensaje' => 'La sesión expiró o el formulario no es válido. Recargue la página e intente de nuevo.'], 'layout_simple');

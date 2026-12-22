@@ -137,9 +137,9 @@ ok(str_contains($c1, 'Nº 0001/2031') && str_contains($c2, 'Nº 0001/2032'), "CI
 
 echo "== Migraciones repetibles\n";
 DB::exec('DROP TABLE IF EXISTS migraciones'); DB::exec('DROP TABLE IF EXISTS ajustes');
-DB::exec('ALTER TABLE hojas_ruta DROP COLUMN ext_anexos'); DB::exec('ALTER TABLE hojas_ruta DROP COLUMN ext_celular');
+DB::exec('ALTER TABLE hojas_ruta DROP COLUMN ext_anexos'); DB::exec('ALTER TABLE hojas_ruta DROP COLUMN ext_celular'); DB::exec('ALTER TABLE adjuntos DROP COLUMN derivacion_id');
 $m1 = App\Services\Migrador::aplicar(); $m2 = App\Services\Migrador::aplicar();
-ok(in_array('003_recepcion_y_ajustes', $m1, true) && $m2 === [], 'Migración aplicada una vez y repetible sin error: ' . implode(',', $m1));
+ok(in_array('003_recepcion_y_ajustes', $m1, true) && in_array('004_adjuntos_derivacion', $m1, true) && $m2 === [], 'Migración aplicada una vez y repetible sin error: ' . implode(',', $m1));
 ok(App\Services\Migrador::alDia(), 'alDia() es verdadero tras migrar');
 ok((bool)DB::val("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='hojas_ruta' AND COLUMN_NAME='ext_celular'") && (bool)DB::val("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='ajustes'"), 'Columnas y tabla ajustes recreadas');
 

@@ -113,6 +113,7 @@ CREATE TABLE IF NOT EXISTS adjuntos (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   hoja_id INT UNSIGNED NOT NULL,
   documento_id INT UNSIGNED NULL,
+  derivacion_id INT UNSIGNED NULL,
   nombre_original VARCHAR(200) NOT NULL,
   nombre_disco VARCHAR(80) NOT NULL,
   mime VARCHAR(120) NOT NULL,
@@ -120,7 +121,8 @@ CREATE TABLE IF NOT EXISTS adjuntos (
   subido_por INT UNSIGNED NOT NULL,
   creado_en DATETIME NOT NULL,
   FOREIGN KEY (hoja_id) REFERENCES hojas_ruta(id),
-  KEY (documento_id)
+  KEY (documento_id),
+  KEY idx_adjuntos_derivacion (derivacion_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS carpetas (
