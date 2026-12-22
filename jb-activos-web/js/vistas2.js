@@ -14,13 +14,15 @@ export function vistaActivos(root) {
   l.sort((a, b) => (a.cod_edif + a.cod_amb + a.cod_cta + a.cod_aux + String(a.correlativo).padStart(6, '0')).localeCompare(b.cod_edif + b.cod_amb + b.cod_cta + b.cod_aux + String(b.correlativo).padStart(6, '0')));
   root.innerHTML = `<div class="card"><h2>Fichas de activos <span class="badge">${l.length}</span></h2>
   <div class="fila"><div><label>Edificio</label>${selEdif('a_e', f.ce, 'Todos')}</div><div><label>Ambiente</label>${selAmb('a_m', f.ce, f.cm, 'Todos')}</div><div><label>Mostrar</label><select id="a_f">${opts([['todos', 'Vigentes'], ['pendientes', 'Fichas pendientes'], ['sinsticker', 'Sin sticker impreso'], ['anulados', 'Anulados']], f.f)}</select></div><div><label>Buscar</label><input id="a_q" value="${esc(f.q)}" placeholder="código, descripción, serie…"></div></div>
-  ${puedeInventariar() ? `<div class="fila" style="margin-top:8px"><button class="auto rj" id="a_del" ${f.sel.size ? '' : 'disabled'}>🗑 Eliminar seleccionados (${f.sel.size})</button><span class="mini auto">Solo se eliminan los que aún no tienen sticker impreso; los demás se anulan desde su ficha.</span></div>` : ''}</div>
+  ${puedeInventariar() ? `<div class="fila" style="margin-top:8px"><button id="a_new" class="auto">＋ Nuevo activo</button><button class="auto rj" id="a_del" ${f.sel.size ? '' : 'disabled'}>🗑 Eliminar seleccionados (${f.sel.size})</button><span class="mini auto">Solo se eliminan los que aún no tienen sticker impreso; los demás se anulan desde su ficha.</span></div>` : ''}</div>
   <div class="card tbl"><table><tr><th></th><th>Código</th><th>Descripción</th><th>Ambiente</th><th>Estado</th><th></th></tr>${l.slice(0, 300).map((a) => `<tr class="click" data-o="${a.id}"><td><input type="checkbox" data-c="${a.id}" ${f.sel.has(a.id) ? 'checked' : ''}></td><td class="cod">${fmtCodigo(a)}</td><td>${esc(a.descripcion)}<div class="mini">${esc(a.marca)} ${esc(a.serie)}</div></td><td>${esc((ambiente(a.cod_edif, a.cod_amb) || {}).des_ambiente || a.cod_amb)}</td>
-  <td>${a.anulado ? '<span class="badge rj">ANULADO</span>' : a.ficha_completa ? `<span class="badge">${esc(a.estado)}</span>` : '<span class="badge na">pendiente</span>'} ${a.sticker_impreso ? '' : '<span class="mini">sin sticker</span>'}</td><td>${a.situacion === 'EN_ALMACEN' ? '<span class="badge az">almacén</span>' : ''}</td></tr>`).join('') || '<tr><td colspan="6">No hay activos con ese filtro.</td></tr>'}</table>${l.length > 300 ? '<p class="mini">Se muestran 300; use los filtros.</p>' : ''}</div>`;
+  <td>${a.anulado ? '<span class="badge rj">ANULADO</span>' : a.ficha_completa ? `<span class="badge">${esc(a.estado)}</span>` : '<span class="badge na">pendiente</span>'} ${a.sticker_impreso ? '' : '<span class="mini">sin sticker</span>'}</td><td>${a.situacion === 'EN_ALMACEN' ? '<span class="badge az">almacén</span>' : ''}${puedeInventariar() && !a.anulado ? ` <button class="sec" data-dup="${a.id}" title="Copiar este activo (misma ficha y fotos) con códigos nuevos" style="padding:2px 8px">⧉ Copiar</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6">No hay activos con ese filtro.</td></tr>'}</table>${l.length > 300 ? '<p class="mini">Se muestran 300; use los filtros.</p>' : ''}</div>`;
   $('#a_e', root).onchange = (e) => { f.ce = e.target.value; f.cm = ''; vistaActivos(root); }; $('#a_m', root).onchange = (e) => { f.cm = e.target.value; vistaActivos(root); };
   $('#a_f', root).onchange = (e) => { f.f = e.target.value; vistaActivos(root); };
   $('#a_q', root).oninput = (e) => { f.q = e.target.value; const p = e.target.selectionStart; vistaActivos(root); const n = $('#a_q', root); n.focus(); n.setSelectionRange(p, p); };
   $$('[data-c]', root).forEach((c) => { c.onclick = (e) => e.stopPropagation(); c.onchange = () => { c.checked ? f.sel.add(c.dataset.c) : f.sel.delete(c.dataset.c); vistaActivos(root); }; });
+  $('#a_new', root)?.addEventListener('click', () => nuevoActivo());
+  $$('[data-dup]', root).forEach((b) => b.onclick = (e) => { e.stopPropagation(); seguro(async () => { const x = S.activos.find((y) => y.id === b.dataset.dup); const k = await pedir('Copiar activo ' + fmtCodigo(x), 'Cantidad de copias (misma ficha y fotos; sin serie)'); const q = parseInt(k, 10); if (!(q > 0)) return; await duplicar({ ...x }, q); toast(`${q} copia(s) creada(s)`); ctx.redibujar(); }); });
   $$('[data-o]', root).forEach((r) => r.onclick = () => editorActivo(S.activos.find((a) => a.id === r.dataset.o)));
   $('#a_del', root)?.addEventListener('click', () => seguro(async () => {
     if (!(await confirmar(`¿Eliminar ${f.sel.size} activo(s)? Los demás correlativos se renumerarán.`, 'Eliminar', 'rj'))) return;
@@ -46,11 +48,11 @@ export async function editorActivo(a, tras) {
   <fieldset ${ed ? '' : 'disabled'} style="border:0;padding:0;margin:0"><div class="fila"><div style="flex:3"><label>Descripción</label><input id="e_des" value="${esc(a.descripcion)}"></div><div><label>Cantidad</label><input id="e_can" type="number" min="1" value="${n(a.cantidad)}"></div><div><label>Estado *</label><select id="e_est">${opts(ESTADOS.map((x) => [x, x]), a.estado, '— elija —')}</select></div></div>
   <div class="fila"><div><label>Material</label><input id="e_mat" value="${esc(a.material)}"></div><div><label>Color</label><input id="e_col" value="${esc(a.color)}"></div><div><label>Marca</label><input id="e_mar" value="${esc(a.marca)}"></div><div><label>Serie</label><input id="e_ser" value="${esc(a.serie)}"></div></div>
   <div class="fila"><div><label>Alto (m)</label><input id="e_alt" inputmode="decimal" value="${n(a.alto)}"></div><div><label>Ancho (m)</label><input id="e_anc" inputmode="decimal" value="${n(a.ancho)}"></div><div><label>Largo (m)</label><input id="e_lar" inputmode="decimal" value="${n(a.largo)}"></div><div><label>Costo unitario (Bs)</label><input id="e_cos" inputmode="decimal" value="${n(a.costo_unit)}"></div><div><label>Código anterior</label><input id="e_ant" value="${esc(a.codigo_ant)}"></div></div>
-  <div class="fila"><div><label>Responsable</label>${selResp('e_res', a.responsable)}</div><div><label>Cargo</label><input id="e_car" value="${esc(a.cargo)}"></div><div class="auto"><label><input type="checkbox" id="e_don" ${a.donacion ? 'checked' : ''}> Donación</label></div></div>
+  <div class="fila"><div><label>Responsable</label>${selResp('e_res', a.responsable)}</div><div><label>Cargo</label><input id="e_car" value="${esc(a.cargo)}"></div><div class="auto"><label><input type="checkbox" id="e_don" ${a.donacion ? 'checked' : ''}> Donación</label></div>${a.situacion !== 'EN_ALMACEN' ? `<div class="auto"><label title="Aparecerá en Unidad de Activos Fijos > Recepción cuando su ficha y fotos estén completas"><input type="checkbox" id="e_nue" ${a.situacion === 'POR_INGRESAR' ? 'checked' : ''}> Nueva adquisición (por ingresar a almacén)</label></div>` : ''}</div>
   <label>Observación</label><textarea id="e_obs">${esc(a.observacion)}</textarea>${ficha}
   <div class="sec-t">Fotografías ${tf === 'VEHICULO' ? '(frente, posterior, laterales)' : ''}</div><div class="fotos">${slots.map((k, i) => `<div class="foto"><b>${esc(et[i])}</b><img id="im_${k}" alt=""><input type="file" accept="image/*" data-f="${k}" style="font-size:11px"></div>`).join('')}</div></fieldset>`,
   [{ t: 'Cerrar', cls: 'sec' }, { t: '📄 PDF', cls: 'az', fn: async () => { await pdfFicha(leer(m.el, a, tf, campos, false)); return false; } },
-    ...(ed && !a.sticker_impreso ? [{ t: '⧉ Duplicar', cls: 'sec', fn: async (el) => { const k = await pedir('Duplicar en lote', 'Cantidad de copias idénticas'); const q = parseInt(k, 10); if (!(q > 0)) return false; await duplicar(leer(el, a, tf, campos, false), q); toast(`${q} copias creadas`); ctx.redibujar(); } }] : []),
+    ...(ed && !a.anulado ? [{ t: '⧉ Copiar / duplicar', cls: 'sec', fn: async (el) => { const k = await pedir('Duplicar en lote', 'Cantidad de copias idénticas'); const q = parseInt(k, 10); if (!(q > 0)) return false; await duplicar(leer(el, a, tf, campos, false), q); toast(`${q} copias creadas`); ctx.redibujar(); } }] : []),
     ...(ed ? [a.sticker_impreso ? { t: '🚫 Anular código', cls: 'rj', fn: async () => { m.cerrar(); anularDialogo(a); return false; } } : { t: '🗑 Eliminar', cls: 'rj', fn: async () => { if (!(await confirmar('¿Eliminar este activo? Los siguientes correlativos se renumerarán.', 'Eliminar', 'rj'))) return false; await eliminarActivos([a.id]); ctx.redibujar(); } }, { t: 'Guardar', fn: async (el) => { const d = leer(el, a, tf, campos, true); await guardarActivo(d); toast('Ficha guardada'); ctx.redibujar(); if (tras) tras(d); } }] : [])]);
   activarResp(m.el);
   for (const k of slots) { const u = await S.be.urlFoto(a[k]); if (u) $('#im_' + k, m.el).src = u; else $('#im_' + k, m.el).style.display = 'none'; }
@@ -62,6 +64,7 @@ function leer(el, base, tf, campos, validar) {
   const a = { ...base };
   const num = (id) => { const v = val(id, el).replace(',', '.'); return v === '' ? null : Number(v); };
   Object.assign(a, { descripcion: val('e_des', el), cantidad: parseInt(val('e_can', el), 10) || 1, estado: val('e_est', el), material: val('e_mat', el), color: val('e_col', el), marca: val('e_mar', el), serie: val('e_ser', el), alto: num('e_alt'), ancho: num('e_anc'), largo: num('e_lar'), costo_unit: num('e_cos'), codigo_ant: val('e_ant', el), responsable: val('e_res', el), cargo: val('e_car', el), donacion: $('#e_don', el).checked, observacion: val('e_obs', el) });
+  const nue = $('#e_nue', el); if (nue) { if (nue.checked) a.situacion = 'POR_INGRESAR'; else if (base.situacion === 'POR_INGRESAR') a.situacion = 'EN_USO'; }
   const dt = {}; for (const c of campos) { const v = val('tc_' + c.clave, el); if (v) dt[c.clave] = v; } a.datos_tec = Object.keys(dt).length ? JSON.stringify(dt) : '';
   if (validar && !a.estado) throw new Error('Elija el estado del activo.');
   return a;
@@ -90,3 +93,21 @@ export function vistaReportes(root) {
   $('#r_acta', root)?.addEventListener('click', () => seguro(() => pdfActaVisita(ce, val('r_fec', root), [1, 2, 3].map((i) => ({ nombre: val('r_n' + i, root), cargo: val('r_c' + i, root) })).filter((f) => f.nombre || f.cargo))));
 }
 void cfg; void cuenta; void esAdmin; void upsertLocal;
+
+// ───────────── Nuevo activo individual (equivale al botón «Activo» de la app móvil) ─────────────
+function nuevoActivo() {
+  const f = ctx.estado.fa || {};
+  const ce0 = f.ce || (S.edificios[0] || {}).cod_edif || '';
+  const auxs = S.aux_cta.map((x) => { const c = cuenta(x.cod_cta); return [x.cod_cta + '|' + x.cod_aux, `${x.cod_cta}${x.cod_aux} · ${x.des_auxiliar}${c ? ' (' + c.descripcion_cuenta + ')' : ''}`]; });
+  const m = modal('Nuevo activo', `<div class="fila"><div><label>Edificio</label>${selEdif('n_e', ce0)}</div><div><label>Ambiente</label>${selAmb('n_m', ce0, f.cm)}</div></div>
+  <label><input type="checkbox" id="n_nue"> Nueva adquisición (por ingresar a almacén)</label><label>Auxiliar contable</label><select id="n_x">${opts(auxs, '', 'Elija…')}</select><div class="fila"><div><label>Cantidad de copias idénticas</label><input id="n_q" type="number" min="1" max="200" value="1"></div></div>
+  <p class="mini">Se crea el código y se abre la ficha para completar datos y fotos. Con varias copias se crean con correlativos consecutivos.</p>`,
+    [{ t: 'Cancelar', cls: 'sec' }, { t: 'Crear y abrir ficha', fn: async (el) => {
+      const ce = val('n_e', el), cm = val('n_m', el), x = val('n_x', el); const q = Math.max(1, Math.min(200, parseInt(val('n_q', el), 10) || 1));
+      if (!ce || !cm || !x) throw new Error('Elija edificio, ambiente y auxiliar contable.');
+      const [cc, cx] = x.split('|'); let primero = null;
+      for (let i = 0; i < q; i++) { const a = await insertarCodificado({ ...nuevoActivoBase(ce, cm, cc, cx), descripcion: (auxiliar(cc, cx) || {}).des_auxiliar || '', situacion: $('#n_nue', el).checked ? 'POR_INGRESAR' : 'EN_USO' }); primero = primero || a; }
+      toast(q > 1 ? `${q} códigos creados` : 'Código creado'); ctx.redibujar(); setTimeout(() => editorActivo(primero), 50);
+    } }]);
+  $('#n_e', m.el).onchange = (e) => { $('#n_m', m.el).outerHTML = selAmb('n_m', e.target.value, ''); };
+}

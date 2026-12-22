@@ -41,7 +41,7 @@ class _PaquetesScreenState extends ConsumerState<PaquetesScreen> {
     }
   }
 
-  Future<void> _importar() async {
+  Future<void> _importar({bool continuidad = false}) async {
     try {
       final r = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['zip', 'xlsx'], allowMultiple: true, withData: true);
       if (r == null || r.files.isEmpty) return;
@@ -62,12 +62,13 @@ class _PaquetesScreenState extends ConsumerState<PaquetesScreen> {
         }
       }
       ref.refrescar();
+      final nTotal = continuidad ? (await ref.read(repositoryProvider).activos()).length : 0;
       if (!mounted) return;
       await showDialog<void>(
         context: context,
         builder: (d) => AlertDialog(
-          title: const Text('Resultado de la importación'),
-          content: SingleChildScrollView(child: Text('${informe.toString().trim()}\n\n${total.texto()}')),
+          title: Text(continuidad ? 'Base de la web cargada' : 'Resultado de la importación'),
+          content: SingleChildScrollView(child: Text('${informe.toString().trim()}\n\n${total.texto()}${continuidad ? '\n\nActivos en este teléfono: $nTotal. Las nuevas codificaciones continúan la numeración: cada ambiente y auxiliar sigue con el correlativo siguiente, sin repetir códigos. Marque las compras nuevas como "Nueva adquisición" para llevarlas a la Unidad de Activos Fijos.' : ''}')),
           actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cerrar'))],
         ),
       );
@@ -116,6 +117,7 @@ class _PaquetesScreenState extends ConsumerState<PaquetesScreen> {
           const Divider(height: 32),
           _card('Preparar paquete de trabajo', 'Coordinador: edificio, ambientes elegidos, catálogo contable, entidad, logos y codificación, SIN activos. Cada inventariador lo instala para partir con los mismos códigos.', Icons.outbox, 'Crear paquete de trabajo', _ocupado ? null : () => _exportar(resultados: false)),
           _card('Entregar mi trabajo', 'Inventariador: ambientes elegidos con todos sus activos y fotos. Envíe el ZIP al coordinador (WhatsApp, Bluetooth, cable, correo).', Icons.upload_file, 'Crear paquete de resultados', _ocupado ? null : () => _exportar(resultados: true)),
+          _card('Continuidad tras la consultoría: cargar la base de la web', 'Para quien seguirá solo con la app móvil: seleccione el ZIP completo que exporta la aplicación web al concluir la consultoría (inventario.xlsx + fotos). Se cargan TODOS los activos con sus fotos, el catálogo, los edificios y la codificación, y los códigos nuevos continúan la numeración.', Icons.cloud_download, 'Cargar base de la web…', _ocupado ? null : () => _importar(continuidad: true)),
           _card('Instalar o consolidar paquetes', 'Seleccione uno o VARIOS .zip/.xlsx. Se fusionan por código: lo nuevo se agrega, lo más reciente actualiza y los choques de código se informan sin sobrescribir nada.', Icons.merge_type, 'Importar paquetes…', _ocupado ? null : _importar),
         ]),
         if (_ocupado) const ColoredBox(color: Color(0x66000000), child: Center(child: CircularProgressIndicator())),

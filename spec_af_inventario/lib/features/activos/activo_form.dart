@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/db/almacen_repository.dart' show kSitPorIngresar;
 import '../../core/db/repository.dart';
 import '../../core/models/ficha_tecnica.dart';
 import '../../core/providers/providers.dart';
@@ -26,6 +27,7 @@ class _ActivoFormState extends ConsumerState<ActivoForm> {
   String? _estado;
   String? _material;
   bool _donacion = false;
+  bool _nueva = false; // nueva adquisición: pasará por recepción e ingreso a almacén
   final _fotos = <String, String?>{'foto_1': null, 'foto_2': null, 'foto_3': null, 'foto_4': null, 'foto_serie': null};
   final _tec = <String, TextEditingController>{};
   Map<String, String> _tecInicial = {};
@@ -71,6 +73,7 @@ class _ActivoFormState extends ConsumerState<ActivoForm> {
     _estado = (est == null || est == kEstadoPendiente) ? null : est;
     _material = a?['material'] as String?;
     _donacion = a?['donacion'] == 1;
+    _nueva = a?['situacion'] == kSitPorIngresar;
     for (final k in _fotos.keys) {
       _fotos[k] = a?[k] as String?;
     }
@@ -138,6 +141,7 @@ class _ActivoFormState extends ConsumerState<ActivoForm> {
       ..._fotos,
       if (_fichaTecnica) 'datos_tec': codificarDatosTec({for (final c in camposDe(_tipoFicha)) c.clave: _tc(c.clave).text}),
       'observacion': nullSiVacio(_c['observacion']!.text),
+      if (_nueva) 'situacion': kSitPorIngresar else if (_edicion && widget.activo!['situacion'] == kSitPorIngresar) 'situacion': 'EN_USO',
     };
     final repo = ref.read(repositoryProvider);
     try {
@@ -332,6 +336,8 @@ class _ActivoFormState extends ConsumerState<ActivoForm> {
           sep,
           TextFormField(controller: _c['costo_unit'], decoration: const InputDecoration(labelText: 'Costo unitario'), keyboardType: const TextInputType.numberWithOptions(decimal: true)),
           SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Proviene de donación'), value: _donacion, onChanged: (v) => setState(() => _donacion = v)),
+          if (!_edicion || widget.activo!['situacion'] != 'EN_ALMACEN')
+            SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Nueva adquisición (por ingresar a almacén)'), subtitle: const Text('Aparecerá en Unidad de Activos Fijos > Recepción cuando su ficha y fotos estén completas'), value: _nueva, onChanged: (v) => setState(() => _nueva = v)),
           TextFormField(controller: _c['des_responsable'], decoration: const InputDecoration(labelText: 'Responsable')),
           sep,
           TextFormField(controller: _c['cargo_responsable'], decoration: const InputDecoration(labelText: 'Cargo del responsable')),

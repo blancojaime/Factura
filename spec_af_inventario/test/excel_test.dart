@@ -57,7 +57,7 @@ void main() {
 
     final cta = (await repo.cuentas()).single;
     expect(cta['cod_cta'], '01');
-    expect((await repo.auxiliares(cta['id_cta'] as int)).single['cod_aux'], '04');
+    expect((await repo.auxiliares(cta['id_cta'] as int)).single['cod_aux'], '004');
 
     final e = await repo.guardarEdificio({'cod_edif': '1', 'descripcion': 'ALCALDIA'});
     final m = await repo.guardarAmbiente({'id_edificio': e, 'cod_amb': '1', 'des_ambiente': 'OFICINA'});
@@ -71,8 +71,8 @@ void main() {
     final leido = Excel.decodeBytes(libro.save()!);
     expect(leido.tables.keys, containsAll(['AUXILIAR', 'EDIFICIOS', 'AMBIENTES', 'CUENTAS', 'AUX_CTA', 'CONFIG']));
     final fila = leido.tables['AUXILIAR']!.rows[1];
-    expect(fila[0]!.value.toString(), '001-01-01.04-01'); // CODIGO_AF con separadores
-    expect(fila[1]!.value.toString(), '00101010401'); // CODIGO_NUM (solo dígitos)
+    expect(fila[0]!.value.toString(), '001-01-01004-01'); // CODIGO_AF con separadores
+    expect(fila[1]!.value.toString(), '001010100401'); // CODIGO_NUM (solo dígitos)
     expect(fila[0]!.value.toString().length, 15); // impreso: 15 caracteres
   });
 }

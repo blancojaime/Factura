@@ -24,6 +24,7 @@ import 'package:spec_af_inventario/core/providers/providers.dart';
 import 'package:spec_af_inventario/core/seguridad/auth_service.dart';
 import 'package:spec_af_inventario/features/almacen/acta_proveedor_form.dart';
 import 'package:spec_af_inventario/features/almacen/almacen_hub_screen.dart';
+import 'package:spec_af_inventario/features/almacen/recepcion_form.dart';
 import 'package:spec_af_inventario/features/almacen/salida_form.dart';
 import 'package:spec_af_inventario/features/inicio/activacion_screen.dart';
 import 'package:spec_af_inventario/core/seguridad/licencia_service.dart';
@@ -173,7 +174,7 @@ void main() {
     final idAmbPatio = await repo.guardarAmbiente({'id_edificio': idVeh, 'cod_amb': '1', 'des_ambiente': 'PLAYA DE ESTACIONAMIENTO'});
     final cuentas = {for (final c in await repo.cuentas()) c['cod_cta']: c['id_cta'] as int};
     Future<int> aux(String cta, String cod) async =>
-        (await repo.auxiliares(cuentas[cta]!)).firstWhere((x) => x['cod_aux'] == cod)['id_aux_cta'] as int;
+        (await repo.auxiliares(cuentas[cta]!)).firstWhere((x) => int.parse(x['cod_aux'] as String) == int.parse(cod))['id_aux_cta'] as int;
     Map<String, Object?> d(int amb, String cta, int a, String desc, {int? edif}) =>
         {'id_edificio': edif ?? idEdif, 'id_ambiente': amb, 'id_cta': cuentas[cta], 'id_aux_cta': a, 'descripcion': desc, 'estado': kEstadoPendiente, 'ficha_completa': 0};
     await repo.crearLote([
@@ -255,6 +256,14 @@ void main() {
       entregaCargo: 'Responsable de Activos Fijos',
       usuario: 'almacen',
     );
+    // Nuevas adquisiciones codificadas: 2 con ficha y fotos completas (listas) y 1 pendiente
+    for (final (desc, lista) in [('COMPUTADORA PORTÁTIL', true), ('IMPRESORA LÁSER', true), ('ESCRITORIO DE MADERA', false)]) {
+      await repo.crearActivos({
+        'id_edificio': alEd, 'id_ambiente': alAmb, 'id_cta': cuentas['01'], 'id_aux_cta': await aux('01', '02'),
+        'descripcion': desc, 'estado': 'NUEVO', 'costo_unit': 3200, 'marca': 'GENERICA', 'situacion': kSitPorIngresar,
+        'ficha_completa': lista ? 1 : 0, 'foto_1': lista ? 'fotos/ejemplo.jpg' : null,
+      });
+    }
   });
 
   tearDownAll(() async {
@@ -385,14 +394,20 @@ void main() {
   testWidgets('almacén (Unidad de Activos Fijos)', (t) async {
     await _mostrar(t, const AlmacenHubScreen());
     await _captura(t, '11a_almacen_recepcion');
-    await t.tap(find.text('2 · Almacén'));
+    await t.tap(find.text('Almacén'));
     await _reposo(t, veces: 4);
     await _captura(t, '11b_almacen_existencias');
-    await t.tap(find.text('3 · Documentos'));
+    await t.tap(find.text('Documentos'));
     await _reposo(t, veces: 4);
     await _captura(t, '11c_almacen_documentos');
+    await t.tap(find.text('Kardex'));
+    await _reposo(t, veces: 6);
+    await _captura(t, '11f_kardex');
     await _mostrar(t, const ActaProveedorForm());
     await _captura(t, '11d_acta_proveedor');
+    final pend = (await t.runAsync(() => alm.porRecepcionar()))!.where(AlmacenRepository.listoParaRecepcion).toList();
+    await _mostrar(t, RecepcionForm(activos: pend));
+    await _captura(t, '11g_recepcion_form');
     final ids = [for (final a in (await t.runAsync(() => alm.existencias()))!) a['id_activo'] as int];
     await _mostrar(t, SalidaForm(ids: ids));
     await _captura(t, '11e_salida');
@@ -429,6 +444,7 @@ void main() {
       final tipo = doc['tipo'] as String;
       File('$_out/pdf_almacen_$tipo.pdf').writeAsBytesSync(await AlmacenPdf.generar(doc, await alm.items(doc['id_doc'] as int), cfg));
     }
+    File('$_out/pdf_kardex.pdf').writeAsBytesSync(await KardexPdf.generar(await alm.kardex(), cfg));
     // Excel de ejemplos para docs/ejemplos
     final cat = await ExcelService(repo).exportarCatalogo();
     File('$_out/catalogo_exportado.xlsx').writeAsBytesSync(cat);

@@ -1,14 +1,14 @@
 import 'dart:math';
 
 /// Longitud máxima del código de activo fijo **tal como se imprime y se envía al VSIAF**,
-/// contando los 4 separadores (3 guiones y 1 punto): `025-02-35.21-01` = 15 caracteres.
+/// contando los 3 guiones separadores: `025-02-35021-01` = 15 caracteres (cuenta y auxiliar contable van juntos, sin punto).
 const int kMaxCodigoAf = 15;
 
-/// Separadores del código impreso: EDIF-AMB-CTA.AUX-CORR → 3 guiones + 1 punto.
-const int kSeparadoresCodigo = 4;
+/// Separadores del código impreso: EDIF-AMB-CTAAUX-CORR → 3 guiones (cuenta y auxiliar van unidos).
+const int kSeparadoresCodigo = 3;
 
 /// Máximo de dígitos (suma de los 5 segmentos) para no pasar de [kMaxCodigoAf] con separadores.
-const int kMaxDigitosCodigo = kMaxCodigoAf - kSeparadoresCodigo; // 11
+const int kMaxDigitosCodigo = kMaxCodigoAf - kSeparadoresCodigo; // 12
 
 /// Configuración de longitudes de cada segmento del código (tabla `config_codificacion`).
 class ConfigCodificacion {
@@ -22,7 +22,7 @@ class ConfigCodificacion {
     this.lenEdif = 3,
     this.lenAmb = 2,
     this.lenCta = 2,
-    this.lenAux = 2,
+    this.lenAux = 3,
     this.lenCorr = 2,
   });
 
@@ -61,7 +61,7 @@ class ConfigCodificacion {
         lenEdif: (m['len_edif'] as num?)?.toInt() ?? 3,
         lenAmb: (m['len_amb'] as num?)?.toInt() ?? 2,
         lenCta: (m['len_cta'] as num?)?.toInt() ?? 2,
-        lenAux: (m['len_aux'] as num?)?.toInt() ?? 2,
+        lenAux: (m['len_aux'] as num?)?.toInt() ?? 3,
         lenCorr: (m['len_corr'] as num?)?.toInt() ?? 2,
       );
 
@@ -97,9 +97,9 @@ class Codificador {
     return v.padLeft(largo, '0');
   }
 
-  /// Presenta el código con separadores: `EDIF-AMB-CTA.AUX-CORR` (p. ej. `025-02-35.21-01`, 15 caracteres).
+  /// Presenta el código con separadores: `EDIF-AMB-CTAAUX-CORR` (p. ej. `025-02-35021-01`, 15 caracteres).
   /// Los guiones y el punto son de presentación: se guarda solo con dígitos, pero lo impreso
-  /// (sticker, QR, Excel, VSIAF) lleva los separadores y nunca supera [kMaxCodigoAf] caracteres.
+  /// (sticker, QR, Excel, VSIAF) lleva los guiones y nunca supera [kMaxCodigoAf] caracteres.
   static String formatear({
     required String codEdif,
     required String codAmb,
@@ -109,7 +109,7 @@ class Codificador {
   }) {
     final n = codEdif.length + codAmb.length + codCta.length + codAux.length;
     if (codigoAf.length <= n) return codigoAf;
-    return '$codEdif-$codAmb-$codCta.$codAux-${codigoAf.substring(n)}';
+    return '$codEdif-$codAmb-$codCta$codAux-${codigoAf.substring(n)}';
   }
 
   /// Genera el código de AF (solo dígitos): EDIF + AMB + CTA + AUX + CORRELATIVO.

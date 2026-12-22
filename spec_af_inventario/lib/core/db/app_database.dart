@@ -10,7 +10,7 @@ class AppDatabase {
   static final AppDatabase instance = AppDatabase._();
 
   static const _nombreDb = 'spec_af.db';
-  static const versionEsquema = 3;
+  static const versionEsquema = 4;
   Database? _db;
 
   /// Permite inyectar una base (tests).
@@ -153,7 +153,7 @@ CREATE TABLE config_codificacion (
     b.execute('CREATE INDEX idx_af_edif_amb ON activos_fijos (id_edificio, id_ambiente)');
     b.execute('CREATE INDEX idx_af_uid ON activos_fijos (uid)');
     b.execute(
-        'INSERT INTO config_codificacion (len_edif, len_amb, len_cta, len_aux, len_corr) VALUES (3, 2, 2, 2, 2)');
+        'INSERT INTO config_codificacion (len_edif, len_amb, len_cta, len_aux, len_corr) VALUES (3, 2, 2, 3, 2)');
     await b.commit(noResult: true);
   }
 
@@ -278,6 +278,14 @@ WHERE (len_edif + len_amb + len_cta + len_aux + len_corr) > 11
       await b.commit(noResult: true);
       await _ajustarCodigosAntiguos(d);
     }
+    if (desde < 4) {
+      // Versión 4: cuenta y auxiliar contable van unidos (sin punto) y el auxiliar pasa a 3 dígitos.
+      // Solo se cambia si todavía no hay activos y la configuración era la estándar anterior (3-2-2-2-2).
+      await d.execute('''
+UPDATE config_codificacion SET len_aux = 3
+WHERE len_edif = 3 AND len_amb = 2 AND len_cta = 2 AND len_aux = 2 AND len_corr = 2
+  AND NOT EXISTS (SELECT 1 FROM activos_fijos)''');
+    }
   }
 
   /// Si había activos con la configuración antigua (más de 11 dígitos) y todos sus segmentos caben
@@ -288,7 +296,7 @@ WHERE (len_edif + len_amb + len_cta + len_aux + len_corr) > 11
     if (cfg.isEmpty) return;
     final c = cfg.first;
     final total = (c['len_edif'] as int) + (c['len_amb'] as int) + (c['len_cta'] as int) + (c['len_aux'] as int) + (c['len_corr'] as int);
-    if (total <= 11) return;
+    if (total <= 12) return;
     final filas = await d.rawQuery('''
 SELECT a.id_activo, a.correlativo, e.cod_edif, m.cod_amb, c.cod_cta, x.cod_aux
 FROM activos_fijos a JOIN edificios e ON e.id_edificio = a.id_edificio JOIN ambientes m ON m.id_ambiente = a.id_ambiente

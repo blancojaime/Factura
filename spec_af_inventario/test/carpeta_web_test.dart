@@ -56,8 +56,8 @@ void main() {
       await repo.crearActivos({'id_edificio': ed, 'id_ambiente': a2, 'id_cta': cta, 'id_aux_cta': aux, 'descripcion': 'SILLA AULA 2', 'estado': 'REGULAR', 'ficha_completa': 1, 'foto_1': 'fotos/${inv}_prueba.jpg'}, copias: 2);
       final todos = await repo.activos();
       final codigos = todos.map((a) => a['codigo_fmt']).toList()..sort();
-      expect(codigos, contains('001-01-01.02-03')); // continuó la numeración (ya existían 01 y 02)
-      expect(codigos, contains('001-02-01.02-01'));
+      expect(codigos, contains('001-01-0102-03')); // continuó la numeración (ya existían 01 y 02)
+      expect(codigos, contains('001-02-0102-01'));
 
       final r = await PaqueteService(repo).construirLibro();
       final bytes = Uint8List.fromList(r.libro.save()!);

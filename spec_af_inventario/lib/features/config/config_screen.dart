@@ -147,14 +147,14 @@ class _TabCodificacionState extends ConsumerState<_TabCodificacion> {
         final c = _cfg ?? guardada;
         final err = c.validar();
         return ListView(padding: const EdgeInsets.all(16), children: espaciar([
-          Text('Estructura impresa: EDIFICIO-AMBIENTE-CUENTA.AUXILIAR-CORRELATIVO', style: Theme.of(context).textTheme.titleSmall),
+          Text('Estructura impresa: EDIFICIO-AMBIENTE-AUXILIAR CONTABLE (cuenta+auxiliar, sin punto)-CORRELATIVO', style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 4),
-          const Text('El código impreso (sticker, QR, Excel, VSIAF) lleva 3 guiones y 1 punto y no puede superar $kMaxCodigoAf caracteres en total: los 5 segmentos suman como máximo $kMaxDigitosCodigo dígitos. Por defecto: 3-2-2-2-2 → 025-02-35.21-01.'),
+          const Text('El código impreso (sticker, QR, Excel, VSIAF) lleva 3 guiones (la cuenta y el auxiliar contable van unidos, sin punto) y no puede superar $kMaxCodigoAf caracteres en total: los 5 segmentos suman como máximo $kMaxDigitosCodigo dígitos. Por defecto: 3-2-2-3-2 → 025-02-35021-01.'),
           const SizedBox(height: 12),
           _fila('Edificio', c.lenEdif, (v) => setState(() => _cfg = c.copyWith(lenEdif: v))),
           _fila('Ambiente', c.lenAmb, (v) => setState(() => _cfg = c.copyWith(lenAmb: v))),
-          _fila('Cuenta', c.lenCta, (v) => setState(() => _cfg = c.copyWith(lenCta: v))),
-          _fila('Auxiliar', c.lenAux, (v) => setState(() => _cfg = c.copyWith(lenAux: v))),
+          _fila('Cuenta (parte del auxiliar contable)', c.lenCta, (v) => setState(() => _cfg = c.copyWith(lenCta: v))),
+          _fila('Auxiliar (parte del auxiliar contable)', c.lenAux, (v) => setState(() => _cfg = c.copyWith(lenAux: v))),
           _fila('Correlativo', c.lenCorr, (v) => setState(() => _cfg = c.copyWith(lenCorr: v))),
           const Divider(),
           Text('Total impreso: ${c.totalImpreso} / $kMaxCodigoAf caracteres (${c.total} dígitos + $kSeparadoresCodigo separadores)',
@@ -191,7 +191,7 @@ class _TabCodificacionState extends ConsumerState<_TabCodificacion> {
   String _ejemplo(ConfigCodificacion c) {
     if (c.validar() != null) return '—';
     String p(int n, int l) => n.toString().padLeft(l, '0');
-    final x = '${p(25, c.lenEdif)}-${p(2, c.lenAmb)}-${p(35, c.lenCta)}.${p(21, c.lenAux)}-${p(1, c.lenCorr)}';
+    final x = '${p(25, c.lenEdif)}-${p(2, c.lenAmb)}-${p(35, c.lenCta)}${p(21, c.lenAux)}-${p(1, c.lenCorr)}';
     return '$x  (${x.length} caracteres)';
   }
 

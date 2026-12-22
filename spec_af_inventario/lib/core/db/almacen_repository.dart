@@ -10,6 +10,35 @@ const kDocIngreso = 'INGRESO';
 const kDocSalida = 'SALIDA';
 const kDocActaUnidad = 'ACTA_UNIDAD';
 
+/// Situación de un activo nuevo ya codificado que espera su recepción en almacén.
+const kSitPorIngresar = 'POR_INGRESAR';
+
+class KardexMov {
+  final DateTime fecha;
+  final String documento;
+  final String detalle;
+  final bool esIngreso;
+  int cantidad = 0;
+  double valor = 0;
+  int saldoCant = 0;
+  double saldoValor = 0;
+  final List<String> codigos = [];
+  KardexMov({required this.fecha, required this.documento, required this.detalle, required this.esIngreso});
+}
+
+/// Kardex de un auxiliar contable: ingresos, salidas y saldo.
+class KardexAux {
+  final int idAux;
+  final String codCta, codAux, desAux, desCuenta;
+  final List<KardexMov> movs = [];
+  KardexAux({required this.idAux, required this.codCta, required this.codAux, required this.desAux, required this.desCuenta});
+  int get entradas => movs.where((m) => m.esIngreso).fold(0, (a, m) => a + m.cantidad);
+  int get salidas => movs.where((m) => !m.esIngreso).fold(0, (a, m) => a + m.cantidad);
+  int get saldo => entradas - salidas;
+  double get saldoValor => movs.isEmpty ? 0 : movs.last.saldoValor;
+  String get codigoContable => '$codCta$codAux';
+}
+
 String nombreDoc(String tipo) => switch (tipo) {
       kDocActaProv => 'Acta de Conformidad de Entrega (Proveedor)',
       kDocIngreso => 'Formulario de Ingreso a Almacén de Activos Fijos',
@@ -112,6 +141,183 @@ WHERE i.id_doc = ? ORDER BY i.id_item''', [idDoc]);
   }
 
   Future<List<Fila>> existencias() => _repo.activos(const ActivoFiltro(situacion: 'EN_ALMACEN'));
+
+  /// Activos nuevos (adquisiciones) codificados que esperan su recepción: situación `POR_INGRESAR`.
+  Future<List<Fila>> porRecepcionar() => _repo.activos(const ActivoFiltro(situacion: kSitPorIngresar));
+
+  /// Un activo está listo para la conformidad cuando su ficha técnica está completa y tiene al menos una foto.
+  static bool listoParaRecepcion(Fila a) =>
+      (a['ficha_completa'] as num?) == 1 && (a['foto_1'] ?? '').toString().isNotEmpty;
+
+  /// Motivo por el que un activo aún no puede recepcionarse (`null` si está listo).
+  static String? faltante(Fila a) {
+    final f = <String>[];
+    if ((a['ficha_completa'] as num?) != 1) f.add('ficha técnica');
+    if ((a['foto_1'] ?? '').toString().isEmpty) f.add('fotografías');
+    return f.isEmpty ? null : 'Falta: ${f.join(' y ')}';
+  }
+
+  // ───────────── Recepción de activos ya codificados (acta de conformidad + ingreso en un solo paso) ─────────────
+  /// Recepciona activos que ya completaron la inventariación, codificación y ficha con fotos:
+  /// genera el Acta de Conformidad del proveedor y el Formulario de Ingreso a Almacén (con el código ya asignado)
+  /// y pasa los activos a situación EN_ALMACEN. Alimenta el Kardex. No recodifica: se conserva el código del sticker.
+  Future<({int idActa, int idIngreso, int n})> recepcionarActivos({
+    required List<int> idsActivos,
+    required DateTime fecha,
+    required String proveedor,
+    String nit = '',
+    String docTipo = 'ORDEN DE COMPRA',
+    String docNumero = '',
+    String unidadSolicitante = '',
+    String lugar = '',
+    String entregaNombre = '',
+    String entregaCi = '',
+    List<({String nombre, String cargo})> comision = const [],
+    String observaciones = '',
+    String usuario = '',
+  }) async {
+    if (proveedor.trim().isEmpty) throw CodificacionException('Indique el nombre del proveedor.');
+    if (idsActivos.isEmpty) throw CodificacionException('Seleccione al menos un activo para recepcionar.');
+    final activos = await _repo.activosPorIds(idsActivos);
+    for (final a in activos) {
+      if ((a['situacion'] ?? 'EN_USO') != kSitPorIngresar) {
+        throw CodificacionException('El activo ${a['codigo_fmt']} no está pendiente de recepción.');
+      }
+      final f = faltante(a);
+      if (f != null) throw CodificacionException('El activo ${a['codigo_fmt']} no está listo. $f.');
+    }
+    final d = await _db;
+    return d.transaction((t) async {
+      final ubic = await t.rawQuery(
+          'SELECT e.cod_edif, e.descripcion AS de, m.cod_amb, m.des_ambiente FROM ambientes m JOIN edificios e ON e.id_edificio = m.id_edificio WHERE m.id_ambiente = ?',
+          [activos.first['id_ambiente']]);
+      final idActa = await _insertarDoc(
+          t,
+          kDocActaProv,
+          fecha,
+          {
+            'proveedor': proveedor.trim(),
+            'nit': nit.trim(),
+            'doc_tipo': docTipo,
+            'doc_numero': docNumero.trim(),
+            'unidad_solicitante': unidadSolicitante.trim(),
+            'lugar': lugar.trim(),
+            'entrega_nombre': entregaNombre.trim(),
+            'entrega_ci': entregaCi.trim(),
+            'comision': [for (final c in comision) {'nombre': c.nombre, 'cargo': c.cargo}],
+            'observaciones': observaciones.trim(),
+            'activos_codificados': true,
+          },
+          usuario: usuario);
+      final idIng = await _insertarDoc(
+          t,
+          kDocIngreso,
+          fecha,
+          {
+            'acta_numero': '',
+            'proveedor': proveedor.trim(),
+            'doc_respaldo': '$docTipo $docNumero'.trim(),
+            'unidad_solicitante': unidadSolicitante.trim(),
+            'ubicacion': ubic.isEmpty ? '' : '${ubic.first['cod_edif']}-${ubic.first['cod_amb']} · ${ubic.first['de']} / ${ubic.first['des_ambiente']}',
+            'observaciones': observaciones.trim(),
+          },
+          origen: idActa,
+          usuario: usuario);
+      final acta = (await t.query('almacen_docs', where: 'id_doc = ?', whereArgs: [idActa])).first;
+      final datosIng = jsonDecode((await t.query('almacen_docs', columns: ['datos'], where: 'id_doc = ?', whereArgs: [idIng])).first['datos'] as String) as Map<String, dynamic>;
+      datosIng['acta_numero'] = numeroDoc(acta);
+      await t.update('almacen_docs', {'datos': jsonEncode(datosIng)}, where: 'id_doc = ?', whereArgs: [idIng]);
+      for (final a in activos) {
+        final fila = {
+          'id_aux_cta': a['id_aux_cta'],
+          'id_activo': a['id_activo'],
+          'descripcion': a['descripcion'],
+          'marca': a['marca'],
+          'modelo': null,
+          'serie': a['serie'],
+          'cantidad': 1,
+          'costo_unit': a['costo_unit'] ?? 0,
+          'cod_nuevo': a['codigo_fmt'],
+        };
+        await t.insert('almacen_items', {'id_doc': idActa, ...fila});
+        await t.insert('almacen_items', {'id_doc': idIng, ...fila});
+        await t.update(
+            'activos_fijos', {'situacion': 'EN_ALMACEN', 'fecha_modificacion': DateTime.now().toIso8601String()},
+            where: 'id_activo = ?', whereArgs: [a['id_activo']]);
+      }
+      await t.update('almacen_docs', {'estado': 'INGRESADO'}, where: 'id_doc = ?', whereArgs: [idActa]);
+      return (idActa: idActa, idIngreso: idIng, n: activos.length);
+    });
+  }
+
+  // ───────────── Kardex por auxiliar contable ─────────────
+  /// Movimientos (ingresos y salidas) agrupados por documento y auxiliar contable, con saldos acumulados
+  /// en cantidad y en valor. Un [idAuxCta] nulo devuelve todos los auxiliares.
+  Future<List<KardexAux>> kardex({int? idAuxCta}) async {
+    final d = await _db;
+    final r = await d.rawQuery('''
+SELECT d.id_doc, d.tipo, d.fecha, d.numero, d.gestion, d.datos, d.estado, i.id_aux_cta, i.cantidad, i.costo_unit, i.cod_nuevo,
+       x.cod_aux, x.des_auxiliar, c.cod_cta, c.descripcion_cuenta
+FROM almacen_items i
+JOIN almacen_docs d ON d.id_doc = i.id_doc
+LEFT JOIN aux_cta x ON x.id_aux_cta = i.id_aux_cta
+LEFT JOIN cuentas c ON c.id_cta = x.id_cta
+WHERE d.tipo IN ('INGRESO','SALIDA') ${idAuxCta == null ? '' : 'AND i.id_aux_cta = ?'}
+ORDER BY d.fecha, d.id_doc, i.id_item''', idAuxCta == null ? [] : [idAuxCta]);
+    return calcularKardex(r);
+  }
+
+  /// Función pura (probada): agrupa y acumula los saldos.
+  static List<KardexAux> calcularKardex(List<Fila> filas) {
+    final porAux = <Object?, KardexAux>{};
+    final porDoc = <String, KardexMov>{};
+    for (final f in filas) {
+      final aux = porAux.putIfAbsent(
+          f['id_aux_cta'],
+          () => KardexAux(
+              idAux: (f['id_aux_cta'] as num?)?.toInt() ?? 0,
+              codCta: '${f['cod_cta'] ?? ''}',
+              codAux: '${f['cod_aux'] ?? ''}',
+              desAux: '${f['des_auxiliar'] ?? ''}',
+              desCuenta: '${f['descripcion_cuenta'] ?? ''}'));
+      final tipo = f['tipo'] as String;
+      final clave = '${f['id_aux_cta']}|${f['id_doc']}';
+      var m = porDoc[clave];
+      if (m == null) {
+        final dt = datosDe({'datos': f['datos']});
+        m = KardexMov(
+            fecha: DateTime.parse(f['fecha'] as String),
+            documento: numeroDoc({'tipo': tipo, 'numero': f['numero'], 'gestion': f['gestion']}),
+            detalle: tipo == kDocIngreso ? 'Ingreso · ${dt['proveedor'] ?? ''}' : 'Salida · ${dt['unidad_solicitante'] ?? ''}',
+            esIngreso: tipo == kDocIngreso);
+        porDoc[clave] = m;
+        aux.movs.add(m);
+      }
+      final cant = (f['cantidad'] as num?)?.toInt() ?? 1;
+      final costo = (f['costo_unit'] as num?)?.toDouble() ?? 0;
+      m.cantidad += cant;
+      m.valor += cant * costo;
+      final cod = '${f['cod_nuevo'] ?? ''}';
+      if (cod.isNotEmpty) m.codigos.add(cod);
+    }
+    for (final a in porAux.values) {
+      var q = 0;
+      var v = 0.0;
+      for (final m in a.movs) {
+        if (m.esIngreso) {
+          q += m.cantidad;
+          v += m.valor;
+        } else {
+          q -= m.cantidad;
+          v -= m.valor;
+        }
+        m.saldoCant = q;
+        m.saldoValor = v;
+      }
+    }
+    final l = porAux.values.toList()..sort((a, b) => (a.codCta + a.codAux).compareTo(b.codCta + b.codAux));
+    return l;
+  }
 
   // ───────────────────────── 1. Acta de conformidad del proveedor ─────────────────────────
   Future<int> crearActaProveedor({

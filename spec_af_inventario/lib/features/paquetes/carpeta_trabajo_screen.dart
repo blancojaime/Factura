@@ -60,7 +60,7 @@ final carpetaTrabajoProvider = FutureProvider.autoDispose<_Estado>((ref) async {
   final entradas = <_Punto>[
     _Punto(ent.nombre.isNotEmpty, 'Datos de la entidad', ent.nombre.isNotEmpty ? ent.nombre : 'Faltan. Instale la carpeta de trabajo del coordinador (Paquetes > Importar) o complete Configuración.'),
     _Punto(logoOk, 'Logo de la entidad', logoOk ? 'Cargado' : 'No hay logo. Viene en la carpeta de trabajo (carpeta config/).', aviso: !logoOk),
-    _Punto(cod.validar() == null, 'Códigos de edificio, ambiente, cuenta y auxiliar', 'Formato ${cod.lenEdif}-${cod.lenAmb}-${cod.lenCta}.${cod.lenAux}-${cod.lenCorr} (${cod.totalImpreso} caracteres impresos). Debe ser IGUAL al del coordinador.'),
+    _Punto(cod.validar() == null, 'Códigos de edificio, ambiente, cuenta y auxiliar', 'Formato ${cod.lenEdif}-${cod.lenAmb}-(${cod.lenCta}+${cod.lenAux})-${cod.lenCorr} (${cod.totalImpreso} caracteres impresos). Debe ser IGUAL al del coordinador.'),
     _Punto(cuentas.isNotEmpty && nAux > 0, 'Catálogo de cuentas y auxiliares', '${cuentas.length} cuentas · $nAux auxiliares${cuentas.isEmpty ? '. Falta: instale la carpeta de trabajo.' : ''}'),
     _Punto(edificios.isNotEmpty && nAmb > 0, 'Edificios y ambientes asignados', '${edificios.length} edificios · $nAmb ambientes${edificios.isEmpty ? '. Falta: instale la carpeta de trabajo.' : ''}'),
     _Punto(ent.codInventariador.isNotEmpty && (codPlan.isEmpty || codPlan == ent.codInventariador), 'Código de inventariador', 'Este equipo usa «${ent.codInventariador}»${codPlan.isNotEmpty && codPlan != ent.codInventariador ? ' pero el plan le asigna «$codPlan». Corríjalo en Configuración, pestaña Equipo.' : ' (identifica sus activos y fotos al consolidar).'}'),

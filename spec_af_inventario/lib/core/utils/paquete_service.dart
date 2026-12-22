@@ -240,5 +240,5 @@ class PaqueteService {
 
   /// Códigos de ejemplo de longitudes para mensajes (no usado en lógica).
   static String descripcionCodigo(ConfigCodificacion c) =>
-      '${c.lenEdif}-${c.lenAmb}-${c.lenCta}.${c.lenAux}-${c.lenCorr} (${c.totalImpreso} caracteres impresos)';
+      '${c.lenEdif}-${c.lenAmb}-(${c.lenCta}+${c.lenAux})-${c.lenCorr} (${c.totalImpreso} caracteres impresos)';
 }

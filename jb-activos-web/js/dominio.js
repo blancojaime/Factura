@@ -1,11 +1,11 @@
 // Reglas de negocio de JB-Activos (idénticas a la aplicación móvil).
 import { uuid, TABLAS } from './datos.js';
 
-export const KMAX = 15, SEP = 4, MAXDIG = KMAX - SEP;
+export const KMAX = 15, SEP = 3, MAXDIG = KMAX - SEP;
 export const ESTADOS = ['BUENO', 'REGULAR', 'MALO', 'DE BAJA', 'NUEVO'];
 export const S = { be: null, ses: null, cfg: {}, plan: { tareas: [] }, edificios: [], ambientes: [], cuentas: [], aux_cta: [], activos: [], docs_almacen: [] };
 
-export const CFG_DEF = { len_edif: 3, len_amb: 2, len_cta: 2, len_aux: 2, len_corr: 2, etiqueta_cols: 3, etiqueta_filas: 8, modulo_almacen: '0', cod_inventariador: 'INV1' };
+export const CFG_DEF = { len_edif: 3, len_amb: 2, len_cta: 2, len_aux: 3, len_corr: 2, etiqueta_cols: 3, etiqueta_filas: 8, modulo_almacen: '0', cod_inventariador: 'INV1' };
 export const cfg = () => ({ ...CFG_DEF, ...S.cfg });
 export const L = (k) => Number(cfg()[k]);
 export const pad = (v, n) => String(v ?? '').replace(/\D/g, '').padStart(n, '0').slice(-n);
@@ -19,7 +19,7 @@ export function validarLongitudes(c) {
   return null;
 }
 export const corr2 = (n) => pad(n, L('len_corr'));
-export const fmtCodigo = (a) => `${a.cod_edif}-${a.cod_amb}-${a.cod_cta}.${a.cod_aux}-${corr2(a.correlativo)}`;
+export const fmtCodigo = (a) => `${a.cod_edif}-${a.cod_amb}-${a.cod_cta}${a.cod_aux}-${corr2(a.correlativo)}`;
 export const numCodigo = (a) => `${a.cod_edif}${a.cod_amb}${a.cod_cta}${a.cod_aux}${corr2(a.correlativo)}`;
 
 export async function cargar() {
@@ -212,7 +212,7 @@ export async function registrarIngreso(acta, ce, cm) {
   }
   const e = edificio(ce), m = ambiente(ce, cm);
   const doc = await crearDoc('INGRESO', { acta: acta.id, acta_num: numeroDoc(acta), proveedor: acta.datos.proveedor, almacen: `${ce} ${e ? e.descripcion : ''} / ${cm} ${m ? m.des_ambiente : ''}` },
-    creados.map((a) => ({ codigo: fmtCodigo(a), descripcion: a.descripcion, marca: a.marca, costo: a.costo_unit })));
+    creados.map((a) => ({ id_activo: a.id, cod_cta: a.cod_cta, cod_aux: a.cod_aux, cantidad: 1, codigo: fmtCodigo(a), descripcion: a.descripcion, marca: a.marca, costo: a.costo_unit })));
   acta.datos = { ...acta.datos, ingresada: true, ingreso_num: numeroDoc(doc) };
   await S.be.guardar('docs_almacen', acta);
   return { doc, creados };
@@ -231,13 +231,61 @@ export async function registrarSalida(ids, d) {
     }
     a.situacion = 'EN_USO'; a.fecha_modificacion = new Date().toISOString();
     await S.be.guardar('activos', a);
-    lista.push({ codigo: fmtCodigo(a), codigo_anterior: antes, descripcion: a.descripcion, marca: a.marca, costo: a.costo_unit });
+    lista.push({ id_activo: a.id, cod_cta: a.cod_cta, cod_aux: a.cod_aux, cantidad: 1, codigo: fmtCodigo(a), codigo_anterior: antes, descripcion: a.descripcion, marca: a.marca, costo: a.costo_unit });
   }
   const e = edificio(d.cod_edif), m = ambiente(d.cod_edif, d.cod_amb);
   const datos = { unidad: d.unidad, solicitud: d.solicitud, recibe: d.recibe, cargo: d.cargo, obs: d.obs, destino: `${d.cod_edif} ${e ? e.descripcion : ''} / ${d.cod_amb} ${m ? m.des_ambiente : ''}` };
   const s = await crearDoc('SALIDA', datos, lista);
   const a = await crearDoc('ACTA_UNIDAD', { ...datos, salida_num: numeroDoc(s) }, lista);
   return { salida: s, acta: a };
+}
+
+
+// ───────────── Recepción de activos ya codificados + Kardex ─────────────
+export const SIT_POR = 'POR_INGRESAR';
+/** Un activo nuevo está listo para la conformidad cuando su ficha está completa y tiene al menos una foto. */
+export const faltanteRecepcion = (a) => { const f = []; if (!a.ficha_completa) f.push('ficha técnica'); if (!a.foto_1) f.push('fotografías'); return f.length ? 'Falta: ' + f.join(' y ') : null; };
+export const porRecepcionar = () => S.activos.filter((a) => !a.anulado && a.situacion === SIT_POR).sort((a, b) => a.codigo_num.localeCompare(b.codigo_num));
+/** Genera en un paso el Acta de Conformidad del proveedor y el Formulario de Ingreso a Almacén con el código ya asignado. */
+export async function recepcionarActivos(ids, d) {
+  if (!ids.length) throw new Error('Seleccione al menos un activo para recepcionar.');
+  if (!String(d.proveedor || '').trim()) throw new Error('Escriba el proveedor.');
+  const lista = ids.map((id) => S.activos.find((x) => x.id === id));
+  for (const a of lista) {
+    if (!a || a.situacion !== SIT_POR) throw new Error(`El activo ${a ? fmtCodigo(a) : ''} no está pendiente de recepción.`);
+    const f = faltanteRecepcion(a); if (f) throw new Error(`El activo ${fmtCodigo(a)} no está listo. ${f}.`);
+  }
+  const items = lista.map((a) => ({ id_activo: a.id, cod_cta: a.cod_cta, cod_aux: a.cod_aux, cantidad: 1, codigo: fmtCodigo(a), descripcion: a.descripcion, marca: a.marca || '', modelo: '', costo: Number(a.costo_unit) || 0 }));
+  const acta = await crearDoc('ACTA_PROV', { ...d, activos_codificados: true }, items);
+  const e = edificio(lista[0].cod_edif), m = ambiente(lista[0].cod_edif, lista[0].cod_amb);
+  const ing = await crearDoc('INGRESO', { acta: acta.id, acta_num: numeroDoc(acta), proveedor: d.proveedor, almacen: `${lista[0].cod_edif} ${e ? e.descripcion : ''} / ${lista[0].cod_amb} ${m ? m.des_ambiente : ''}` }, items);
+  for (const a of lista) { a.situacion = 'EN_ALMACEN'; a.fecha_modificacion = new Date().toISOString(); await S.be.guardar('activos', a); }
+  acta.datos = { ...acta.datos, ingresada: true, ingreso_num: numeroDoc(ing) };
+  await S.be.guardar('docs_almacen', acta);
+  return { acta, ingreso: ing, n: lista.length };
+}
+/** Kardex por auxiliar contable (derivado de los formularios de ingreso y salida). */
+export function calcularKardex(docs = S.docs_almacen, activos = S.activos) {
+  const porAux = new Map(); const porCodigo = new Map(activos.map((a) => [fmtCodigo(a), a])); const porId = new Map(activos.map((a) => [a.id, a]));
+  const mov = docs.filter((d) => d.tipo === 'INGRESO' || d.tipo === 'SALIDA').sort((a, b) => a.fecha.localeCompare(b.fecha) || a.numero - b.numero);
+  for (const d of mov) {
+    const en = d.tipo === 'INGRESO'; const grupos = new Map();
+    for (const it of d.items || []) {
+      let cc = it.cod_cta, cx = it.cod_aux;
+      if (!cc) { const a = porId.get(it.id_activo) || porCodigo.get(it.codigo); if (a) { cc = a.cod_cta; cx = a.cod_aux; } }
+      if (!cc) continue;
+      const k = cc + '|' + cx; const g = grupos.get(k) || { cc, cx, cant: 0, valor: 0, codigos: [] };
+      const q = Number(it.cantidad) || 1; g.cant += q; g.valor += q * (Number(it.costo) || 0); if (it.codigo) g.codigos.push(it.codigo); grupos.set(k, g);
+    }
+    for (const [k, g] of grupos) {
+      const x = porAux.get(k) || { cod_cta: g.cc, cod_aux: g.cx, codigo: g.cc + g.cx, des_aux: (auxiliar(g.cc, g.cx) || {}).des_auxiliar || '', des_cta: (cuenta(g.cc) || {}).descripcion_cuenta || '', movs: [] };
+      x.movs.push({ fecha: d.fecha, documento: numeroDoc(d), detalle: en ? `Ingreso · ${d.datos.proveedor || ''}` : `Salida · ${d.datos.unidad || ''}`, ingreso: en, cantidad: g.cant, valor: g.valor, codigos: g.codigos });
+      porAux.set(k, x);
+    }
+  }
+  const out = [...porAux.values()].sort((a, b) => a.codigo.localeCompare(b.codigo));
+  for (const x of out) { let q = 0, v = 0; for (const m of x.movs) { q += m.ingreso ? m.cantidad : -m.cantidad; v += m.ingreso ? m.valor : -m.valor; m.saldo = q; m.saldoValor = v; } x.entradas = x.movs.filter((m) => m.ingreso).reduce((s, m) => s + m.cantidad, 0); x.salidas = x.movs.filter((m) => !m.ingreso).reduce((s, m) => s + m.cantidad, 0); x.saldo = x.entradas - x.salidas; x.saldoValor = x.movs.length ? x.movs[x.movs.length - 1].saldoValor : 0; }
+  return out;
 }
 
 // ───────────── Estadísticas ─────────────

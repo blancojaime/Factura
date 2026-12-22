@@ -54,6 +54,8 @@ class _CodificarScreenState extends ConsumerState<CodificarScreen> {
     });
   }
 
+  bool _nueva = false;
+
   Future<void> _generar() async {
     setState(() => _ocupado = true);
     try {
@@ -72,6 +74,7 @@ class _CodificarScreenState extends ConsumerState<CodificarScreen> {
               'donacion': 0,
               'ficha_completa': 0,
               'sticker_impreso': 0,
+              if (_nueva) 'situacion': 'POR_INGRESAR',
             },
             copias: l.cantidad,
           ),
@@ -131,6 +134,13 @@ class _CodificarScreenState extends ConsumerState<CodificarScreen> {
             decoration: const InputDecoration(labelText: 'Ambiente *'),
             items: [for (final m in ambientes) DropdownMenuItem(value: m['id_ambiente'] as int, child: Text('${m['cod_amb']} · ${m['des_ambiente']}', overflow: TextOverflow.ellipsis))],
             onChanged: _idEdif == null ? null : (v) => setState(() => _idAmb = v),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Nueva adquisición (por ingresar a almacén)'),
+            subtitle: const Text('Los activos pasarán luego a Unidad de Activos Fijos > Recepción'),
+            value: _nueva,
+            onChanged: (v) => setState(() => _nueva = v),
           ),
           const SizedBox(height: 16),
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

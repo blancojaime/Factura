@@ -26,7 +26,7 @@ void main() {
     expect(res.conflictos, isEmpty);
     expect(res.activosNuevos, datos.activos.length);
     final todos = await repo.activos(const ActivoFiltro(incluirAnulados: true));
-    expect(todos.any((a) => a['codigo_fmt'] == '001-01-01.02-01'), isTrue);
+    expect(todos.any((a) => a['codigo_fmt'] == '001-01-0102-01'), isTrue);
     expect(todos.any((a) => a['anulado'] == 1), isTrue);
     expect(todos.any((a) => a['situacion'] == 'EN_USO'), isTrue);
     // Reimportar no duplica

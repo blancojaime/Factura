@@ -42,22 +42,22 @@ void main() {
       };
 
   group('código impreso', () {
-    test('ejemplo del enunciado: 025-02-35.21-01 (15 caracteres)', () async {
+    test('ejemplo del enunciado: 025-02-35021-01 (15 caracteres)', () async {
       final r = await repo.crearActivos(ficha());
-      expect(r.single, '02502352101');
+      expect(r.single, '025023502101');
       final a = (await repo.activos()).single;
-      expect(a['codigo_fmt'], '025-02-35.21-01');
+      expect(a['codigo_fmt'], '025-02-35021-01');
       expect((a['codigo_fmt'] as String).length, 15);
     });
   });
 
   group('auxiliares automáticos', () {
     test('siguiente correlativo dentro de la cuenta', () async {
-      expect(await repo.siguienteCodAux(c1), '22');
+      expect(await repo.siguienteCodAux(c1), '022');
       final id = await repo.crearAuxiliarAuto(c1, 'MESAS');
       final lista = await repo.auxiliares(c1);
-      expect(lista.firstWhere((x) => x['id_aux_cta'] == id)['cod_aux'], '22');
-      expect(await repo.siguienteCodAux(c1), '23');
+      expect(lista.firstWhere((x) => x['id_aux_cta'] == id)['cod_aux'], '022');
+      expect(await repo.siguienteCodAux(c1), '023');
       expect(await repo.siguienteCodCta(), '36');
     });
 
@@ -83,7 +83,7 @@ void main() {
       }
       await repo.eliminarActivos([ids[0], ids[2]]); // quedan los correlativos 2 y 4 → deben ser 1 y 2
       final restantes = await repo.activos();
-      expect(restantes.map((a) => a['codigo_af']).toList(), ['02502352101', '02502352102']);
+      expect(restantes.map((a) => a['codigo_af']).toList(), ['025023502101', '025023502102']);
     });
 
     test('un sticker impreso NO se elimina: se anula y reserva su correlativo', () async {
@@ -93,7 +93,7 @@ void main() {
       await repo.marcarEtiquetasImpresas([id1]);
       await expectLater(repo.eliminarActivos([id1]), throwsA(isA<CodificacionException>()));
       final nuevo = await repo.anularActivo(id1, 'Sticker dañado o ilegible', usuario: 'admin', reponer: true);
-      expect(nuevo, '025-02-35.21-03');
+      expect(nuevo, '025-02-35021-03');
       final anulados = await repo.anulados();
       expect(anulados.length, 1);
       expect(anulados.first['motivo_anulacion'], 'Sticker dañado o ilegible');
@@ -102,7 +102,7 @@ void main() {
       expect((await repo.estadisticas())['anulados'], 1);
       // el correlativo anulado no se reutiliza
       final sig = await repo.crearActivos(ficha());
-      expect(sig.single, '02502352104');
+      expect(sig.single, '025023502104');
     });
   });
 

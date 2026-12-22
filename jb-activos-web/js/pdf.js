@@ -71,7 +71,7 @@ export async function pdfOrdenTrabajo(t, devolver = false) {
     ['Inventariador', `${t.nombre || ''}  (código de inventariador: ${t.cod_inv || ''})`],
     ['Coordinador', S.ses ? S.ses.nombre || S.ses.usuario : ''],
     ['Periodo de trabajo', `${fd(t.ini)}   al   ${fd(t.fin)}`],
-    ['Formato del código', `${L('len_edif')}-${L('len_amb')}-${L('len_cta')}.${L('len_aux')}-${L('len_corr')}  (edificio-ambiente-cuenta.auxiliar-correlativo; máx. 15 caracteres impresos)`],
+    ['Formato del código', `${L('len_edif')}-${L('len_amb')}-${L('len_cta')}+${L('len_aux')}-${L('len_corr')}  (edificio-ambiente-auxiliar contable [cuenta+auxiliar, sin punto]-correlativo; máx. 15 caracteres impresos)`],
     ['Indicaciones', t.instr || '—'],
   ], { columnStyles: { 0: { cellWidth: 38, fontStyle: 'bold' } } });
   const amb = ambientesDe(t); const filas = [];
@@ -217,7 +217,7 @@ export async function pdfDocAlmacen(d, devolver = false) {
   if (d.tipo === 'ACTA_PROV') {
     fil([['Proveedor', dt.proveedor], ['NIT', dt.nit], ['Documento de respaldo', `${dt.doc_tipo || ''} ${dt.doc_num || ''}`.trim()], ['Fecha de entrega', dt.fecha_entrega ? fecha(dt.fecha_entrega) : ''], ['Unidad solicitante', dt.unidad], ['Lugar de entrega', dt.lugar], ['Entrega (proveedor)', `${dt.entrega_nombre || ''} ${dt.entrega_ci ? 'C.I. ' + dt.entrega_ci : ''}`.trim()], ['Observaciones', dt.obs]]);
     let total = 0;
-    y = tbl(doc, y, ['N.º', 'Cant.', 'Descripción / auxiliar', 'Marca / modelo', 'Costo unit. (Bs)', 'Total (Bs)'], d.items.map((it, i) => { const t = it.cantidad * it.costo; total += t; const x = auxiliar(it.cod_cta, it.cod_aux); return [i + 1, it.cantidad, `${it.descripcion}${x && x.des_auxiliar !== it.descripcion ? ' [' + x.des_auxiliar + ']' : ''}`, [it.marca, it.modelo].filter(Boolean).join(' '), f2(it.costo), f2(t)]; }));
+    y = tbl(doc, y, ['N.º', 'Cant.', 'Descripción / auxiliar', 'Marca / modelo', 'Costo unit. (Bs)', 'Total (Bs)'], d.items.map((it, i) => { const t = it.cantidad * it.costo; total += t; const x = auxiliar(it.cod_cta, it.cod_aux); return [i + 1, it.cantidad, `${it.codigo ? it.codigo + ' · ' : ''}${it.descripcion}${x && x.des_auxiliar !== it.descripcion ? ' [' + x.des_auxiliar + ']' : ''}`, [it.marca, it.modelo].filter(Boolean).join(' '), f2(it.costo), f2(t)]; }));
     doc.setFont('helvetica', 'bold'); doc.text(`TOTAL: Bs ${f2(total)}`, 200, y - 2, { align: 'right' });
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.text(doc.splitTextToSize('La comisión de recepción declara su CONFORMIDAD con los bienes descritos, los cuales cumplen con las especificaciones y cantidades del documento de respaldo.', 190), 10, y + 4); y += 12;
     const com = (dt.comision || []).slice(0, 3); y = firmas(doc, y, [{ rotulo: 'Entrega · Proveedor', nombre: dt.entrega_nombre }, ...com.map((m) => ({ rotulo: 'Comisión de recepción', nombre: m.nombre, cargo: m.cargo }))].slice(0, 4));
@@ -232,6 +232,22 @@ export async function pdfDocAlmacen(d, devolver = false) {
     y = firmas(doc, y, [{ rotulo: 'Entrega · Unidad de Activos Fijos', nombre: c.jefe_unidad_af, cargo: c.cargo_jefe_unidad_af }, { rotulo: d.tipo === 'ACTA_UNIDAD' ? 'Recibe · Unidad solicitante' : 'Recibe conforme', nombre: dt.recibe, cargo: dt.cargo }]);
   }
   return salida(doc, `JB-Activos_${PREF(d)}.pdf`, devolver);
+}
+/** Kardex de activos fijos por auxiliar contable (ingresos, salidas y saldo en cantidad y valor). */
+export async function pdfKardex(kardex, devolver = false) {
+  const doc = nuevo('l'); const c = cfg();
+  let y = await cabecera(doc, 'KARDEX DE ACTIVOS FIJOS POR AUXILIAR CONTABLE', `${c.unidad_af || 'Unidad de Activos Fijos'} · emitido el ${fecha()}`);
+  if (!kardex.length) { doc.setFontSize(10); doc.text('Aún no hay movimientos de almacén (ingresos o salidas).', 10, y + 4); }
+  for (const k of kardex) {
+    if (y > 170) { doc.addPage(); y = 20; }
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.text(`Auxiliar contable ${k.codigo} · ${k.des_aux}   (cuenta ${k.cod_cta} ${k.des_cta})`, 10, y + 2); doc.setFont('helvetica', 'normal');
+    y = tbl(doc, y + 4, ['Fecha', 'Documento', 'Detalle', 'Códigos de activo', 'Entra', 'Sale', 'Saldo', 'Entrada Bs', 'Salida Bs', 'Saldo Bs'],
+      [...k.movs.map((m) => [fecha(m.fecha), m.documento, m.detalle, m.codigos.join(', '), m.ingreso ? m.cantidad : '', m.ingreso ? '' : m.cantidad, m.saldo, m.ingreso ? f2(m.valor) : '', m.ingreso ? '' : f2(m.valor), f2(m.saldoValor)]),
+        ['', '', 'TOTALES', '', k.entradas, k.salidas, k.saldo, '', '', f2(k.saldoValor)]],
+      { styles: { fontSize: 7.5, cellPadding: 1.4 }, columnStyles: { 3: { cellWidth: 60 } } });
+  }
+  y = firmas(doc, y + 8, [{ rotulo: 'Responsable de almacén', nombre: c.jefe_unidad_af, cargo: c.cargo_jefe_unidad_af }, { rotulo: 'Vo.Bo. Jefe de la unidad' }]);
+  return salida(doc, 'JB-Activos_KARDEX_AUXILIAR_CONTABLE.pdf', devolver);
 }
 const PREF = (d) => numeroDoc(d).replace('/', '-');
 void fmtCodigo;

@@ -38,19 +38,19 @@ void main() {
       };
 
   test('códigos de 11 dígitos (15 impresos) y correlativo reiniciado por combinación', () async {
-    expect(await repo.crearActivos(ficha(a1, c1, x1)), ['10501010401']);
-    expect(await repo.crearActivos(ficha(a1, c1, x1)), ['10501010402']);
+    expect(await repo.crearActivos(ficha(a1, c1, x1)), ['105010100401']);
+    expect(await repo.crearActivos(ficha(a1, c1, x1)), ['105010100402']);
     // otra combinación reinicia en 1
-    expect(await repo.crearActivos(ficha(a2, c1, x1)), ['10502010401']);
-    expect(await repo.crearActivos(ficha(a1, c2, x2)), ['10501020101']);
+    expect(await repo.crearActivos(ficha(a2, c1, x1)), ['105020100401']);
+    expect(await repo.crearActivos(ficha(a1, c2, x2)), ['105010200101']);
     final a = (await repo.activos()).first;
     expect((a['codigo_fmt'] as String).length, lessThanOrEqualTo(15));
-    expect(a['codigo_fmt'], '105-01-01.04-01');
+    expect(a['codigo_fmt'], '105-01-01004-01');
   });
 
   test('lote crea consecutivos en una transacción', () async {
     final r = await repo.crearActivos(ficha(a1, c1, x1), copias: 3);
-    expect(r, ['10501010401', '10501010402', '10501010403']);
+    expect(r, ['105010100401', '105010100402', '105010100403']);
     expect((await repo.activos()).length, 3);
   });
 

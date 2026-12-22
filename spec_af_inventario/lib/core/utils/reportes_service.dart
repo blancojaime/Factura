@@ -187,6 +187,13 @@ class ReportesService {
     return _guardar('REPORTE_ANULADOS_${_sello()}.xlsx', libro.encode()!);
   }
 
+  /// Kardex de activos fijos por auxiliar contable (todos o uno).
+  Future<File> kardexPdf(List<KardexAux> kardex) async {
+    final cfg = await _repo.getEntidad();
+    final bytes = await KardexPdf.generar(kardex, cfg);
+    return _guardar('KARDEX_AUX_CONTABLE_${_sello()}.pdf', bytes);
+  }
+
   /// PDF de cualquiera de los cuatro formularios de la Unidad de Activos Fijos.
   Future<File> almacenPdf(Fila doc, List<Fila> items) async {
     final cfg = await _repo.getEntidad();

@@ -8,12 +8,19 @@ import '../../core/db/repository.dart';
 import '../../core/providers/providers.dart';
 import '../../core/widgets/comunes.dart';
 import 'acta_proveedor_form.dart';
+import 'kardex_tab.dart';
+import 'recepcion_form.dart';
 import 'salida_form.dart';
 import 'ubicacion_picker.dart';
 
 final almacenDocsProvider = FutureProvider.autoDispose<List<Fila>>((ref) {
   ref.watch(refreshProvider);
   return ref.read(almacenRepoProvider).documentos();
+});
+
+final porRecepcionarProvider = FutureProvider.autoDispose<List<Fila>>((ref) {
+  ref.watch(refreshProvider);
+  return ref.read(almacenRepoProvider).porRecepcionar();
 });
 
 final existenciasProvider = FutureProvider.autoDispose<List<Fila>>((ref) {
@@ -28,17 +35,18 @@ class AlmacenHubScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Unidad de Activos Fijos'),
           bottom: const TabBar(labelStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w600), unselectedLabelStyle: TextStyle(fontSize: 12), tabs: [
-            Tab(icon: Ic(Icons.local_shipping), text: '1 · Recepción'),
-            Tab(icon: Ic(Icons.warehouse), text: '2 · Almacén'),
-            Tab(icon: Ic(Icons.folder_copy), text: '3 · Documentos'),
+            Tab(icon: Ic(Icons.local_shipping), text: 'Recepción'),
+            Tab(icon: Ic(Icons.warehouse), text: 'Almacén'),
+            Tab(icon: Ic(Icons.table_chart), text: 'Kardex'),
+            Tab(icon: Ic(Icons.folder_copy), text: 'Documentos'),
           ]),
         ),
-        body: const TabBarView(children: [_TabRecepcion(), _TabAlmacen(), _TabDocumentos()]),
+        body: const TabBarView(children: [_TabRecepcion(), _TabAlmacen(), TabKardex(), _TabDocumentos()]),
       ),
     );
   }
@@ -54,75 +62,125 @@ Future<void> _verPdf(BuildContext context, WidgetRef ref, Fila doc) async {
   }
 }
 
-class _TabRecepcion extends ConsumerWidget {
+class _TabRecepcion extends ConsumerStatefulWidget {
   const _TabRecepcion();
+  @override
+  ConsumerState<_TabRecepcion> createState() => _TabRecepcionState();
+}
+
+class _TabRecepcionState extends ConsumerState<_TabRecepcion> {
+  final _sel = <int>{};
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final docs = ref.watch(almacenDocsProvider);
+    final nuevos = ref.watch(porRecepcionarProvider);
     final user = ref.read(sesionProvider);
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const ActaProveedorForm())),
-        icon: const Ic(Icons.add),
-        label: const Text('Nueva acta de conformidad'),
-      ),
-      body: docs.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('$e')),
-        data: (todos) {
-          final actas = todos.where((d) => d['tipo'] == kDocActaProv).toList();
-          if (actas.isEmpty) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text('Paso 1: cuando el proveedor entrega activos fijos nuevos, registre el Acta de Conformidad. '
-                    'Con ella se habilita el ingreso a almacén.', textAlign: TextAlign.center),
-              ),
-            );
-          }
-          return ListView.builder(
-            padding: const EdgeInsets.only(bottom: 90),
-            itemCount: actas.length,
-            itemBuilder: (_, i) {
-              final a = actas[i];
-              final d = AlmacenRepository.datosDe(a);
-              final ingresada = a['estado'] == 'INGRESADO';
-              return Card(
-                margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                child: ListTile(
-                  leading: CircleAvatar(backgroundColor: ingresada ? Colors.green : const Color(0xFFEF6C00), child: Icon(ingresada ? Icons.check : Icons.hourglass_top, color: Colors.white)),
-                  title: Text('${numeroDoc(a)} · ${d['proveedor'] ?? ''}'),
-                  subtitle: Text('${DateFormat('dd/MM/yyyy').format(DateTime.parse(a['fecha'] as String))} · ${ingresada ? 'Ingresada a almacén' : 'Pendiente de ingreso a almacén'}'),
-                  trailing: PopupMenuButton<String>(
-                    onSelected: (v) async {
-                      if (v == 'pdf') await _verPdf(context, ref, a);
-                      if (v == 'ingreso' && context.mounted) await _registrarIngreso(context, ref, a, user?.usuario ?? '');
-                      if (v == 'borrar') {
-                        if (!context.mounted) return;
-                        if (!await confirmar(context, 'Eliminar acta', 'Se eliminará el acta ${numeroDoc(a)} (aún no tiene ingreso).')) return;
-                        if (!context.mounted) return;
-                        try {
-                          await ref.read(almacenRepoProvider).eliminarActaSinIngreso(a['id_doc'] as int);
-                          ref.refrescar();
-                        } catch (e) {
-                          if (context.mounted) aviso(context, mensajeError(e), error: true);
-                        }
-                      }
-                    },
-                    itemBuilder: (_) => [
-                      const PopupMenuItem(value: 'pdf', child: Text('PDF del acta')),
-                      if (!ingresada) const PopupMenuItem(value: 'ingreso', child: Text('Registrar ingreso a almacén')),
-                      if (!ingresada) const PopupMenuItem(value: 'borrar', child: Text('Eliminar acta')),
-                    ],
-                  ),
-                  onTap: ingresada ? () => _verPdf(context, ref, a) : () => _registrarIngreso(context, ref, a, user?.usuario ?? ''),
-                ),
-              );
-            },
-          );
-        },
-      ),
+      floatingActionButton: _sel.isEmpty
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () async {
+                final lista = (nuevos.value ?? []).where((a) => _sel.contains(a['id_activo'])).toList();
+                final ok = await Navigator.push<bool>(context, MaterialPageRoute<bool>(builder: (_) => RecepcionForm(activos: lista)));
+                if (ok == true) setState(_sel.clear);
+              },
+              icon: const Ic(Icons.fact_check),
+              label: Text('Recepcionar (${_sel.length})'),
+            ),
+      body: ListView(padding: const EdgeInsets.only(bottom: 90), children: [
+        const Card(
+          margin: EdgeInsets.fromLTRB(12, 10, 12, 0),
+          color: Color(0xFFE8F5E9),
+          child: Padding(
+            padding: EdgeInsets.all(12),
+            child: Text('Activos nuevos de la consultoría y de adquisiciones posteriores: primero se inventarían, codifican y se completa su ficha '
+                'técnica con fotos (marque su situación como "Nueva adquisición"). Cuando están listos aparecen aquí: seleccione, '
+                'y se genera el Acta de Conformidad y el Formulario de Ingreso a Almacén, con su registro en el Kardex.'),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          child: Text('Por recepcionar', style: Theme.of(context).textTheme.titleMedium),
+        ),
+        nuevos.when(
+          loading: () => const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
+          error: (e, _) => Padding(padding: const EdgeInsets.all(16), child: Text('$e')),
+          data: (lista) => lista.isEmpty
+              ? const Padding(padding: EdgeInsets.fromLTRB(16, 4, 16, 8), child: Text('No hay activos nuevos pendientes. En la ficha del activo elija la situación "Nueva adquisición (por ingresar a almacén)".'))
+              : Column(children: [
+                  for (final a in lista)
+                    CheckboxListTile(
+                      value: _sel.contains(a['id_activo']),
+                      onChanged: AlmacenRepository.listoParaRecepcion(a)
+                          ? (v) => setState(() => v == true ? _sel.add(a['id_activo'] as int) : _sel.remove(a['id_activo']))
+                          : null,
+                      title: Text('${a['codigo_fmt']}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                      subtitle: Text('${a['descripcion'] ?? a['des_auxiliar']}\n${AlmacenRepository.faltante(a) ?? 'Ficha y fotos completas: listo para conformidad'}'),
+                      isThreeLine: true,
+                      secondary: Ic(AlmacenRepository.listoParaRecepcion(a) ? Icons.check_circle : Icons.pending, color: AlmacenRepository.listoParaRecepcion(a) ? Colors.green : const Color(0xFFEF6C00)),
+                    ),
+                ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: OutlinedButton.icon(
+            onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const ActaProveedorForm())),
+            icon: const Ic(Icons.add),
+            label: const Text('Acta directa (activos aún sin codificar)'),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          child: Text('Actas registradas', style: Theme.of(context).textTheme.titleMedium),
+        ),
+        docs.when(
+          loading: () => const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
+          error: (e, _) => Padding(padding: const EdgeInsets.all(16), child: Text('$e')),
+          data: (todos) {
+            final actas = todos.where((d) => d['tipo'] == kDocActaProv).toList();
+            if (actas.isEmpty) return const Padding(padding: EdgeInsets.all(16), child: Text('Aún no hay actas.'));
+            return Column(children: [
+              for (final a in actas)
+                Builder(builder: (_) {
+                  final d = AlmacenRepository.datosDe(a);
+                  final ingresada = a['estado'] == 'INGRESADO';
+                  return Card(
+                    margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                    child: ListTile(
+                      leading: CircleAvatar(backgroundColor: ingresada ? Colors.green : const Color(0xFFEF6C00), child: Icon(ingresada ? Icons.check : Icons.hourglass_top, color: Colors.white)),
+                      title: Text('${numeroDoc(a)} · ${d['proveedor'] ?? ''}'),
+                      subtitle: Text('${DateFormat('dd/MM/yyyy').format(DateTime.parse(a['fecha'] as String))} · ${ingresada ? 'Ingresada a almacén' : 'Pendiente de ingreso a almacén'}'),
+                      trailing: PopupMenuButton<String>(
+                        onSelected: (v) async {
+                          if (v == 'pdf') await _verPdf(context, ref, a);
+                          if (v == 'ingreso' && context.mounted) await _registrarIngreso(context, ref, a, user?.usuario ?? '');
+                          if (v == 'borrar') {
+                            if (!context.mounted) return;
+                            if (!await confirmar(context, 'Eliminar acta', 'Se eliminará el acta ${numeroDoc(a)} (aún no tiene ingreso).')) return;
+                            if (!context.mounted) return;
+                            try {
+                              await ref.read(almacenRepoProvider).eliminarActaSinIngreso(a['id_doc'] as int);
+                              ref.refrescar();
+                            } catch (e) {
+                              if (context.mounted) aviso(context, mensajeError(e), error: true);
+                            }
+                          }
+                        },
+                        itemBuilder: (_) => [
+                          const PopupMenuItem(value: 'pdf', child: Text('PDF del acta')),
+                          if (!ingresada) const PopupMenuItem(value: 'ingreso', child: Text('Registrar ingreso a almacén')),
+                          if (!ingresada) const PopupMenuItem(value: 'borrar', child: Text('Eliminar acta')),
+                        ],
+                      ),
+                      onTap: ingresada ? () => _verPdf(context, ref, a) : () => _registrarIngreso(context, ref, a, user?.usuario ?? ''),
+                    ),
+                  );
+                }),
+            ]);
+          },
+        ),
+      ]),
     );
   }
 }

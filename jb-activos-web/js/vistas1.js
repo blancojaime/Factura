@@ -160,6 +160,7 @@ export function vistaCodificar(root) {
   <div class="fila"><div><label>Edificio</label>${selEdif('k_e', c.ce, '— elija —')}</div><div><label>Ambiente</label>${selAmb('k_m', c.ce, c.cm, '— elija —')}</div></div></div>
   <div class="card"><div class="fila"><h3 style="flex:1;margin:0">Activos del ambiente</h3><button class="auto sec" id="kNuevoAux">+ Nuevo auxiliar</button><button class="auto" id="kAdd">+ Agregar</button></div>
   <div class="tbl"><table>${c.items.map((it, i) => { const x = auxiliar(it.cod_cta, it.cod_aux); const cu = cuenta(it.cod_cta); return `<tr><td>${esc(x ? x.des_auxiliar : '')}<div class="mini">Cuenta ${it.cod_cta} ${esc(cu ? cu.descripcion_cuenta : '')}</div></td><td style="width:80px"><input type="number" min="1" value="${it.cantidad}" data-q="${i}"></td><td style="width:50px"><button class="pq rj" data-x="${i}">✕</button></td></tr>`; }).join('') || '<tr><td>Agregue los tipos de activo (sillas, mesas, camillas…).</td></tr>'}</table></div>
+  <label style="display:block;margin-top:10px"><input type="checkbox" id="kNue" ${c.nue ? 'checked' : ''}> Nueva adquisición (por ingresar a almacén)</label>
   <button id="kGen" style="margin-top:10px" ${c.items.length && c.cm ? '' : 'disabled'}>Generar ${c.items.reduce((s, i) => s + (Number(i.cantidad) || 0), 0)} códigos</button></div><div id="kRes"></div>`;
   $('#k_e', root).onchange = (e) => { c.ce = e.target.value; c.cm = ''; vistaCodificar(root); };
   $('#k_m', root).onchange = (e) => { c.cm = e.target.value; vistaCodificar(root); };
@@ -170,7 +171,7 @@ export function vistaCodificar(root) {
   $$('[data-x]', root).forEach((b) => b.onclick = () => { c.items.splice(b.dataset.x, 1); vistaCodificar(root); });
   $('#kGen', root).onclick = () => seguro(async () => {
     $('#kGen', root).disabled = true;
-    const creados = await codificarLote(c.ce, c.cm, c.items); c.items = [];
+    c.nue = $('#kNue', root).checked; const creados = await codificarLote(c.ce, c.cm, c.items, c.nue ? { situacion: 'POR_INGRESAR' } : {}); c.items = [];
     ctx.estado.recien = creados.map((a) => a.id); ctx.estado.et = null;
     $('#kRes', root).innerHTML = `<div class="card"><b>${creados.length} códigos generados</b><div class="mini">${creados.slice(0, 6).map((a) => fmtCodigo(a)).join(' · ')}${creados.length > 6 ? ' …' : ''}</div><button id="kImp" style="margin-top:8px">Imprimir stickers</button></div>`;
     $('#kImp', root).onclick = () => ctx.ir('#/etiquetas'); toast(`${creados.length} códigos generados`);

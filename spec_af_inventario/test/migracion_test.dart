@@ -23,8 +23,8 @@ void main() {
     AppDatabase.instance.usar(v1);
     final repo = Repository(AppDatabase.instance);
     final a = (await repo.activos()).single;
-    expect(a['codigo_fmt'], '001-01-01.04-01'); // recodificado: 3-2-2-2-2
-    expect((a['codigo_fmt'] as String).length, 15);
+    expect(a['codigo_fmt'], '001-01-0104-01'); // recodificado: 3-2-2-2-2
+    expect((a['codigo_fmt'] as String).length, 14);
     expect(a['uid'], isNotNull); // se asigna UID a los registros antiguos
     expect(a['ficha_completa'], 1); // lo ya registrado se considera completo
     expect(a['fecha_modificacion'], '2026-01-01T10:00:00');

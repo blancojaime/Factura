@@ -47,7 +47,7 @@ class AlmacenPdf {
             for (var i = 0; i < items.length; i++)
               pw.TableRow(children: [
                 tdDoc('${i + 1}', centro: true),
-                tdDoc('${items[i]['descripcion']}\n${items[i]['cod_cta'] ?? ''}.${items[i]['cod_aux'] ?? ''} ${items[i]['des_auxiliar'] ?? ''}'),
+                tdDoc('${s(items[i]['cod_nuevo']).isEmpty ? '' : 'Código ${items[i]['cod_nuevo']}\n'}${items[i]['descripcion']}\n${items[i]['cod_cta'] ?? ''}${items[i]['cod_aux'] ?? ''} ${items[i]['des_auxiliar'] ?? ''}'),
                 tdDoc([items[i]['marca'], items[i]['modelo']].where((x) => s(x).isNotEmpty).join(' / ')),
                 tdDoc('${items[i]['cantidad']}', centro: true),
                 tdDoc(_money.format((items[i]['costo_unit'] as num?) ?? 0)),
@@ -124,7 +124,7 @@ class AlmacenPdf {
             'En ${s(d['lugar']).isEmpty ? 'las instalaciones de $entidad' : s(d['lugar'])}, a ${fechaLarga(fecha)}, la Comisión de Recepción de $entidad, '
                 'en cumplimiento del documento de respaldo (${s(d['doc_tipo'])} ${s(d['doc_numero'])}), verificó la entrega por parte del proveedor '
                 '${s(d['proveedor'])}${s(d['nit']).isEmpty ? '' : ' (NIT ${s(d['nit'])})'} de los activos fijos detallados a continuación, constatando que '
-                'cumplen con las especificaciones técnicas, cantidades y condiciones requeridas. Se emite la presente ACTA DE CONFORMIDAD, '
+                'cumplen con las especificaciones técnicas, cantidades y condiciones requeridas${d['activos_codificados'] == true ? ', habiendo completado su inventariación, codificación y ficha técnica con fotografías' : ''}. Se emite la presente ACTA DE CONFORMIDAD, '
                 'que habilita el ingreso de los bienes al almacén de activos fijos y el trámite de pago correspondiente.',
           kDocIngreso =>
             'La ${cfg.unidadAf} de $entidad deja constancia del INGRESO al almacén de activos fijos de los bienes detallados, recibidos con '
@@ -182,6 +182,74 @@ class AlmacenPdf {
         ],
         pw.SizedBox(height: 26),
         firmasDoc(firmas, alto: 70),
+      ],
+    ));
+    return pdf.save();
+  }
+}
+
+/// Kardex por auxiliar contable de la Unidad de Activos Fijos: ingresos, salidas y saldo (cantidad y valor).
+class KardexPdf {
+  static final _money = NumberFormat('#,##0.00', 'es');
+  static final _fecha = DateFormat('dd/MM/yyyy');
+
+  static Future<Uint8List> generar(List<KardexAux> kardex, ConfigEntidad cfg) async {
+    final fuentes = await FuentesPdf.cargar();
+    final logoE = await cargarLogo(cfg.logo);
+    final logoX = await cargarLogo(cfg.logoEjecutora);
+    final entidad = cfg.nombre.isEmpty ? 'LA ENTIDAD' : cfg.nombre;
+    final pdf = pw.Document(theme: fuentes.tema, title: 'Kardex de activos fijos por auxiliar contable', author: entidad);
+    final hoy = DateTime.now();
+    pdf.addPage(pw.MultiPage(
+      pageFormat: PdfPageFormat.a4.landscape,
+      margin: const pw.EdgeInsets.fromLTRB(32, 28, 32, 32),
+      footer: (c) => pw.Text('Página ${c.pageNumber} de ${c.pagesCount}', style: const pw.TextStyle(fontSize: 7.5)),
+      build: (_) => [
+        encabezadoDoc(
+            logoEntidad: logoE,
+            logoEjecutora: logoX,
+            entidad: entidad,
+            titulo: 'KARDEX DE ACTIVOS FIJOS POR AUXILIAR CONTABLE',
+            subtitulo: '${cfg.unidadAf} · Emitido el ${fechaLarga(hoy)}'),
+        if (kardex.isEmpty) pw.Text('Aún no hay movimientos de almacén (ingresos o salidas).', style: const pw.TextStyle(fontSize: 10)),
+        for (final k in kardex) ...[
+          seccionDoc('Auxiliar contable ${k.codigoContable} · ${k.desAux}   (cuenta ${k.codCta} ${k.desCuenta})'),
+          pw.Table(
+            border: pw.TableBorder.all(width: 0.4),
+            columnWidths: const {
+              0: pw.FixedColumnWidth(48), 1: pw.FixedColumnWidth(62), 2: pw.FlexColumnWidth(2.2), 3: pw.FlexColumnWidth(2.6),
+              4: pw.FixedColumnWidth(34), 5: pw.FixedColumnWidth(34), 6: pw.FixedColumnWidth(36),
+              7: pw.FixedColumnWidth(54), 8: pw.FixedColumnWidth(54), 9: pw.FixedColumnWidth(58),
+            },
+            children: [
+              pw.TableRow(children: [
+                thDoc('FECHA'), thDoc('DOCUMENTO'), thDoc('DETALLE'), thDoc('CÓDIGOS DE ACTIVO'),
+                thDoc('ENTRA'), thDoc('SALE'), thDoc('SALDO'), thDoc('ENTRADA Bs'), thDoc('SALIDA Bs'), thDoc('SALDO Bs'),
+              ]),
+              for (final m in k.movs)
+                pw.TableRow(children: [
+                  tdDoc(_fecha.format(m.fecha)),
+                  tdDoc(m.documento, negrita: true),
+                  tdDoc(m.detalle),
+                  tdDoc(m.codigos.join(', ')),
+                  tdDoc(m.esIngreso ? '${m.cantidad}' : '', centro: true),
+                  tdDoc(m.esIngreso ? '' : '${m.cantidad}', centro: true),
+                  tdDoc('${m.saldoCant}', centro: true, negrita: true),
+                  tdDoc(m.esIngreso ? _money.format(m.valor) : ''),
+                  tdDoc(m.esIngreso ? '' : _money.format(m.valor)),
+                  tdDoc(_money.format(m.saldoValor), negrita: true),
+                ]),
+              pw.TableRow(children: [
+                tdDoc(''), tdDoc(''), tdDoc('TOTALES', negrita: true), tdDoc(''),
+                tdDoc('${k.entradas}', centro: true, negrita: true), tdDoc('${k.salidas}', centro: true, negrita: true),
+                tdDoc('${k.saldo}', centro: true, negrita: true), tdDoc(''), tdDoc(''), tdDoc(_money.format(k.saldoValor), negrita: true),
+              ]),
+            ],
+          ),
+          pw.SizedBox(height: 10),
+        ],
+        pw.SizedBox(height: 24),
+        firmasDoc([(cfg.jefeUnidadAf, cfg.cargoJefeUnidadAf), ('', 'Responsable de almacén')], alto: 60),
       ],
     ));
     return pdf.save();
