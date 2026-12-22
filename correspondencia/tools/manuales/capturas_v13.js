@@ -1,0 +1,10 @@
+const C = require('./cap.js'); const { ses, go, shot, optLabel, B } = C;
+(async () => { await C.launch(); const a = await ses(B, 'u401');
+  await go(a, 'documento/index'); await a.click('a.tipo-card:has-text("Informe")'); await a.selectOption('select[name=_dest]', { label: await optLabel(a, 'select[name=_dest]', 'Beto Flores') }); await a.fill('[name=referencia]', 'Presupuesto 2027 con planilla adjunta'); await a.fill('#contenido', 'Se adjunta el presupuesto para su revisión.'); await a.click('button.btn.primary'); await a.waitForLoadState('domcontentloaded');
+  const hoja = new URL(await a.getAttribute('main > p a[href*="hoja%2Fderivar"]', 'href'), B + '/').toString();
+  await a.goto(hoja); await a.selectOption('select[name=destino]', { label: await optLabel(a, 'select[name=destino]', 'Beto Flores') }); await a.fill('[name=proveido]', 'Para su revisión; adjunto el presupuesto en PDF'); await a.setInputFiles('input[name="archivos[]"]', C.dir + '/Presupuesto_2027.pdf');
+  await shot(a, '90-derivar-archivos', { alto: 900, marks: [['input[name="archivos[]"]', 1], ['[name=proveido]', 2], ['button[value=oficial]', 3]] });
+  await a.click('button[value=oficial]'); await a.waitForLoadState('domcontentloaded');
+  await shot(a, '91-derivado-con-archivo', { alto: 1100, marks: [['.flash.ok', 1], ['a.adj', 2]] });
+  const b = await ses(B, 'u402'); await go(b, 'bandeja/entrada'); await shot(b, '92-entrada-con-archivo', { alto: 800, marks: [['a.adj', 1], ['article.item button', 2, 'Recepcionar']] });
+  await C.close(); })().catch(e => { console.error(e); process.exit(1); });
