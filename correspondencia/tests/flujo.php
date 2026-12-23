@@ -162,7 +162,31 @@ $cred2 = App\Services\ImportadorCargos::aplicar(['oficinas' => [['nombre' => 'OF
 $r2 = App\Services\ImportadorCargos::eliminar((int)DB::val('SELECT MAX(id) FROM importaciones')); ok($r2['usuarios_borrados'] === 1 && $r2['oficinas_borradas'] === 1 && (int)DB::val("SELECT COUNT(*) FROM oficinas WHERE sigla='SOL1'") === 0, 'Eliminar registros: borra también la oficina que quedó vacía');
 // reintento por bloqueo en transacciones
 $n = 0; $v = DB::tx(function () use (&$n) { $n++; if ($n < 3) { $e = new PDOException('deadlock'); $e->errorInfo = ['40001', 1213, 'Deadlock']; throw $e; } return 'ok'; }); ok($v === 'ok' && $n === 3, 'DB::tx reintenta ante deadlock (3 intentos)');
-ok(trim((string)file_get_contents(dirname(__DIR__) . '/VERSION')) === '1.4', 'versión 1.4');
+
+echo "== v1.5: nombres en el Excel, plantilla, eliminar usuarios, caché\n";
+ok(str_contains(asset('css/app.css'), '?v=1.5'), 'asset() agrega la versión (el navegador descarga el CSS nuevo)');
+file_put_contents('/tmp/plt.xlsx', App\Services\ImportadorCargos::plantillaXlsx());
+$fl = App\Services\ImportadorCargos::leer('/tmp/plt.xlsx', 'plt.xlsx'); $pl = App\Services\ImportadorCargos::planificar($fl);
+ok(count($fl) === 4 && count($pl['usuarios']) === 3 && $pl['usuarios'][0]['nombre'] !== '', 'la plantilla .xlsx se lee con el propio importador (Ítem, Unidad, Cargo, Nombre)');
+$cr = App\Services\ImportadorCargos::aplicar($pl, 'plantilla.xlsx');
+ok(count($cr) === 3 && (int)DB::val("SELECT COUNT(*) FROM usuarios WHERE nombre='Apellido Paterno Apellido Materno Nombres' AND mosca='APA'") === 3, 'importar con columna NOMBRE crea los usuarios con su nombre y mosca');
+$ids3 = array_map('intval', array_column(DB::all("SELECT id FROM usuarios WHERE login IN ('u101','u102','u103') ORDER BY login"), 'id'));
+file_put_contents('/tmp/nom.csv', "CARGO;NOMBRE COMPLETEO\nALCALDE (SA) MUNICIPAL;PEREZ LOPEZ JUAN\nCARGO QUE NO EXISTE;GOMEZ RUIZ ANA\n");
+$pn = App\Services\ImportadorCargos::planificar(App\Services\ImportadorCargos::leer('/tmp/nom.csv', 'nom.csv'));
+ok(($pn['modo'] ?? '') === 'nombres' && count($pn['asignaciones']) === 2 && $pn['asignaciones'][1]['estado'] === 'sin_usuario', 'Excel solo con CARGO y NOMBRE: modo «asignar nombres» (tolera «NOMBRE COMPLETEO»)');
+$na = App\Services\ImportadorCargos::aplicarNombres($pn);
+ok($na === 0 || $na === 1, 'aplicar nombres por cargo no falla (' . $na . ')');
+DB::insert('usuarios', ['login' => 'alc1', 'nombre' => 'Por asignar', 'cargo' => 'CARGO PARA NOMBRE', 'oficina_id' => (int)DB::val('SELECT id FROM oficinas LIMIT 1'), 'rol' => 'usuario', 'password_hash' => 'x']);
+file_put_contents('/tmp/nom2.csv', "CARGO;NOMBRE\nCARGO PARA NOMBRE;RUIZ DIAZ MARIA\n");
+$pn2 = App\Services\ImportadorCargos::planificar(App\Services\ImportadorCargos::leer('/tmp/nom2.csv', 'nom2.csv')); $n2 = App\Services\ImportadorCargos::aplicarNombres($pn2);
+ok($n2 === 1 && DB::val("SELECT CONCAT(nombre,'|',mosca) FROM usuarios WHERE login='alc1'") === 'Ruiz Diaz Maria|RDM', 'aplicar nombres por cargo (nombre en mayúsculas del Excel → nombre propio + mosca)');
+DB::insert('derivaciones', ['hoja_id' => (int)DB::val('SELECT id FROM hojas_ruta LIMIT 1'), 'de_usuario_id' => $ids3[0], 'a_usuario_id' => (int)DB::val("SELECT id FROM usuarios WHERE login='admin'"), 'tipo' => 'copia', 'estado' => 'no_recibido', 'accion' => 'x', 'proveido' => 'x', 'fecha_envio' => ahora()]);
+$rr = App\Services\Usuarios::eliminar($ids3);
+ok($rr['borrados'] === 2 && count($rr['conservados']) === 1 && (int)DB::val("SELECT COUNT(*) FROM usuarios WHERE id=?", [$ids3[0]]) === 1, 'Eliminar usuarios: borra los que no tienen trámites y conserva al que sí');
+$adm = (int)DB::val("SELECT id FROM usuarios WHERE login='admin'"); $ra = App\Services\Usuarios::eliminar([$adm]);
+ok($ra['borrados'] === 0 && count($ra['omitidos']) === 1 && (int)DB::val("SELECT COUNT(*) FROM usuarios WHERE id=?", [$adm]) === 1, 'no se elimina al último administrador');
+ok(App\Services\Usuarios::desactivar([$ids3[0]]) === 1 && (int)DB::val("SELECT activo FROM usuarios WHERE id=?", [$ids3[0]]) === 0, 'Desactivar seleccionados: el usuario con trámites queda inactivo (no se borra)');
+ok(trim((string)file_get_contents(dirname(__DIR__) . '/VERSION')) === '1.5', 'versión 1.5');
 
 echo "== Migraciones repetibles\n";
 DB::exec('DROP TABLE IF EXISTS migraciones'); DB::exec('DROP TABLE IF EXISTS ajustes');

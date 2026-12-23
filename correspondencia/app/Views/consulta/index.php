@@ -1,4 +1,5 @@
 <main class="card consulta">
+  <?php if ($logo = App\Services\Ajustes::logoUrl()): ?><div class="login-logo"><img src="<?= e($logo) ?>" alt="Logo de la institución"></div><?php endif; ?>
   <h1>Consulta de trámite</h1>
   <p class="muted">Ingrese el <b>número de trámite (NUR)</b> y el <b>código de control de la hoja de ruta</b> que figura en su comprobante de recepción.</p>
   <?php if ($error): ?><div class="flash error"><?= e($error) ?></div><?php endif; ?>

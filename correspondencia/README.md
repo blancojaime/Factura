@@ -43,6 +43,13 @@ Guía para quien no sabe de informática (instalación en Windows con XAMPP y pr
 
 Requisitos PHP: `pdo_mysql`, `mbstring`, `fileinfo`, `dom` (y `zip` para el respaldo). Se recomienda HTTPS.
 
+## Novedades v1.5
+- **Reverso con QR** estable: el QR ya no ocupa toda la pantalla aunque el navegador tenga guardada una hoja de estilos vieja (los archivos CSS/JS llevan ahora la versión: `app.css?v=…`).
+- **Administración → Usuarios:** casillas para **Eliminar seleccionados** (solo los que no tienen trámites) o **Desactivar seleccionados**, y botón Eliminar por fila.
+- **Importar:** muestra la **estructura del Excel** y descarga una **plantilla .xlsx**; acepta la columna **NOMBRE COMPLETO** y un Excel de solo **CARGO + NOMBRE** para asignar nombres a cargos existentes.
+- **Logo de la institución** en la pantalla de ingreso y en la consulta pública.
+- **Impresión de reportes** a ancho completo y sin una primera hoja con una sola línea.
+
 ## Novedades v1.4
 - **QR de recepción** con NUR y código de control de 6 caracteres.
 - **QR de seguimiento** para el reverso de la hoja de ruta (`?r=hoja/reverso&id=…`, o casilla «Incluir reverso» al imprimir): al escanearlo se abre la consulta pública directamente. Configure la «Dirección pública del sistema» en Administración → Entidad.

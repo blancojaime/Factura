@@ -1,4 +1,5 @@
 <main class="card narrow login">
+  <?php if ($logo = App\Services\Ajustes::logoUrl()): ?><div class="login-logo"><img src="<?= e($logo) ?>" alt="Logo de la institución"></div><?php endif; ?>
   <h1><?= e(App\Core\Config::get('entidad_sigla', 'Correspondencia')) ?></h1>
   <p class="muted">Sistema de Correspondencia Digital · <?= e(App\Core\Config::get('entidad', '')) ?></p>
   <?php if ($error): ?><div class="flash error"><?= e($error) ?></div><?php endif; ?>

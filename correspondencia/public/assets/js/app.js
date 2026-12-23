@@ -13,7 +13,7 @@
   // Seleccionar todo
   $('[data-todos]').forEach(function (cb) {
     cb.addEventListener('change', function () {
-      $(cb.getAttribute('data-todos')).forEach(function (c) { if (c.closest('.item').style.display !== 'none') c.checked = cb.checked; });
+      $(cb.getAttribute('data-todos')).forEach(function (c) { var f = c.closest('.item, tr'); if (!f || f.style.display !== 'none') c.checked = cb.checked; });
     });
   });
 

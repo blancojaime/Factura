@@ -112,23 +112,26 @@ final class ImportadorCargos
     {
         $avisos = [];
         // Cabecera
-        $iItem = $iUni = $iCar = null; $inicio = 0;
+        $iItem = $iUni = $iCar = $iNom = null; $inicio = 0;
         foreach ($crudas as $n => $f) {
+            $iItem = $iUni = $iCar = $iNom = null;
             foreach ($f as $i => $c) {
                 $c = self::norm((string)$c);
                 if ($c === 'ITEM') $iItem = $i;
                 if (str_starts_with($c, 'UNIDAD')) $iUni = $i;
                 if (str_starts_with($c, 'PUESTO') || $c === 'CARGO') $iCar = $i;
+                if (str_starts_with($c, 'NOMBRE')) $iNom = $i;   // «NOMBRE», «NOMBRE COMPLETO» (también si está mal escrito)
             }
-            if ($iUni !== null && $iCar !== null) { $inicio = $n + 1; break; }
+            if ($iCar !== null && ($iUni !== null || $iNom !== null)) { $inicio = $n + 1; break; }
         }
-        if ($iUni === null || $iCar === null) throw new \RuntimeException('No se encontraron las columnas "UNIDAD ORGANIZACIONAL" y "Puesto Organizacional" (o "Cargo") en la primera hoja.');
+        if ($iCar === null || ($iUni === null && $iNom === null)) throw new \RuntimeException('No se reconocieron las columnas. El Excel debe tener: Ítem, UNIDAD ORGANIZACIONAL, CARGO (o Puesto Organizacional) y, si desea, NOMBRE COMPLETO; o solo CARGO y NOMBRE COMPLETO para asignar nombres. Vea la estructura en esta pantalla.');
+        if ($iUni === null) return self::planificarNombres($crudas, $inicio, $iCar, $iNom);
         $filas = [];
         foreach (array_slice($crudas, $inicio) as $f) {
             $u = self::limpiar((string)($f[$iUni] ?? '')); $c = self::limpiar((string)($f[$iCar] ?? ''));
             if ($u === '' || $c === '') continue;
             $item = $iItem !== null ? preg_replace('/\D/', '', (string)($f[$iItem] ?? '')) : '';
-            $filas[] = ['item' => $item, 'unidad' => $u, 'cargo' => $c];
+            $filas[] = ['item' => $item, 'unidad' => $u, 'cargo' => $c, 'nombre' => $iNom !== null ? self::nombrePropio((string)($f[$iNom] ?? '')) : ''];
         }
         if (!$filas) throw new \RuntimeException('El archivo no tiene filas con unidad y cargo.');
 
@@ -187,11 +190,82 @@ final class ImportadorCargos
             $rol = ($esAlc || $esSec) ? 'jefe' : (preg_match('/^RESPONSABLE DE ARCHIVO\b/u', $f['cargo']) ? 'ventanilla' : 'usuario');
             $jefe = $esAlc ? null : ($esSec ? $alcalde : ($jefes[$f['unidad']] ?? $alcalde));
             if ($jefe === $login) $jefe = null;
-            $usuarios[] = ['item' => $f['item'], 'login' => $login, 'unidad' => $f['unidad'], 'cargo' => $f['cargo'], 'rol' => $rol, 'jefe' => $jefe,
+            $usuarios[] = ['item' => $f['item'], 'login' => $login, 'unidad' => $f['unidad'], 'cargo' => $f['cargo'], 'nombre' => $f['nombre'] ?? '', 'rol' => $rol, 'jefe' => $jefe,
                 'existe' => (bool)DB::val('SELECT 1 FROM usuarios WHERE login=?', [$login])];
         }
         if (!$alcalde) $avisos[] = 'No se encontró un cargo "ALCALDE…": los usuarios no tendrán jefe superior asignado.';
         return ['oficinas' => $oficinas, 'usuarios' => $usuarios, 'avisos' => $avisos];
+    }
+
+    /** «PEREZ LOPEZ JUAN» → «Perez Lopez Juan» (se respeta el orden del Excel). */
+    public static function nombrePropio(string $s): string
+    {
+        $s = trim(preg_replace('/\s+/u', ' ', $s));
+        return $s === '' ? '' : mb_convert_case(mb_strtolower($s, 'UTF-8'), MB_CASE_TITLE, 'UTF-8');
+    }
+
+    public static function mosca(string $nombre): string
+    {
+        return mb_strtoupper(implode('', array_map(fn($w) => mb_substr($w, 0, 1), array_slice(preg_split('/\s+/u', trim($nombre)), 0, 3))), 'UTF-8');
+    }
+
+    /** Excel de solo CARGO + NOMBRE: asigna nombres a los cargos que ya existen en el sistema. */
+    private static function planificarNombres(array $crudas, int $inicio, int $iCar, int $iNom): array
+    {
+        $porCargo = [];
+        foreach (DB::all('SELECT id, login, cargo, nombre FROM usuarios') as $u) $porCargo[self::norm($u['cargo'])][] = $u;
+        $filas = []; $avisos = []; $vistos = [];
+        foreach (array_slice($crudas, $inicio) as $f) {
+            $c = self::limpiar((string)($f[$iCar] ?? '')); $n = self::nombrePropio((string)($f[$iNom] ?? ''));
+            if ($c === '' && $n === '') continue;
+            if ($c === '' || $n === '') { $avisos[] = 'Fila incompleta (falta cargo o nombre): «' . $c . '» «' . $n . '»; se omitió.'; continue; }
+            if (isset($vistos[self::norm($c)])) { $avisos[] = "El cargo «{$c}» está repetido en el Excel; se usó la primera fila."; continue; }
+            $vistos[self::norm($c)] = true;
+            $cand = $porCargo[self::norm($c)] ?? [];
+            $estado = !$cand ? 'sin_usuario' : (count($cand) > 1 ? 'ambiguo' : ($cand[0]['nombre'] === $n ? 'igual' : 'asignar'));
+            $filas[] = ['cargo' => $c, 'nombre' => $n, 'usuario_id' => count($cand) === 1 ? (int)$cand[0]['id'] : 0, 'login' => count($cand) === 1 ? $cand[0]['login'] : '', 'actual' => count($cand) === 1 ? $cand[0]['nombre'] : '', 'estado' => $estado];
+        }
+        if (!$filas) throw new \RuntimeException('El archivo no tiene filas con cargo y nombre.');
+        return ['modo' => 'nombres', 'asignaciones' => $filas, 'oficinas' => [], 'usuarios' => [], 'avisos' => $avisos];
+    }
+
+    /** @return int cantidad de nombres asignados */
+    public static function aplicarNombres(array $plan): int
+    {
+        return (int)DB::tx(function () use ($plan) {
+            $n = 0;
+            foreach ($plan['asignaciones'] as $a) {
+                if ($a['estado'] !== 'asignar') continue;
+                $n += DB::exec('UPDATE usuarios SET nombre=?, mosca=? WHERE id=?', [mb_substr($a['nombre'], 0, 120), self::mosca($a['nombre']), $a['usuario_id']]);
+            }
+            Audit::log('asignar_nombres_excel', 'usuario', null, "$n nombres desde Excel");
+            return $n;
+        });
+    }
+
+    /** Plantilla .xlsx con la estructura que debe tener el Excel a importar. */
+    public static function plantillaXlsx(): string
+    {
+        $filas = [['Ítem', 'UNIDAD ORGANIZACIONAL', 'CARGO', 'NOMBRE COMPLETO'],
+            ['101', 'DESPACHO ALCALDE MUNICIPAL', 'ALCALDE (SA) MUNICIPAL', 'APELLIDO PATERNO APELLIDO MATERNO NOMBRES'],
+            ['102', 'SECRETARÍA MUNICIPAL ADMINISTRATIVA FINANCIERA', 'SECRETARIO MUNICIPAL ADMINISTRATIVO FINANCIERO', 'APELLIDO PATERNO APELLIDO MATERNO NOMBRES'],
+            ['103', 'SECRETARÍA MUNICIPAL ADMINISTRATIVA FINANCIERA', 'RESPONSABLE DE ARCHIVO', 'APELLIDO PATERNO APELLIDO MATERNO NOMBRES']];
+        $col = ['A', 'B', 'C', 'D']; $strings = []; $x = '';
+        foreach ($filas as $r => $fila) {
+            $x .= '<row r="' . ($r + 1) . '">';
+            foreach ($fila as $i => $v) { $strings[] = $v; $x .= '<c r="' . $col[$i] . ($r + 1) . '" t="s"><v>' . (count($strings) - 1) . '</v></c>'; }
+            $x .= '</row>';
+        }
+        $ss = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="' . count($strings) . '" uniqueCount="' . count($strings) . '">' . implode('', array_map(fn($s) => '<si><t>' . htmlspecialchars($s, ENT_XML1) . '</t></si>', $strings)) . '</sst>';
+        $tmp = tempnam(sys_get_temp_dir(), 'plt'); $z = new \ZipArchive(); $z->open($tmp, \ZipArchive::OVERWRITE);
+        $z->addFromString('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/></Types>');
+        $z->addFromString('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+        $z->addFromString('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Hoja1" sheetId="1" r:id="rId1"/></sheets></workbook>');
+        $z->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/></Relationships>');
+        $z->addFromString('xl/worksheets/sheet1.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols><col min="1" max="1" width="8" customWidth="1"/><col min="2" max="3" width="48" customWidth="1"/><col min="4" max="4" width="44" customWidth="1"/></cols><sheetData>' . $x . '</sheetData></worksheet>');
+        $z->addFromString('xl/sharedStrings.xml', $ss);
+        $z->close(); $b = (string)file_get_contents($tmp); @unlink($tmp);
+        return $b;
     }
 
     public static function sigla(string $unidad): string
@@ -217,10 +291,14 @@ final class ImportadorCargos
             }
             $cred = [];
             foreach ($plan['usuarios'] as $u) {
-                if (DB::val('SELECT 1 FROM usuarios WHERE login=?', [$u['login']])) continue;
+                if (DB::val('SELECT 1 FROM usuarios WHERE login=?', [$u['login']])) {
+                    // Ya existe: si el Excel trae el nombre y el usuario sigue «Por asignar», se le asigna.
+                    if (($u['nombre'] ?? '') !== '') DB::exec("UPDATE usuarios SET nombre=?, mosca=? WHERE login=? AND nombre='Por asignar'", [mb_substr($u['nombre'], 0, 120), self::mosca($u['nombre']), $u['login']]);
+                    continue;
+                }
                 $clave = self::claveTemporal();
                 DB::insert('usuarios', [
-                    'login' => $u['login'], 'nombre' => 'Por asignar', 'cargo' => mb_substr($u['cargo'], 0, 150), 'mosca' => '', 'oficina_id' => $ids[$u['unidad']],
+                    'login' => $u['login'], 'nombre' => ($u['nombre'] ?? '') !== '' ? mb_substr($u['nombre'], 0, 120) : 'Por asignar', 'cargo' => mb_substr($u['cargo'], 0, 150), 'mosca' => ($u['nombre'] ?? '') !== '' ? self::mosca($u['nombre']) : '', 'oficina_id' => $ids[$u['unidad']],
                     'rol' => $u['rol'], 'password_hash' => password_hash($clave, PASSWORD_DEFAULT), 'cambiar_clave' => 1, 'importacion_id' => $lote,
                 ]);
                 $cred[] = ['oficina' => $u['unidad'], 'cargo' => $u['cargo'], 'login' => $u['login'], 'clave' => $clave];
@@ -232,15 +310,6 @@ final class ImportadorCargos
             Audit::log('importar_cargos', 'importacion', (int)$lote, count($cred) . ' usuarios creados');
             return $cred;
         });
-    }
-
-    /** ¿El usuario ya tiene actividad en el sistema? (si la tiene, no se puede borrar) */
-    private static function conActividad(int $uid): bool
-    {
-        foreach ([['hojas_ruta', 'creada_por'], ['derivaciones', 'de_usuario_id'], ['derivaciones', 'a_usuario_id'], ['documentos', 'creado_por'], ['adjuntos', 'subido_por'], ['carpetas', 'usuario_id'], ['agrupaciones', 'usuario_id']] as [$t, $c]) {
-            if (DB::val("SELECT 1 FROM $t WHERE $c=? LIMIT 1", [$uid])) return true;
-        }
-        return false;
     }
 
     /**
@@ -256,7 +325,7 @@ final class ImportadorCargos
             $r = ['usuarios_borrados' => 0, 'usuarios_conservados' => 0, 'oficinas_borradas' => 0, 'oficinas_conservadas' => 0, 'detalle' => []];
             $adminId = \App\Core\Auth::id();
             foreach (DB::all('SELECT id, login, cargo FROM usuarios WHERE importacion_id=?', [$loteId]) as $u) {
-                if ((int)$u['id'] === $adminId || self::conActividad((int)$u['id'])) {
+                if ((int)$u['id'] === $adminId || Usuarios::conActividad((int)$u['id'])) {
                     DB::exec('UPDATE usuarios SET importacion_id=NULL WHERE id=?', [$u['id']]);
                     $r['usuarios_conservados']++; $r['detalle'][] = 'Se conserva «' . $u['cargo'] . '» (' . $u['login'] . '): ya tiene trámites o actividad.';
                     continue;

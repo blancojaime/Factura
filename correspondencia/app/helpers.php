@@ -21,7 +21,13 @@ function url(string $ruta = '', array $q = []): string
     return base_path() . '/index.php' . ($params ? '?' . http_build_query($params) : '');
 }
 
-function asset(string $p): string { return base_path() . '/assets/' . ltrim($p, '/'); }
+function asset(string $p): string
+{
+    // ?v=versión.fecha: cuando se actualiza el sistema, el navegador descarga el CSS/JS nuevo (evita pantallas sin estilos).
+    $f = ROOT . '/public/assets/' . ltrim($p, '/');
+    $v = (version_sistema() ?: '0') . (is_file($f) ? '.' . filemtime($f) : '');
+    return base_path() . '/assets/' . ltrim($p, '/') . '?v=' . $v;
+}
 
 function redirect(string $ruta, array $q = []): never
 {

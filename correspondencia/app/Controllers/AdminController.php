@@ -3,11 +3,11 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\{Audit, Auth, Controller, DB};
-use App\Services\{Ajustes, ImportadorCargos};
+use App\Services\{Ajustes, ImportadorCargos, Usuarios};
 
 final class AdminController extends Controller
 {
-    protected array $roles = ['entidad' => ['admin'], 'importar' => ['admin'], 'importar_confirmar' => ['admin'], 'importar_eliminar' => ['admin'], 'diagnostico' => ['admin'], 'credenciales' => ['admin'], 'credenciales_cerrar' => ['admin'], 'nombres' => ['admin'], 'oficinas' => ['admin'], 'oficina' => ['admin'], 'usuarios' => ['admin'], 'usuario' => ['admin'], 'tipos' => ['admin'], 'tipo' => ['admin'], 'auditoria' => ['admin']];
+    protected array $roles = ['entidad' => ['admin'], 'importar' => ['admin'], 'importar_confirmar' => ['admin'], 'importar_eliminar' => ['admin'], 'usuarios_eliminar' => ['admin'], 'plantilla' => ['admin'], 'diagnostico' => ['admin'], 'credenciales' => ['admin'], 'credenciales_cerrar' => ['admin'], 'nombres' => ['admin'], 'oficinas' => ['admin'], 'oficina' => ['admin'], 'usuarios' => ['admin'], 'usuario' => ['admin'], 'tipos' => ['admin'], 'tipo' => ['admin'], 'auditoria' => ['admin']];
 
     private function pag(string $tpl, string $titulo, array $d = []): void
     {
@@ -66,10 +66,25 @@ final class AdminController extends Controller
         $plan = $_SESSION['plan_import'] ?? null;
         if (!$plan) throw new \RuntimeException('No hay una importación pendiente. Suba el archivo nuevamente.');
         if ($this->in('cancelar') === '1') { unset($_SESSION['plan_import']); flash('Importación cancelada.'); redirect('admin/importar'); }
+        if (($plan['modo'] ?? '') === 'nombres') {
+            $n = ImportadorCargos::aplicarNombres($plan); unset($_SESSION['plan_import']);
+            flash($n . ' nombre(s) asignado(s) a sus cargos.');
+            redirect('admin/importar');
+        }
         $_SESSION['credenciales'] = ImportadorCargos::aplicar($plan, (string)($_SESSION['plan_archivo'] ?? ''));
         unset($_SESSION['plan_import']);
         flash(count($_SESSION['credenciales']) . ' usuario(s) creado(s). Guarde o imprima la lista de claves temporales.');
         redirect('admin/credenciales');
+    }
+
+    /** Descarga la plantilla de Excel con la estructura que debe tener el archivo a importar. */
+    public function plantilla(): void
+    {
+        $b = ImportadorCargos::plantillaXlsx();
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header('Content-Disposition: attachment; filename="Plantilla_Importar_Cargos.xlsx"');
+        header('Content-Length: ' . strlen($b));
+        echo $b; exit;
     }
 
     /** Deshace una importación (Eliminar registros): borra lo que creó, salvo lo que ya tiene trámites. */
@@ -175,6 +190,20 @@ final class AdminController extends Controller
     public function usuarios(): void
     {
         $this->pag('admin/usuarios', 'Usuarios', ['rows' => DB::all('SELECT u.*, o.nombre AS oficina, j.nombre AS jefe FROM usuarios u JOIN oficinas o ON o.id=u.oficina_id LEFT JOIN usuarios j ON j.id=u.jefe_id ORDER BY o.nombre, u.nombre')]);
+    }
+
+    /** Elimina o desactiva uno o varios usuarios marcados (los que ya tienen trámites no se borran). */
+    public function usuarios_eliminar(): void
+    {
+        $ids = $this->inInt('solo') ? [$this->inInt('solo')] : $this->ids();
+        if ($this->in('accion') === 'desactivar') {
+            flash(Usuarios::desactivar($ids) . ' usuario(s) desactivado(s). Ya no pueden ingresar; su historial se conserva.');
+            redirect('admin/usuarios');
+        }
+        $r = Usuarios::eliminar($ids);
+        flash($r['borrados'] . ' usuario(s) eliminado(s).' . ($r['conservados'] ? ' ' . count($r['conservados']) . ' no se eliminaron porque ya tienen trámites: ' . implode('; ', array_slice($r['conservados'], 0, 6)) . (count($r['conservados']) > 6 ? '…' : '') . '. Puede desactivarlos con «Desactivar seleccionados».' : ''), $r['borrados'] ? 'ok' : 'warn');
+        foreach (array_slice($r['omitidos'], 0, 5) as $o) flash($o, 'warn');
+        redirect('admin/usuarios');
     }
 
     public function usuario(): void
