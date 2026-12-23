@@ -27,8 +27,9 @@
       <td><?= $m['fecha_recepcion'] ? e(fecha_corta($m['fecha_recepcion'])) : '—' ?></td><td><?= (int)$m['dias'] ?></td><td><?= e($estados[$m['estado']] ?? $m['estado']) ?></td></tr><?php endforeach; ?>
     <?php if (!$res['ders']): ?><tr><td colspan="7" class="vacio">Aún no se registraron derivaciones.</td></tr><?php endif; ?>
     </tbody></table>
-    <p class="muted">Por privacidad solo se muestran oficinas y cargos; no se publican nombres de personas ni el contenido de los documentos.</p>
-    <p><button class="btn" onclick="window.print()">Imprimir esta consulta</button></p>
+    <div class="cs-concl"><b>CONCLUSIÓN: <?= e($res['conclusion']) ?></b></div>
+    <p class="muted">Por privacidad solo se muestran oficinas y cargos; no se publican nombres de personas, instrucciones internas ni el contenido de los documentos.</p>
+    <p><button class="btn" onclick="window.print()">Imprimir esta consulta</button> <?= papel_selector() ?></p>
   <?php endif; ?>
   <p class="muted"><a href="<?= url('auth/login') ?>">Ingreso de funcionarios</a></p>
 </main>

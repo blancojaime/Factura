@@ -49,7 +49,8 @@ final class TextoQr
     public static function recepcion(array $hoja): string
     {
         return self::armar([
-            'CODIGO DE CONTROL' => $hoja['nur'],
+            'NUR' => $hoja['nur'],
+            'CODIGO DE CONTROL' => (string)($hoja['codigo_consulta'] ?? ''),
             'TIPO DE ENTRADA' => self::limpio($hoja['ext_documento'], 60),
             'FECHA/HORA DE REGISTRO' => date('d/m/Y H:i:s', strtotime($hoja['creado_en'])),
             'REFERENCIA' => self::limpio($hoja['referencia'], 120),

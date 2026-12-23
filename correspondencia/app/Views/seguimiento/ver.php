@@ -4,10 +4,12 @@
 <?php foreach ($docs as $d): ?><p><b><?= e($d['tipo']) ?>:</b> <a href="<?= url('documento/ver', ['id' => $d['id']]) ?>"><?= e($d['cite']) ?></a> · De: <?= e($d['remitente_nombre']) ?> → <?= e($d['destinatario_nombre']) ?></p><?php endforeach; ?>
 <?php if ($adjuntos): ?><p><b>Adjuntos:</b> <?php foreach ($adjuntos as $a): ?><a href="<?= url('documento/descargar', ['id' => $a['id']]) ?>">📎 <?= e($a['nombre_original']) ?></a> <?php endforeach; ?></p><?php endif; ?></section>
 <h3>Seguimiento</h3>
-<?php foreach ($seg as $s): $actual = in_array($s['estado'], ['no_recibido', 'pendiente'], true); ?>
+<?php $dias = array_column($tz['ders'], 'dias', 'id'); foreach ($seg as $s): $actual = in_array($s['estado'], ['no_recibido', 'pendiente'], true); ?>
 <div class="paso <?= $actual ? 'actual' : '' ?>"><div class="de"><b><?= e($s['de_oficina']) ?></b><br><?= e($s['de_nombre']) ?><br><small><?= e($s['de_cargo']) ?></small></div><div class="flecha">➜</div>
   <div class="a"><b><?= e($s['a_oficina']) ?></b><br><?= e($s['a_nombre']) ?> <?= $s['tipo'] === 'copia' ? '<span class="tag copia">COPIA</span>' : '' ?><br><small><?= e($s['a_cargo']) ?></small></div>
   <div class="det"><?php $ea = enlaces_adjuntos((int)$s['id']); if ($ea): ?><b>Archivos:</b> <?= $ea ?><br><?php endif; ?><b>Acción:</b> <?= e($s['accion']) ?> · <b>Estado:</b> <?= ['no_recibido' => 'No recibido', 'pendiente' => 'Recibido / acción pendiente', 'derivado' => 'Recibido / derivado', 'archivado' => 'Archivado', 'agrupado' => 'Agrupado'][$s['estado']] ?><br>
-  <small>Enviado <?= e(fecha_corta($s['fecha_envio'])) ?><?= $s['fecha_recepcion'] ? ' · Recibido ' . e(fecha_corta($s['fecha_recepcion'])) : '' ?></small><br>Proveído: <?= e($s['proveido']) ?></div></div>
+  <small>Enviado <?= e(fecha_corta($s['fecha_envio'])) ?><?= $s['fecha_recepcion'] ? ' · Recibido ' . e(fecha_corta($s['fecha_recepcion'])) : '' ?></small><br><b>Días en este puesto:</b> <?= (int)($dias[$s['id']] ?? 0) ?> día(s)<div class="prov"><b>Proveído:</b> <?= e($s['proveido']) ?></div></div></div>
 <?php endforeach; ?>
 <?php if (!$seg): ?><p class="vacio">Aún no se ha derivado esta hoja de ruta.</p><?php endif; ?>
+<div class="cs-concl"><b>CONCLUSIÓN: <?= e($tz['conclusion']) ?></b></div>
+<p class="muted">Tiempo total del trámite: <?= (int)$tz['total_dias'] ?> día(s). Estado: <?= e($tz['estado']) ?>.</p>

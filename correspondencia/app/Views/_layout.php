@@ -15,7 +15,7 @@ $sub = [
     'hojas' => [['Lista de hojas de ruta', 'hoja/lista'], ['Imprimir / en blanco / anexas', 'hoja/blanco']],
     'reportes' => [['Pendientes oficina', 'reporte/oficina'], ['Correspondencia recibida', 'reporte/recibida'], ['Correspondencia enviada', 'reporte/enviada'], ['Personalizado', 'reporte/personalizado']],
     'ventanilla' => [['Registros externos', 'ventanilla/index'], ['Registrar nueva', 'ventanilla/nueva']],
-    'admin' => [['Usuarios', 'admin/usuarios'], ['Oficinas', 'admin/oficinas'], ['Importar cargos (Excel)', 'admin/importar'], ['Datos de la entidad (logo)', 'admin/entidad'], ['Asignar nombres', 'admin/nombres'], ['Tipos de documento', 'admin/tipos'], ['Auditoría', 'admin/auditoria']],
+    'admin' => [['Usuarios', 'admin/usuarios'], ['Oficinas', 'admin/oficinas'], ['Importar cargos (Excel)', 'admin/importar'], ['Datos de la entidad (logo)', 'admin/entidad'], ['Asignar nombres', 'admin/nombres'], ['Tipos de documento', 'admin/tipos'], ['Auditoría', 'admin/auditoria'], ['Diagnóstico del servidor', 'admin/diagnostico']],
     'usuario' => [['Cambiar contraseña', 'usuario/password'], ['Cambiar mis datos', 'usuario/datos'], ['Mi información', 'usuario/info']],
 ];
 $actual = $_GET['r'] ?? '';
@@ -23,7 +23,7 @@ $actual = $_GET['r'] ?? '';
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= e($titulo ?? '') ?> · <?= e(App\Core\Config::get('entidad_sigla', 'Correspondencia')) ?></title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.snow.min.css">
-<link rel="stylesheet" href="<?= asset('css/app.css') ?>"></head>
+<link rel="stylesheet" href="<?= asset('css/app.css') ?>"><?= papel_css() ?></head>
 <body>
 <header class="top">
   <div class="brand"><a href="<?= url('dashboard/index') ?>"><strong>Correspondencia</strong><small><?= e(App\Core\Config::get('entidad', '')) ?></small></a></div>
@@ -45,7 +45,7 @@ $actual = $_GET['r'] ?? '';
 <?= $contenido ?>
 </main></div>
 <footer class="pie noprint">Sistema de Correspondencia <?= e(version_sistema() ? 'v' . version_sistema() : '') ?></footer>
-<script>window.CSRF=<?= json_encode(App\Core\Csrf::token()) ?>;window.URL_HOJAS=<?= json_encode(url('documento/hojas')) ?>;</script>
+<script>window.CSRF=<?= json_encode(App\Core\Csrf::token()) ?>;window.URL_HOJAS=<?= json_encode(url('documento/hojas')) ?>;window.URL_PING=<?= json_encode(url('auth/ping')) ?>;</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.min.js" defer></script>
 <script src="<?= asset('js/app.js') ?>" defer></script>

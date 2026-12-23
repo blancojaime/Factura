@@ -26,12 +26,14 @@ $bloque = function (?array $s, bool $sello = false) use ($etiquetas, $marcadas) 
 <?php };
 $idx = 0; ?>
 <div class="noprint hr-barra">
-  <form method="get" action="<?= url() ?>"><input type="hidden" name="r" value="hoja/imprimir"><input type="hidden" name="id" value="<?= (int)$hoja['id'] ?>">
-    <button type="button" class="btn primary" data-print>Imprimir (Carta vertical)</button>
+  <form method="get" action="<?= url() ?>"><input type="hidden" name="r" value="hoja/imprimir"><input type="hidden" name="id" value="<?= (int)$hoja['id'] ?>"><?php if (isset($_GET['papel'])): ?><input type="hidden" name="papel" value="<?= e(papel_actual()) ?>"><?php endif; ?>
+    <button type="button" class="btn primary" data-print>Imprimir</button> <?= papel_selector() ?>
     <label>Contenido <select name="modo"><option value="registrado" <?= $modo === 'registrado' ? 'selected' : '' ?>>Con derivaciones registradas</option><option value="blanco" <?= $modo === 'blanco' ? 'selected' : '' ?>>En blanco (llenado manual)</option></select></label>
     <label>Hojas anexas <input type="number" name="anexas" min="0" max="20" value="<?= (int)$solicitadas ?>" style="width:70px"></label>
     <button class="btn">Actualizar vista</button>
     <span class="muted">Páginas: <?= 1 + (int)$anexas ?><?= $anexas > $solicitadas ? ' (se agregaron anexas para las derivaciones registradas)' : '' ?></span>
+    <label><input type="checkbox" name="reverso" value="1" <?= !empty($_GET['reverso']) ? 'checked' : '' ?>> Incluir reverso con QR de seguimiento (página 2)</label>
+    <a class="btn" href="<?= url('hoja/reverso', ['id' => $hoja['id']]) ?>">Imprimir solo el reverso (QR)</a>
     <a class="btn" href="<?= url('hoja/blanco') ?>">Otro trámite</a></form>
 </div>
 
@@ -60,3 +62,4 @@ $idx = 0; ?>
   <div class="hr-bloques"><?php for ($i = 0; $i < 4; $i++) $bloque($seg[$idx++] ?? null); ?></div>
 </section>
 <?php endfor; ?>
+<?php if (!empty($_GET['reverso'])) { $pos = hoja_reverso_pos(); $tam = hoja_reverso_tam(); include __DIR__ . '/_reverso_pagina.php'; } ?>

@@ -38,9 +38,10 @@ final class Router
             return;
         }
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !Csrf::check()) {
-            http_response_code(419);
-            echo View::render('error', ['codigo' => 419, 'mensaje' => 'La sesión expiró o el formulario no es válido. Recargue la página e intente de nuevo.'], 'layout_simple');
-            return;
+            if (!Auth::user()) { flash('Su sesión venció por inactividad. Ingrese nuevamente y repita la operación.', 'warn'); redirect('auth/login'); }
+            flash('El formulario ya venció o se envió dos veces. Revise que la operación no se haya registrado y, si hace falta, envíela otra vez.', 'warn');
+            $volver = $_SERVER['HTTP_REFERER'] ?? '';
+            redirect($volver && parse_url($volver, PHP_URL_HOST) === ($_SERVER['HTTP_HOST'] ?? '') ? $volver : 'dashboard/index');
         }
         if (!in_array($accion, $publica, true)) {
             if (!Auth::user()) {

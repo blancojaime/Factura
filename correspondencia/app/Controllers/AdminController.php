@@ -7,7 +7,7 @@ use App\Services\{Ajustes, ImportadorCargos};
 
 final class AdminController extends Controller
 {
-    protected array $roles = ['entidad' => ['admin'], 'importar' => ['admin'], 'importar_confirmar' => ['admin'], 'credenciales' => ['admin'], 'credenciales_cerrar' => ['admin'], 'nombres' => ['admin'], 'oficinas' => ['admin'], 'oficina' => ['admin'], 'usuarios' => ['admin'], 'usuario' => ['admin'], 'tipos' => ['admin'], 'tipo' => ['admin'], 'auditoria' => ['admin']];
+    protected array $roles = ['entidad' => ['admin'], 'importar' => ['admin'], 'importar_confirmar' => ['admin'], 'importar_eliminar' => ['admin'], 'diagnostico' => ['admin'], 'credenciales' => ['admin'], 'credenciales_cerrar' => ['admin'], 'nombres' => ['admin'], 'oficinas' => ['admin'], 'oficina' => ['admin'], 'usuarios' => ['admin'], 'usuario' => ['admin'], 'tipos' => ['admin'], 'tipo' => ['admin'], 'auditoria' => ['admin']];
 
     private function pag(string $tpl, string $titulo, array $d = []): void
     {
@@ -21,6 +21,10 @@ final class AdminController extends Controller
         if ($this->esPost()) {
             Ajustes::set('entidad_nombre', mb_substr($this->in('nombre'), 0, 150));
             Ajustes::set('entidad_superior', mb_substr($this->in('superior'), 0, 150));
+            $up = rtrim(trim($this->in('url_publica')), '/');
+            if ($up !== '' && !preg_match('#^https?://[A-Za-z0-9.-]+(:\d+)?(/[\w./-]*)?$#', $up)) throw new \RuntimeException('La dirección pública debe comenzar con http:// o https:// (ejemplo: https://gamlaja.com).');
+            Ajustes::set('url_publica', $up);
+            Ajustes::set('papel', isset(papeles()[$this->in('papel')]) ? $this->in('papel') : 'carta');
             $dir = ROOT . '/storage/uploads/entidad';
             if ($this->in('quitar_logo') === '1' && ($p = Ajustes::logoPath())) { @unlink($p); Ajustes::set('logo', ''); }
             $f = $_FILES['logo'] ?? null;
@@ -40,7 +44,7 @@ final class AdminController extends Controller
             flash('Datos de la entidad guardados.');
             redirect('admin/entidad');
         }
-        $this->pag('admin/entidad', 'Datos de la entidad', ['nombre' => Ajustes::entidad(), 'superior' => Ajustes::superior(), 'logo' => Ajustes::logoUrl()]);
+        $this->pag('admin/entidad', 'Datos de la entidad', ['nombre' => Ajustes::entidad(), 'superior' => Ajustes::superior(), 'logo' => Ajustes::logoUrl(), 'url_publica' => Ajustes::get('url_publica'), 'papel' => Ajustes::get('papel', 'carta')]);
     }
 
     public function importar(): void
@@ -50,9 +54,11 @@ final class AdminController extends Controller
             if (!$f || $f['error'] !== UPLOAD_ERR_OK) throw new \RuntimeException('Seleccione el archivo Excel (.xlsx) con los cargos y oficinas.');
             if ($f['size'] > 2 * 1048576) throw new \RuntimeException('El archivo es demasiado grande (máximo 2 MB).');
             $_SESSION['plan_import'] = ImportadorCargos::planificar(ImportadorCargos::leer($f['tmp_name'], $f['name']));
+            $_SESSION['plan_archivo'] = $f['name'];
             redirect('admin/importar');
         }
-        $this->pag('admin/importar', 'Importar cargos y oficinas desde Excel', ['plan' => $_SESSION['plan_import'] ?? null]);
+        $lotes = DB::all('SELECT i.*, u.login FROM importaciones i LEFT JOIN usuarios u ON u.id=i.usuario_id ORDER BY i.id DESC LIMIT 30');
+        $this->pag('admin/importar', 'Importar cargos y oficinas desde Excel', ['plan' => $_SESSION['plan_import'] ?? null, 'lotes' => $lotes]);
     }
 
     public function importar_confirmar(): void
@@ -60,10 +66,49 @@ final class AdminController extends Controller
         $plan = $_SESSION['plan_import'] ?? null;
         if (!$plan) throw new \RuntimeException('No hay una importación pendiente. Suba el archivo nuevamente.');
         if ($this->in('cancelar') === '1') { unset($_SESSION['plan_import']); flash('Importación cancelada.'); redirect('admin/importar'); }
-        $_SESSION['credenciales'] = ImportadorCargos::aplicar($plan);
+        $_SESSION['credenciales'] = ImportadorCargos::aplicar($plan, (string)($_SESSION['plan_archivo'] ?? ''));
         unset($_SESSION['plan_import']);
         flash(count($_SESSION['credenciales']) . ' usuario(s) creado(s). Guarde o imprima la lista de claves temporales.');
         redirect('admin/credenciales');
+    }
+
+    /** Deshace una importación (Eliminar registros): borra lo que creó, salvo lo que ya tiene trámites. */
+    public function importar_eliminar(): void
+    {
+        $r = ImportadorCargos::eliminar($this->inInt('id'));
+        flash($r['usuarios_borrados'] . ' usuario(s) y ' . $r['oficinas_borradas'] . ' oficina(s) eliminados.' . ($r['usuarios_conservados'] + $r['oficinas_conservadas'] ? ' ' . ($r['usuarios_conservados'] + $r['oficinas_conservadas']) . ' registro(s) se conservaron porque ya tienen trámites o actividad.' : ''));
+        foreach (array_slice($r['detalle'], 0, 8) as $d) flash($d, 'warn');
+        unset($_SESSION['credenciales']);
+        redirect('admin/importar');
+    }
+
+    /** Estado del servidor: ayuda a encontrar la causa de problemas de hosting (límites, sesiones, permisos, errores recientes). */
+    public function diagnostico(): void
+    {
+        $dir = fn(string $p) => is_dir($p) ? (is_writable($p) ? 'Existe y se puede escribir' : 'Existe, pero NO se puede escribir') : 'No existe';
+        $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+        $log = ROOT . '/storage/logs/error.log';
+        $ultimas = is_file($log) ? implode("\n", array_slice(file($log, FILE_IGNORE_NEW_LINES) ?: [], -25)) : '';
+        $this->pag('admin/diagnostico', 'Diagnóstico del servidor', ['filas' => [
+            'Versión del sistema' => version_sistema() ?: '—',
+            'Versión de PHP' => PHP_VERSION . ' (' . PHP_SAPI . ')',
+            'Extensiones necesarias' => implode(', ', array_map(fn($x) => $x . (extension_loaded($x) ? ' ✔' : ' ✘ FALTA'), ['pdo_mysql', 'mbstring', 'fileinfo', 'dom', 'zip'])),
+            'Base de datos' => (string)DB::val('SELECT VERSION()') . ' — hora del servidor de BD: ' . (string)DB::val('SELECT NOW()'),
+            'Hora de PHP / zona horaria' => date('d/m/Y H:i:s') . ' — ' . date_default_timezone_get(),
+            'Conexión segura (HTTPS) detectada' => $https ? 'Sí' : 'No (si el sitio usa https y aquí dice No, avise al administrador del hosting)',
+            'Dirección con la que ingresó' => ($https ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? '?'),
+            'Dirección pública para los QR' => url_publica(),
+            'upload_max_filesize / post_max_size' => ini_get('upload_max_filesize') . ' / ' . ini_get('post_max_size') . ' (el sistema acepta hasta ' . (int)\App\Core\Config::get('max_upload_mb', 10) . ' MB por archivo)',
+            'memory_limit / max_execution_time' => ini_get('memory_limit') . ' / ' . ini_get('max_execution_time') . ' s',
+            'Carpeta de sesiones' => session_save_path() . ' — ' . $dir((string)session_save_path()),
+            'Vida de la sesión en el servidor (gc_maxlifetime)' => ini_get('session.gc_maxlifetime') . ' s (el sistema pide ' . 14400 . ' s)',
+            'Carpeta storage/uploads' => $dir(ROOT . '/storage/uploads'),
+            'Carpeta storage/backups' => $dir(ROOT . '/storage/backups'),
+            'Carpeta storage/logs' => $dir(ROOT . '/storage/logs'),
+            'Carpeta config' => $dir(ROOT . '/config'),
+            'Función exec() (respaldo automático)' => function_exists('exec') && !in_array('exec', array_map('trim', explode(',', (string)ini_get('disable_functions'))), true) ? 'Disponible' : 'Deshabilitada (use el respaldo del proveedor)',
+            'Tamaño de papel por defecto' => papeles()[papel_actual()][0],
+        ], 'ultimas' => $ultimas]);
     }
 
     public function credenciales(): void

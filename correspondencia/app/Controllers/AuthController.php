@@ -6,7 +6,7 @@ use App\Core\{Auth, Controller};
 
 final class AuthController extends Controller
 {
-    protected array $publicas = ['login'];
+    protected array $publicas = ['login', 'ping'];
 
     public function login(): void
     {
@@ -17,6 +17,14 @@ final class AuthController extends Controller
             if ($error === '') redirect('dashboard/index');
         }
         $this->view('auth/login', ['error' => $error, 'login' => $this->in('login')], 'layout_simple');
+    }
+
+    /** Latido: mantiene viva la sesión mientras hay una pantalla abierta y avisa si ya venció. */
+    public function ping(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        echo json_encode(['ok' => (bool)Auth::user()]);
     }
 
     public function salir(): void

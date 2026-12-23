@@ -12,7 +12,7 @@ $sello = function (string $p) use ($logo, $entidad, $h, $qr, $fecha, $dx, $dy) {
   </div>
 <?php }; ?>
 <div class="noprint sello-barra">
-  <form method="get" action="<?= url() ?>" id="fsello"><input type="hidden" name="r" value="ventanilla/sello"><input type="hidden" name="id" value="<?= (int)$h['id'] ?>"><input type="hidden" name="f" value="1">
+  <form method="get" action="<?= url() ?>" id="fsello"><input type="hidden" name="r" value="ventanilla/sello"><input type="hidden" name="id" value="<?= (int)$h['id'] ?>"><input type="hidden" name="f" value="1"><?php if (isset($_GET['papel'])): ?><input type="hidden" name="papel" value="<?= e(papel_actual()) ?>"><?php endif; ?>
     <div class="sb-titulo"><b>Sello de recepción con QR y escudo</b><span>Coloque en la impresora la <u>copia de la nota de presentación</u> y marque dónde hay espacio libre para el sello.</span></div>
     <fieldset class="sb-pos"><legend>Posición en la hoja (puede marcar más de una)</legend>
       <?php foreach ($validas as $k => $t): ?><label class="sb-chk"><input type="checkbox" name="pos[]" value="<?= $k ?>" <?= in_array($k, $pos, true) ? 'checked' : '' ?> onchange="this.form.submit()"> <?= e($t) ?></label><?php endforeach; ?></fieldset>
@@ -20,7 +20,7 @@ $sello = function (string $p) use ($logo, $entidad, $h, $qr, $fecha, $dx, $dy) {
     <label>Ajuste horizontal (mm) <input type="number" name="dx" min="-30" max="30" value="<?= (int)$dx ?>" style="width:70px"></label>
     <label>Ajuste vertical (mm) <input type="number" name="dy" min="-30" max="30" value="<?= (int)$dy ?>" style="width:70px"></label>
     <button class="btn">Actualizar vista</button>
-    <button type="button" class="btn primary" onclick="window.print()">Imprimir sello (Carta vertical)</button>
+    <button type="button" class="btn primary" onclick="window.print()">Imprimir sello</button> <?= papel_selector() ?>
     <a class="btn" href="<?= url('ventanilla/cargo', ['id' => $h['id']]) ?>">Volver al cargo</a>
   </form>
   <p class="muted">Se imprime <b>solo el sello</b> en las posiciones marcadas; el resto de la hoja queda en blanco para no tapar el texto de la copia. Si el sello sale desplazado, corrija con los ajustes en milímetros.</p>

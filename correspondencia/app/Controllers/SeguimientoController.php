@@ -22,7 +22,7 @@ final class SeguimientoController extends Controller
         if (!$hoja) throw new \RuntimeException('Hoja de ruta no encontrada.');
         if (!C::puedeVer($u, (int)$hoja['id'])) throw new \RuntimeException('No tiene acceso al seguimiento de esta hoja de ruta.');
         $this->view('seguimiento/ver', [
-            'menu' => 'seguimiento', 'titulo' => 'Seguimiento ' . $hoja['nur'], 'hoja' => $hoja, 'seg' => C::seguimiento((int)$hoja['id']),
+            'menu' => 'seguimiento', 'titulo' => 'Seguimiento ' . $hoja['nur'], 'hoja' => $hoja, 'seg' => C::seguimiento((int)$hoja['id']), 'tz' => \App\Services\Trazabilidad::de($hoja, true),
             'docs' => DB::all('SELECT d.*, t.nombre AS tipo FROM documentos d JOIN tipos_documento t ON t.id=d.tipo_id WHERE d.hoja_id=? ORDER BY d.id', [$hoja['id']]),
             'adjuntos' => DB::all('SELECT * FROM adjuntos WHERE hoja_id=? ORDER BY id', [$hoja['id']]),
         ]);

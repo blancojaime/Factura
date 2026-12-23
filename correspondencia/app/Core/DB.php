@@ -64,7 +64,21 @@ final class DB
     }
 
     /** Transacción con anidamiento simple. */
+    /** Ejecuta en transacción; ante un bloqueo entre procesos (deadlock / espera agotada) reintenta hasta 3 veces. */
     public static function tx(callable $fn)
+    {
+        $max = self::$depth === 0 ? 3 : 1;
+        for ($i = 1; ; $i++) {
+            try { return self::txUna($fn); }
+            catch (\PDOException $e) {
+                $cod = (int)($e->errorInfo[1] ?? 0);
+                if ($i >= $max || !in_array($cod, [1213, 1205], true)) throw $e;
+                usleep(120000 * $i);
+            }
+        }
+    }
+
+    private static function txUna(callable $fn)
     {
         $pdo = self::pdo();
         if (self::$depth++ === 0) $pdo->beginTransaction();

@@ -13,7 +13,7 @@ $etiqueta = function () use ($logo, $entidad, $h, $qr, $fecha) { ?>
   </div>
 <?php };
 $base = ['id' => $h['id']]; ?>
-<div class="noprint hr-barra"><button class="btn primary" data-print>Imprimir (Carta vertical)</button>
+<div class="noprint hr-barra"><button class="btn primary" data-print>Imprimir</button> <?= papel_selector() ?> <a class="btn" target="_blank" href="<?= url('hoja/reverso', ['id' => $h['id']]) ?>">Reverso con QR de seguimiento</a>
   <a class="btn" href="<?= url('ventanilla/cargo', $base) ?>">Cargo + etiquetas</a>
   <a class="btn" href="<?= url('ventanilla/cargo', $base + ['solo' => 'cargo']) ?>">Solo cargo</a>
   <a class="btn" href="<?= url('ventanilla/cargo', $base + ['solo' => 'etiqueta']) ?>">Solo etiquetas</a>

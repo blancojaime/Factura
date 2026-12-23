@@ -97,4 +97,14 @@ final class HojaController extends Controller
             'hoja' => $hoja, 'doc' => $doc, 'seg' => $seg, 'modo' => $modo, 'anexas' => max($anexas, $necesarias), 'solicitadas' => $anexas, 'titulo' => 'Hoja de ruta ' . $hoja['nur'],
         ], 'layout_print');
     }
+
+    /** Reverso de la hoja de ruta: QR de seguimiento (se abre sin usuario ni clave desde el celular). */
+    public function reverso(): void
+    {
+        $u = Auth::user();
+        $hoja = C::hoja($this->inInt('id'));
+        if (!$hoja) throw new \RuntimeException('Hoja de ruta no encontrada.');
+        if (!C::puedeVer($u, (int)$hoja['id']) && !Auth::es('admin', 'ventanilla')) throw new \RuntimeException('No tiene acceso a esta hoja de ruta.');
+        $this->view('hoja/reverso', ['hoja' => $hoja, 'pos' => hoja_reverso_pos(), 'tam' => hoja_reverso_tam(), 'titulo' => 'Reverso ' . $hoja['nur']], 'layout_print');
+    }
 }

@@ -5,13 +5,24 @@ namespace App\Core;
 final class Auth
 {
     private static ?array $user = null;
-    private const IDLE = 7200;
+    private const IDLE = 14400; // 4 horas sin actividad
 
     public static function start(): void
     {
         if (session_status() === PHP_SESSION_ACTIVE) return;
         $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
         session_name('corrsid');
+        // Carpeta de sesiones propia: en hostings compartidos el servidor borra las sesiones de la carpeta común
+        // a los ~24 minutos (aunque el sistema permita más), y eso saca al usuario "sin avisar".
+        $dir = ROOT . '/storage/sessions';
+        if (!is_dir($dir)) @mkdir($dir, 0700, true);
+        if (is_dir($dir) && is_writable($dir)) {
+            if (!is_file($dir . '/.htaccess')) @file_put_contents($dir . '/.htaccess', "Require all denied\n");
+            session_save_path($dir);
+        }
+        ini_set('session.gc_maxlifetime', (string)self::IDLE);
+        ini_set('session.gc_probability', '1');
+        ini_set('session.gc_divisor', '200');
         session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Lax']);
         ini_set('session.use_strict_mode', '1');
         session_start();

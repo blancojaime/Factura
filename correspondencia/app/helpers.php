@@ -128,3 +128,55 @@ function enlaces_adjuntos(int $derivacionId): string
     foreach (adjuntos_derivacion($derivacionId) as $a) $o .= '<a class="adj" href="' . e(url('documento/descargar', ['id' => $a['id']])) . '">📎 ' . e($a['nombre_original']) . ' <small>(' . tam_legible((int)$a['tamano']) . ')</small></a> ';
     return $o;
 }
+
+// ---------- v1.4: tamaño de papel y URL pública ----------
+/** Tamaños de papel disponibles: [etiqueta, valor CSS de @page, ancho mm, alto mm]. */
+function papeles(): array
+{
+    return ['carta' => ['Carta (21,6 × 27,9 cm)', 'letter', 215.9, 279.4], 'oficio' => ['Oficio (21,6 × 33,0 cm)', '216mm 330mm', 216, 330],
+            'a4' => ['A4 (21,0 × 29,7 cm)', 'A4', 210, 297], 'legal' => ['Legal (21,6 × 35,6 cm)', 'legal', 215.9, 355.6]];
+}
+
+/** Papel vigente: ?papel= (solo esa impresión) > ajuste de la entidad > Carta. */
+function papel_actual(): string
+{
+    $p = strtolower((string)($_GET['papel'] ?? ''));
+    if (!isset(papeles()[$p])) $p = strtolower(App\Services\Ajustes::get('papel', 'carta'));
+    return isset(papeles()[$p]) ? $p : 'carta';
+}
+
+/** Reglas @page y medidas del papel elegido (CSS no admite var() dentro de @page, por eso se generan aquí). */
+function papel_css(): string
+{
+    [, $size, $w, $h] = papeles()[papel_actual()];
+    $cw = $w - 16; $ch = $h - 16 - 1;
+    $s = str_contains($size, 'mm') ? $size : $size . ' portrait'; // con medidas en mm no se admite la palabra «portrait»
+    return '<style>@page{size:' . $s . ';margin:12mm}@page hoja{size:' . $s . ';margin:8mm}@page carta{size:' . $s . ';margin:8mm}'
+        . ':root{--pw:' . round($cw, 1) . 'mm;--ph:' . round($ch, 1) . 'mm;--pgw:' . $w . 'mm;--pgh:' . $h . 'mm}</style>';
+}
+
+/** Selector «Tamaño de papel» para las barras de impresión (recarga la misma página con ?papel=). */
+function papel_selector(): string
+{
+    $cur = papel_actual(); $o = '';
+    foreach (papeles() as $k => [$t]) $o .= '<option value="' . e($k) . '"' . ($k === $cur ? ' selected' : '') . '>' . e($t) . '</option>';
+    return '<label class="papel-sel noprint">Tamaño de papel <select onchange="var u=new URL(location.href);u.searchParams.set(\'papel\',this.value);location.href=u.toString()">' . $o . '</select></label>';
+}
+
+/** URL absoluta (para los QR que se escanean desde un celular, sin sesión). */
+function url_publica(string $ruta = '', array $q = []): string
+{
+    $base = rtrim(App\Services\Ajustes::get('url_publica', ''), '/');
+    if ($base === '') {
+        $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+        $base = ($https ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . base_path();
+    } else {
+        $base .= '';
+    }
+    $params = $ruta !== '' ? ['r' => $ruta] + $q : $q;
+    return $base . '/index.php' . ($params ? '?' . http_build_query($params) : '');
+}
+
+/** Posición del QR de seguimiento en el reverso (por defecto: media derecha). */
+function hoja_reverso_pos(): string { $p = (string)($_GET['pos'] ?? 'md'); return in_array($p, ['sd', 'md', 'id', 'si', 'mi', 'ii'], true) ? $p : 'md'; }
+function hoja_reverso_tam(): string { $t = (string)($_GET['tam'] ?? 'm'); return in_array($t, ['p', 'm', 'g'], true) ? $t : 'm'; }

@@ -17,6 +17,34 @@
     });
   });
 
+  // Anti doble envío: un segundo clic mientras se envía se ignora (evita derivaciones duplicadas y bloqueos)
+  $('form').forEach(function (f) {
+    if ((f.getAttribute('method') || '').toLowerCase() !== 'post') return;
+    f.addEventListener('submit', function (e) {
+      if (e.defaultPrevented) return;
+      var destino = (e.submitter && e.submitter.formTarget) || f.target;
+      if (destino && destino !== '_self') return; // formularios que abren otra pestaña (p. ej. cuaderno PDF) no se bloquean
+      if (f.getAttribute('data-enviando')) { e.preventDefault(); return; }
+      f.setAttribute('data-enviando', '1');
+      $('button', f).forEach(function (b) { b.style.opacity = '.6'; });
+      setTimeout(function () { f.removeAttribute('data-enviando'); $('button', f).forEach(function (b) { b.style.opacity = ''; }); }, 20000);
+    });
+  });
+
+  // Latido de sesión: mientras haya una pantalla abierta se mantiene viva la sesión y se avisa si ya venció
+  if (window.URL_PING) {
+    var avisar = function () {
+      if (document.getElementById('aviso-sesion')) return;
+      var d = document.createElement('div'); d.id = 'aviso-sesion'; d.className = 'flash warn noprint';
+      d.innerHTML = '<b>Su sesión venció.</b> Si está escribiendo algo, copie su texto antes de salir de esta página y vuelva a <a href="' + window.URL_PING.replace(/\?.*$/, '') + '?r=auth/login">ingresar</a>.';
+      document.body.insertBefore(d, document.body.firstChild);
+    };
+    setInterval(function () {
+      if (document.hidden) return;
+      fetch(window.URL_PING, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) avisar(); }).catch(function () {});
+    }, 240000);
+  }
+
   // Confirmaciones
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-confirm]');

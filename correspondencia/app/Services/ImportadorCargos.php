@@ -205,14 +205,15 @@ final class ImportadorCargos
     // ---------- Aplicación ----------
 
     /** Crea oficinas y usuarios nuevos. Devuelve las credenciales temporales de los usuarios creados. */
-    public static function aplicar(array $plan): array
+    public static function aplicar(array $plan, string $archivo = ''): array
     {
-        return DB::tx(function () use ($plan) {
+        return DB::tx(function () use ($plan, $archivo) {
+            $lote = DB::insert('importaciones', ['fecha' => ahora(), 'usuario_id' => \App\Core\Auth::id() ?: null, 'archivo' => mb_substr($archivo, 0, 200), 'estado' => 'aplicada']);
             $ids = [];
             foreach ($plan['oficinas'] as $o) {
                 $ids[$o['nombre']] = $o['existe']
                     ? (int)DB::val('SELECT id FROM oficinas WHERE sigla=?', [$o['sigla']])
-                    : DB::insert('oficinas', ['nombre' => mb_substr($o['nombre'], 0, 150), 'sigla' => $o['sigla'], 'activa' => 1]);
+                    : DB::insert('oficinas', ['nombre' => mb_substr($o['nombre'], 0, 150), 'sigla' => $o['sigla'], 'activa' => 1, 'importacion_id' => $lote]);
             }
             $cred = [];
             foreach ($plan['usuarios'] as $u) {
@@ -220,15 +221,66 @@ final class ImportadorCargos
                 $clave = self::claveTemporal();
                 DB::insert('usuarios', [
                     'login' => $u['login'], 'nombre' => 'Por asignar', 'cargo' => mb_substr($u['cargo'], 0, 150), 'mosca' => '', 'oficina_id' => $ids[$u['unidad']],
-                    'rol' => $u['rol'], 'password_hash' => password_hash($clave, PASSWORD_DEFAULT), 'cambiar_clave' => 1,
+                    'rol' => $u['rol'], 'password_hash' => password_hash($clave, PASSWORD_DEFAULT), 'cambiar_clave' => 1, 'importacion_id' => $lote,
                 ]);
                 $cred[] = ['oficina' => $u['unidad'], 'cargo' => $u['cargo'], 'login' => $u['login'], 'clave' => $clave];
             }
             foreach ($plan['usuarios'] as $u) {
                 if ($u['jefe']) DB::exec('UPDATE usuarios SET jefe_id=(SELECT x.id FROM (SELECT id FROM usuarios WHERE login=?) x) WHERE login=? AND jefe_id IS NULL', [$u['jefe'], $u['login']]);
             }
-            Audit::log('importar_cargos', 'usuario', null, count($cred) . ' usuarios creados');
+            DB::exec('UPDATE importaciones SET n_oficinas=?, n_usuarios=? WHERE id=?', [(int)DB::val('SELECT COUNT(*) FROM oficinas WHERE importacion_id=?', [$lote]), count($cred), $lote]);
+            Audit::log('importar_cargos', 'importacion', (int)$lote, count($cred) . ' usuarios creados');
             return $cred;
+        });
+    }
+
+    /** ¿El usuario ya tiene actividad en el sistema? (si la tiene, no se puede borrar) */
+    private static function conActividad(int $uid): bool
+    {
+        foreach ([['hojas_ruta', 'creada_por'], ['derivaciones', 'de_usuario_id'], ['derivaciones', 'a_usuario_id'], ['documentos', 'creado_por'], ['adjuntos', 'subido_por'], ['carpetas', 'usuario_id'], ['agrupaciones', 'usuario_id']] as [$t, $c]) {
+            if (DB::val("SELECT 1 FROM $t WHERE $c=? LIMIT 1", [$uid])) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Deshace una importación: borra los usuarios y oficinas que creó, salvo los que ya tienen trámites o actividad (esos se conservan).
+     * @return array{usuarios_borrados:int,usuarios_conservados:int,oficinas_borradas:int,oficinas_conservadas:int,detalle:list<string>}
+     */
+    public static function eliminar(int $loteId): array
+    {
+        return DB::tx(function () use ($loteId) {
+            $lote = DB::one('SELECT * FROM importaciones WHERE id=? FOR UPDATE', [$loteId]);
+            if (!$lote) throw new \RuntimeException('No se encontró esa importación.');
+            if ($lote['estado'] === 'eliminada') throw new \RuntimeException('Esa importación ya fue eliminada.');
+            $r = ['usuarios_borrados' => 0, 'usuarios_conservados' => 0, 'oficinas_borradas' => 0, 'oficinas_conservadas' => 0, 'detalle' => []];
+            $adminId = \App\Core\Auth::id();
+            foreach (DB::all('SELECT id, login, cargo FROM usuarios WHERE importacion_id=?', [$loteId]) as $u) {
+                if ((int)$u['id'] === $adminId || self::conActividad((int)$u['id'])) {
+                    DB::exec('UPDATE usuarios SET importacion_id=NULL WHERE id=?', [$u['id']]);
+                    $r['usuarios_conservados']++; $r['detalle'][] = 'Se conserva «' . $u['cargo'] . '» (' . $u['login'] . '): ya tiene trámites o actividad.';
+                    continue;
+                }
+                DB::exec('UPDATE usuarios SET jefe_id=NULL WHERE jefe_id=?', [$u['id']]);
+                DB::exec('DELETE FROM intentos_login WHERE login=?', [$u['login']]);
+                DB::exec('DELETE FROM usuarios WHERE id=?', [$u['id']]);
+                $r['usuarios_borrados']++;
+            }
+            foreach (DB::all('SELECT id, nombre FROM oficinas WHERE importacion_id=?', [$loteId]) as $o) {
+                $ocupada = DB::val('SELECT 1 FROM usuarios WHERE oficina_id=? LIMIT 1', [$o['id']]) || DB::val('SELECT 1 FROM documentos WHERE oficina_id=? LIMIT 1', [$o['id']])
+                    || DB::val('SELECT 1 FROM oficinas WHERE padre_id=? LIMIT 1', [$o['id']]);
+                if ($ocupada) {
+                    DB::exec('UPDATE oficinas SET importacion_id=NULL WHERE id=?', [$o['id']]);
+                    $r['oficinas_conservadas']++; $r['detalle'][] = 'Se conserva la oficina «' . $o['nombre'] . '»: todavía tiene usuarios o documentos.';
+                    continue;
+                }
+                DB::exec('DELETE FROM tipos_documento_oficina WHERE oficina_id=?', [$o['id']]);
+                DB::exec('DELETE FROM oficinas WHERE id=?', [$o['id']]);
+                $r['oficinas_borradas']++;
+            }
+            DB::exec("UPDATE importaciones SET estado='eliminada', eliminada_en=? WHERE id=?", [ahora(), $loteId]);
+            Audit::log('importar_eliminar', 'importacion', $loteId, $r['usuarios_borrados'] . ' usuarios y ' . $r['oficinas_borradas'] . ' oficinas eliminados');
+            return $r;
         });
     }
 

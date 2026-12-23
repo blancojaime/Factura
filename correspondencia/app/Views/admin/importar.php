@@ -20,3 +20,11 @@
   <button class="btn primary" data-confirm="¿Crear las oficinas y usuarios mostrados?">Confirmar e importar</button>
   <button class="btn" name="cancelar" value="1">Cancelar</button></form>
 <?php endif; ?>
+<?php if (!empty($lotes)): ?>
+<h3>Historial de importaciones</h3>
+<table class="t"><thead><tr><th>Fecha</th><th>Archivo</th><th>Oficinas</th><th>Usuarios</th><th>Estado</th><th></th></tr></thead><tbody>
+<?php foreach ($lotes as $l): ?><tr><td><?= e(fecha_corta($l['fecha'])) ?></td><td><?= e($l['archivo'] ?: '—') ?></td><td><?= (int)$l['n_oficinas'] ?></td><td><?= (int)$l['n_usuarios'] ?></td>
+  <td><?= $l['estado'] === 'eliminada' ? 'Eliminada el ' . e(fecha_corta($l['eliminada_en'])) : 'Aplicada' ?></td>
+  <td><?php if ($l['estado'] !== 'eliminada'): ?><form method="post" action="<?= url('admin/importar_eliminar') ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$l['id'] ?>"><button class="btn sm" data-confirm="¿Eliminar los registros creados por esta importación? Se borrarán las oficinas y usuarios que aún no tienen trámites; los que ya tienen actividad se conservan.">Eliminar registros</button></form><?php endif; ?></td></tr><?php endforeach; ?></tbody></table>
+<p class="muted">«Eliminar registros» deshace la importación: borra los usuarios y oficinas que creó, salvo los que ya tienen trámites o actividad.</p>
+<?php endif; ?>

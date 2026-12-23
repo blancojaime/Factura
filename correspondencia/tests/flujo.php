@@ -111,7 +111,9 @@ $qr = App\Services\TextoQr::hojaRuta($hojaT, $docT);
 ok(str_contains($qr, "HOJA DE RUTA: $nur1") && str_contains($qr, 'CITE ORIGINAL: INF/GAMP/ALC No 0001/') && !preg_match('/[^\x20-\x7E\n]/', $qr), 'QR de hoja de ruta: campos y solo ASCII');
 DB::update('hojas_ruta', $h1, ['origen' => 'externo', 'ext_remitente' => 'Comunidad Ñandú', 'ext_documento' => 'Carta', 'ext_fojas' => '3', 'ext_anexos' => '1 folder', 'ext_celular' => '70000000']);
 $qr2 = App\Services\TextoQr::recepcion(DB::one('SELECT * FROM hojas_ruta WHERE id=?', [$h1]));
-ok(str_contains($qr2, "CODIGO DE CONTROL: $nur1") && str_contains($qr2, 'REMITENTE: Comunidad Nandu') && str_contains($qr2, 'ANEXOS: 1 folder') && str_contains($qr2, 'CELULAR CONTACTO: 70000000'), 'QR de recepción: código, remitente, anexos y celular');
+$cod1 = (string)DB::val('SELECT codigo_consulta FROM hojas_ruta WHERE id=?', [$h1]);
+ok(strlen($cod1) === 6 && str_contains($qr2, "NUR: $nur1") && str_contains($qr2, "CODIGO DE CONTROL: $cod1"), "QR de recepción incluye el NUR y el código de control de 6 caracteres ($cod1)");
+ok( str_contains($qr2, 'REMITENTE: Comunidad Nandu') && str_contains($qr2, 'ANEXOS: 1 folder') && str_contains($qr2, 'CELULAR CONTACTO: 70000000'), 'QR de recepción: código, remitente, anexos y celular');
 App\Services\Ajustes::set('entidad_nombre', 'Municipio X');
 ok(App\Services\Ajustes::entidad() === 'Municipio X' && App\Services\Ajustes::logoUrl() === null, 'Ajustes: nombre de entidad y sin logo');
 
@@ -120,8 +122,7 @@ $e1 = tipo_estilo('INF'); $e2 = tipo_estilo('CAR');
 ok(preg_match('/^#[0-9a-f]{6}$/i', $e1['color']) && $e1['color'] !== $e2['color'], 'tipo_estilo: color propio por tipo de documento');
 $hh = DB::one('SELECT * FROM hojas_ruta WHERE id=?', [$h1]);
 ok(str_contains(App\Services\TextoQr::hojaRuta($hh, null), 'CODIGO DE CONTROL: ' . $hh['codigo_consulta']), 'QR de hoja de ruta incluye el código de control');
-$rm = new ReflectionMethod(App\Controllers\ConsultaController::class, 'trazabilidad'); $rm->setAccessible(true);
-$tz = $rm->invoke(null, $hh);
+$tz = App\Services\Trazabilidad::de($hh, false);
 ok(!empty($tz['actual']) || $tz['estado'] !== 'En trámite', 'Consulta: indica dónde está el documento (o que concluyó)');
 $json = json_encode($tz, JSON_UNESCAPED_UNICODE);
 $nombres = DB::all('SELECT nombre FROM usuarios WHERE nombre<>"" LIMIT 50'); $fuga = false;
@@ -135,11 +136,39 @@ $t = DB::one('SELECT * FROM tipos_documento LIMIT 1'); $o = DB::one('SELECT * FR
 $c1 = App\Services\Numerador::cite($t, $o, 2031); $c2 = App\Services\Numerador::cite($t, $o, 2032);
 ok(str_contains($c1, 'Nº 0001/2031') && str_contains($c2, 'Nº 0001/2032'), "CITE reinicia en 1 en cada gestión: $c1, $c2");
 
+echo "== v1.4: conclusión, papel, URL pública e importaciones\n";
+$tzp = App\Services\Trazabilidad::de($hh, false); $tzi = App\Services\Trazabilidad::de($hh, true);
+ok(str_contains($tzp['conclusion'], $hh['nur']) && $tzp['conclusion'] !== '', 'Trazabilidad: conclusión indica dónde está el trámite: ' . $tzp['conclusion']);
+$jp = json_encode($tzp, JSON_UNESCAPED_UNICODE); ok(!str_contains($jp, 'proveido') && !str_contains($jp, 'a_nombre') && !str_contains($jp, 'de_nombre'), 'versión pública: sin proveído ni nombres de personas');
+ok(!$tzi['ders'] || (array_key_exists('proveido', $tzi['ders'][0]) && array_key_exists('dias', $tzi['ders'][0]) && array_key_exists('a_nombre', $tzi['ders'][0])), 'versión interna: con proveído, días y nombres');
+ok(papel_actual() === 'carta' && str_contains(papel_css(), 'size:letter portrait'), 'papel por defecto: Carta');
+App\Services\Ajustes::set('papel', 'a4'); ok(papel_actual() === 'a4' && str_contains(papel_css(), 'size:A4 portrait'), 'papel configurable (A4)'); $_GET['papel'] = 'oficio'; ok(papel_actual() === 'oficio', '?papel= prevalece sobre el ajuste'); unset($_GET['papel']); App\Services\Ajustes::set('papel', '');
+ok(str_ends_with(url_publica('consulta/index', ['nur' => 'X', 'codigo' => 'Y']), 'index.php?r=consulta%2Findex&nur=X&codigo=Y') && str_starts_with(url_publica(), 'http'), 'url_publica arma una dirección absoluta');
+App\Services\Ajustes::set('url_publica', 'https://ejemplo.gob.bo/'); ok(str_starts_with(url_publica('consulta/index'), 'https://ejemplo.gob.bo/index.php?r='), 'url_publica usa la dirección configurada'); App\Services\Ajustes::set('url_publica', '');
+// importaciones: deshacer
+$of = DB::insert('oficinas', ['nombre' => 'OFICINA LOTE', 'sigla' => 'LOT', 'activa' => 1]);
+$plan = ['oficinas' => [['nombre' => 'OFICINA IMPORTADA', 'sigla' => 'IMP', 'existe' => false]], 'usuarios' => [
+    ['login' => 'imp1', 'cargo' => 'CARGO UNO', 'unidad' => 'OFICINA IMPORTADA', 'rol' => 'usuario', 'jefe' => null, 'item' => '1', 'existe' => false],
+    ['login' => 'imp2', 'cargo' => 'CARGO DOS', 'unidad' => 'OFICINA IMPORTADA', 'rol' => 'usuario', 'jefe' => 'imp1', 'item' => '2', 'existe' => false]], 'avisos' => []];
+$cred = App\Services\ImportadorCargos::aplicar($plan, 'prueba.xlsx'); $lote = (int)DB::val('SELECT MAX(id) FROM importaciones');
+ok(count($cred) === 2 && (int)DB::val('SELECT COUNT(*) FROM usuarios WHERE importacion_id=?', [$lote]) === 2 && (int)DB::val('SELECT n_usuarios FROM importaciones WHERE id=?', [$lote]) === 2, 'importar registra el lote y marca lo creado');
+$u2 = (int)DB::val("SELECT id FROM usuarios WHERE login='imp2'"); $ux = DB::one("SELECT * FROM usuarios WHERE login='imp1'");
+$doc = (int)DB::val('SELECT id FROM hojas_ruta LIMIT 1'); DB::insert('derivaciones', ['hoja_id' => $doc, 'de_usuario_id' => $u2, 'a_usuario_id' => (int)DB::val("SELECT id FROM usuarios WHERE login='admin'"), 'tipo' => 'copia', 'estado' => 'no_recibido', 'accion' => 'x', 'proveido' => 'x', 'fecha_envio' => ahora()]);
+$r = App\Services\ImportadorCargos::eliminar($lote);
+ok($r['usuarios_borrados'] === 1 && $r['usuarios_conservados'] === 1 && (int)DB::val("SELECT COUNT(*) FROM usuarios WHERE login='imp1'") === 0 && (int)DB::val("SELECT COUNT(*) FROM usuarios WHERE login='imp2'") === 1, 'Eliminar registros: borra lo sin actividad y conserva lo que ya tiene trámites');
+ok($r['oficinas_conservadas'] === 1 && (int)DB::val("SELECT COUNT(*) FROM oficinas WHERE sigla='IMP'") === 1, 'Eliminar registros: conserva la oficina que aún tiene usuarios');
+$f = false; try { App\Services\ImportadorCargos::eliminar($lote); } catch (RuntimeException $e) { $f = true; } ok($f, 'no se puede eliminar dos veces la misma importación');
+$cred2 = App\Services\ImportadorCargos::aplicar(['oficinas' => [['nombre' => 'OFICINA SOLA', 'sigla' => 'SOL1', 'existe' => false]], 'usuarios' => [['login' => 'imp3', 'cargo' => 'CARGO TRES', 'unidad' => 'OFICINA SOLA', 'rol' => 'usuario', 'jefe' => null, 'item' => '3', 'existe' => false]], 'avisos' => []], 'otra.xlsx');
+$r2 = App\Services\ImportadorCargos::eliminar((int)DB::val('SELECT MAX(id) FROM importaciones')); ok($r2['usuarios_borrados'] === 1 && $r2['oficinas_borradas'] === 1 && (int)DB::val("SELECT COUNT(*) FROM oficinas WHERE sigla='SOL1'") === 0, 'Eliminar registros: borra también la oficina que quedó vacía');
+// reintento por bloqueo en transacciones
+$n = 0; $v = DB::tx(function () use (&$n) { $n++; if ($n < 3) { $e = new PDOException('deadlock'); $e->errorInfo = ['40001', 1213, 'Deadlock']; throw $e; } return 'ok'; }); ok($v === 'ok' && $n === 3, 'DB::tx reintenta ante deadlock (3 intentos)');
+ok(trim((string)file_get_contents(dirname(__DIR__) . '/VERSION')) === '1.4', 'versión 1.4');
+
 echo "== Migraciones repetibles\n";
 DB::exec('DROP TABLE IF EXISTS migraciones'); DB::exec('DROP TABLE IF EXISTS ajustes');
-DB::exec('ALTER TABLE hojas_ruta DROP COLUMN ext_anexos'); DB::exec('ALTER TABLE hojas_ruta DROP COLUMN ext_celular'); DB::exec('ALTER TABLE adjuntos DROP COLUMN derivacion_id');
+DB::exec('ALTER TABLE hojas_ruta DROP COLUMN ext_anexos'); DB::exec('ALTER TABLE hojas_ruta DROP COLUMN ext_celular'); DB::exec('ALTER TABLE adjuntos DROP COLUMN derivacion_id'); DB::exec('ALTER TABLE usuarios DROP COLUMN importacion_id'); DB::exec('ALTER TABLE oficinas DROP COLUMN importacion_id'); DB::exec('DROP TABLE IF EXISTS importaciones');
 $m1 = App\Services\Migrador::aplicar(); $m2 = App\Services\Migrador::aplicar();
-ok(in_array('003_recepcion_y_ajustes', $m1, true) && in_array('004_adjuntos_derivacion', $m1, true) && $m2 === [], 'Migración aplicada una vez y repetible sin error: ' . implode(',', $m1));
+ok(in_array('003_recepcion_y_ajustes', $m1, true) && in_array('004_adjuntos_derivacion', $m1, true) && in_array('005_importaciones', $m1, true) && $m2 === [], 'Migración aplicada una vez y repetible sin error: ' . implode(',', $m1));
 ok(App\Services\Migrador::alDia(), 'alDia() es verdadero tras migrar');
 ok((bool)DB::val("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='hojas_ruta' AND COLUMN_NAME='ext_celular'") && (bool)DB::val("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='ajustes'"), 'Columnas y tabla ajustes recreadas');
 
