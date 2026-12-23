@@ -35,13 +35,22 @@ Roles: `admin`, `jefe` (reportes de su oficina), `usuario`, `ventanilla`.
 Instalación por consola: `php bin/install.php host base usuario clave "Entidad" SIGLA admin clave_admin`.
 Datos de ejemplo (capacitación): `php bin/demo.php` (usuarios `alcalde`, `finanzas`, `obras`, `ventanilla`… clave `Demo12345`).
 
-**Instalación más simple (Windows, una sola máquina):** extraiga el ZIP, doble clic en `INSTALAR.bat` (ver `LEEME-PRIMERO.txt`). Manual completo con capturas: `docs/Manual_Implementacion_Correspondencia_v1.2.docx (y .pdf)`.
+**Instalación más simple (Windows, una sola máquina):** extraiga el ZIP, doble clic en `INSTALAR.bat` (ver `LEEME-PRIMERO.txt`). Manual completo con capturas: `docs/Manual_Implementacion_Correspondencia_v1.4.docx (y .pdf)`.
 
 Guía para quien no sabe de informática (instalación en Windows con XAMPP y pruebas): ver `GUIA-PRUEBAS.md`.
 
 **Instalar en un servidor web (hosting/VPS):** manual completo para quien no sabe de informática —qué proveedor y servicio contratar, qué enviar para cotizar y la instalación paso a paso—: `docs/Manual_Instalacion_Servidor_Web_v1.2.docx` (y `.pdf`), con anexos editables en `docs/Anexos_Contratacion_Hosting.docx`. Paquete liviano para subir: `tools/empaquetar_hosting.sh`.
 
 Requisitos PHP: `pdo_mysql`, `mbstring`, `fileinfo`, `dom` (y `zip` para el respaldo). Se recomienda HTTPS.
+
+## Novedades v1.4
+- **QR de recepción** con NUR y código de control de 6 caracteres.
+- **QR de seguimiento** para el reverso de la hoja de ruta (`?r=hoja/reverso&id=…`, o casilla «Incluir reverso» al imprimir): al escanearlo se abre la consulta pública directamente. Configure la «Dirección pública del sistema» en Administración → Entidad.
+- **Seguimiento** con proveído, días por paso y **conclusión en negrillas**; la consulta pública muestra la conclusión (sin proveído ni nombres).
+- **Papel Carta por defecto** y configurable (Carta, Oficio, A4, Legal) con selector en cada impresión.
+- **Estabilidad:** sesiones en `storage/sessions` (4 h) con latido, avisos claros ante 419 y errores, anti doble clic, reintento ante bloqueos; pantalla **Administración → Diagnóstico del servidor**.
+- **Importación:** historial y botón **Eliminar registros** (migración `005`, automática).
+- Pruebas: `tests/e2e_auditoria.js` (322 comprobaciones con navegador). Actualización de un servidor: `tools/empaquetar_actualizacion.sh` + `docs/Manual_Actualizacion_Servidor_Plesk`.
 
 ## Novedades v1.3
 - **Adjuntar archivos digitales al derivar** (PDF, Word, Excel, imágenes, ZIP; hasta 10 MB c/u): los ve y descarga quien recibe la derivación; si un archivo falla, no se deriva nada; aviso claro si se supera el límite del servidor. Migración `004` automática.

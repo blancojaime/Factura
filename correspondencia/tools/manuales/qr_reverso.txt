@@ -1,0 +1,1 @@
+http://127.0.0.1:8080/index.php?r=consulta%2Findex&nur=GAME%2F2026-00001&codigo=0C4FD4
