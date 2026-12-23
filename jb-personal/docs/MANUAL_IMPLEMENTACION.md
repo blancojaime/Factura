@@ -27,7 +27,7 @@ Actualizar: ejecute el instalador nuevo sobre el anterior (conserva datos y lice
 ## 3. Construir los instaladores
 ```bash
 cd jb-personal/desktop
-python build_installer.py --version 1.3.3 --manual ../docs/Manual_JB-Personal.pdf ../docs/Manual_JB-Personal.docx   # -> JBPersonal_Setup.exe
+python build_installer.py --version 1.4.0 --manual ../docs/Manual_JB-Personal.pdf ../docs/Manual_JB-Personal.docx   # -> JBPersonal_Setup.exe
 python build_activador.py --clave-privada RUTA/clave_privada.pem                                                    # -> JBActivador_Setup.exe (solo emisor)
 ```
 Requiere Python 3.9+, NSIS (`makensis`) e Internet. Los `.exe` y la clave privada **no se versionan**.
@@ -71,3 +71,7 @@ GAM_DATABASE_URL=postgresql+psycopg://usuario@host/base_vacia python -m pytest t
 
 ## 9. Contratos y archivo de personal (v1.3)
 Sin configuración adicional: las tablas se crean/migran solas al iniciar y se siembran 3 modelos base y la lista base de 19 documentos. Para usar los documentos de la entidad: menú **Contratos y adendas → Modelos (.docx)** (cargar modelos con marcadores `{{VARIABLE}}`) y **Archivo de personal → Documentos requeridos** (ajustar la lista). Los archivos escaneados se guardan en la base de datos: incluyalos en el dimensionamiento y en los respaldos.
+
+
+## Personal desde el Reporte de Personal del SIGEP (v1.4)
+En **Personal → Importar el Reporte de Personal del SIGEP** suba el Excel del SIGEP (todas las gestiones), pulse **Analizar reporte** (vista previa, no guarda), marque las gestiones y **Importar**. Se crean las personas (por C.I.) y su historial de contratos; la planilla de cada mes usa el contrato vigente en ese mes. Revise la clasificación permanente/eventual (no viene en el SIGEP), ponga nombre a las unidades («Unidad SIGEP N») y verifique en **Marcaciones** la conciliación con el reloj (el «Código (ID reloj)» inicial es el C.I.). Vuelva a **procesar** los periodos ya calculados. Ver manual, capítulo 5.1.

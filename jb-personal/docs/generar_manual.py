@@ -17,8 +17,8 @@ from docx.shared import Cm, Pt, RGBColor
 
 AQUI = Path(__file__).resolve().parent
 AZUL = RGBColor(0x8A, 0x3B, 0x12)
-VERSION = "1.3.3"
-NTEST = 191
+VERSION = "1.4.0"
+NTEST = 200
 doc = Document()
 
 # ---------------------------------------------------------------- estilos
@@ -245,16 +245,25 @@ for t in ["1. Introducción y novedades (versiones 1.3, 1.2 y 1.1)", "2. Requisi
 SALTO()
 
 # ================================================================= 1
-H("1. Introducción y novedades (versiones 1.3, 1.2 y 1.1)")
+H("1. Introducción y novedades (versiones 1.4, 1.3, 1.2 y 1.1)")
 P("**JB-Personal** administra el personal de un Gobierno Autónomo Municipal (GAM): **permanente**, **eventual** y **consultores individuales de línea**. "
   "Importa las marcaciones del reloj biométrico, calcula atrasos, faltas y permisos, y genera las planillas e informes mensuales.")
 T(["Módulo", "Qué hace"], [
-    ["A. Institucional", "Datos del municipio, horarios y tolerancias, escala de sanción, feriados, carga masiva de personal (Excel/CSV)"],
+    ["A. Institucional", "Datos del municipio, horarios y tolerancias, escala de sanción, feriados, **importación del Reporte de Personal del SIGEP (Excel)** separado por gestión y tipo de personal"],
     ["B. Biometría y asistencia", "Lee marcaciones de relojes de distintas marcas (autodetección + perfiles de mapeo de columnas) y clasifica cada día: normal, retraso leve/grave, falta justificada/injustificada, omisión"],
     ["C. Permisos, instructivos y memorándums", "Solicitudes con boleta PDF y correlativo; instructivos con cite oficial (GAM-RRHH-INST-001/2026); **memorándums de designación, aceptación de renuncia y agradecimiento de funciones con control de cites**; multas y descuentos adicionales"],
     ["D. Reportes", "Informe de asistencia (.docx), planillas de nuevo personal, desvinculados y sueldos (.xlsx), reporte detallado (.xlsx) y consolidado plano para auditoría en **.txt/.csv y .xlsx**"],
     ["Transversal", "Usuarios y roles, bitácora inalterable, cierre de periodo, respaldos cifrados, **licencia y activación**"],
 ], [4, 12.5])
+H("Novedades de la versión 1.4", 2)
+T(["N°", "Cambio", "Dónde se ve"], [
+    ["1", "**Personal se carga con el Reporte de Personal del SIGEP (Excel).** Reemplaza a la plantilla manual: suba el reporte tal como lo descarga del SIGEP, con todas las gestiones, y el sistema crea a las personas y su historial de contratos", "Cap. 5.1"],
+    ["2", "**Separación por gestión y por tipo de personal** (permanente, eventual y consultor en línea): vista previa antes de guardar, elección de las gestiones a importar, resumen por gestión, filtro por gestión y reporte «Personal por gestión» en Excel", "Cap. 5.1"],
+    ["3", "**La planilla usa el contrato vigente de cada mes:** cada alta, modificación, baja, contrato, adenda o rescisión del SIGEP se convierte en una vigencia con su haber; quien ya no está vigente en un mes no aparece en esa planilla", "Cap. 5.1, 7"],
+    ["4", "**Conciliación con el biométrico:** en Marcaciones se lista al personal con contrato en el mes (según el SIGEP) que no tiene marcas del reloj, y los identificadores del reloj sin persona, para corregir el «Código (ID reloj)»", "Cap. 6"],
+    ["5", "**Nombre de las unidades:** el SIGEP solo entrega el código de la unidad; se crean como «Unidad SIGEP N» y se les puede poner su nombre real en un panel de Personal", "Cap. 5.1"],
+    ["6", "Reimportar un reporte más nuevo **actualiza sin duplicar**; los contratos cargados a mano no se sobrescriben; todo queda en la bitácora", "Cap. 5.1"],
+], [0.9, 12.2, 3.4], size=9)
 H("Novedades de la versión 1.3", 2)
 T(["N°", "Cambio", "Dónde se ve"], [
     ["1", "**Módulo «Contratos y adendas»** para personal **eventual** y **consultores individuales en línea** (el personal permanente o con ítem se designa por memorándum): registro de datos básicos, fecha de fin calculada automáticamente a partir del plazo, **codificación automática** (CT-EV-001/2026, CT-CIL-001/2026, adendas …-AD01) y elaboración del contrato o la adenda en **Word (.docx)** desde modelos", "Cap. 9"],
@@ -326,7 +335,7 @@ P("Menú Inicio → JB-Personal → **Administrar el servicio** (pide permisos d
 P("**Acceso desde otras PC de la red (opcional):** por defecto el sistema solo responde en la propia PC. Para habilitarlo use el acceso directo **Habilitar acceso desde la red** (menú Inicio → JB-Personal; abre el puerto 8765 en el Firewall para redes de dominio y privadas) y para revertirlo **Solo esta PC**. Luego, desde las otras PC: `http://IP-DE-ESTA-PC:8765/`.")
 P("Para cambiar el puerto o abrir/cerrar el acceso de red a mano edite `C:\\ProgramData\\JB-Personal\\config.ini` (`host = 127.0.0.1` solo esta PC · `host = 0.0.0.0` toda la red; `port = 8765`), reinicie el servicio y, si cambió el puerto, actualice las reglas del Firewall y el acceso directo.")
 H("Actualizar y desinstalar", 3)
-NOTE("**Si después de actualizar no ve los módulos nuevos:** cierre y abra el navegador o pulse Ctrl+F5. Desde la v1.3.3 la interfaz no se guarda en caché, los archivos llevan la versión en la dirección y el menú lateral muestra la versión instalada («JB-Personal v1.3.3»); también puede comprobarla abriendo http://127.0.0.1:8765/api/salud. El instalador detiene cualquier proceso que use el puerto 8765, reemplaza el programa y avisa si responde otra versión: si muestra otra, el servicio anterior sigue activo; reinicie el servicio o la PC.", "Consejo")
+NOTE("**Si después de actualizar no ve los módulos nuevos:** cierre y abra el navegador o pulse Ctrl+F5. Desde la v1.3.3 la interfaz no se guarda en caché, los archivos llevan la versión en la dirección y el menú lateral muestra la versión instalada («JB-Personal v1.4.0»); también puede comprobarla abriendo http://127.0.0.1:8765/api/salud. El instalador detiene cualquier proceso que use el puerto 8765, reemplaza el programa y avisa si responde otra versión: si muestra otra, el servicio anterior sigue activo; reinicie el servicio o la PC.", "Consejo")
 P("**Actualizar:** ejecute el instalador nuevo sobre el anterior: detiene el servicio, reemplaza el programa y lo vuelve a iniciar; los datos y la licencia se conservan. Si la base de datos viene de una versión anterior, **al iniciar se agregan automáticamente las tablas y columnas nuevas** (sin tocar los datos existentes). Haga un respaldo antes. "
   "**Desinstalar:** menú Inicio → JB-Personal → Desinstalar (o Configuración → Aplicaciones). Se elimina el programa, el servicio y la regla de firewall; los datos permanecen en `C:\\ProgramData\\JB-Personal`.")
 NOTE("El instalador se construyó en un entorno Linux con NSIS y Python embebido oficial; **no pudo ejecutarse en Windows durante el desarrollo** (el modo servicio del lanzador sí se probó en Linux). "
@@ -339,7 +348,7 @@ N(["Instale y confirme que abre en el navegador.", "Cierre la sesión de Windows
 H("3.3 Construir los instaladores (personal de Sistemas)", 2)
 P("Pueden construirse desde Linux, macOS o Windows con Python 3.9+, NSIS (`makensis`) e Internet:")
 CODE("""cd jb-personal/desktop
-python build_installer.py --version 1.3.3 --manual ../docs/Manual_JB-Personal.pdf ../docs/Manual_JB-Personal.docx
+python build_installer.py --version 1.4.0 --manual ../docs/Manual_JB-Personal.pdf ../docs/Manual_JB-Personal.docx
 #   -> desktop/JBPersonal_Setup.exe          (aplicación, para las entidades)
 python build_activador.py --clave-privada RUTA/clave_privada.pem
 #   -> desktop/JBActivador_Setup.exe         (herramienta del emisor, NO se entrega a las entidades)""")
@@ -410,9 +419,34 @@ N(["**Crear el administrador:** la primera vez la pantalla pide usuario, contras
    "**Configuración → Reglas de cálculo:** factor de descuento por falta (×2 planta/eventual, ×1 consultor), días justificados libres del consultor (1) y tasas de aporte.",
    "**Feriados:** revise los feriados nacionales precargados 2026–2030 y agregue los locales.",
    "**Usuarios:** cree una cuenta por persona. ADMIN: todo · RRHH: opera personal, asistencia, permisos y reportes · CONSULTA: solo lectura y descargas.",
-   "**Personal → Descargar plantilla Excel**, complétela y use **Importar**. La carga informa las filas con error sin detener las demás.",
+   "**Personal → Importar el Reporte de Personal del SIGEP:** suba el Excel del SIGEP, revise la vista previa y marque las gestiones a importar (capítulo 5.1).",
    "**Memorándums → Membrete y plantillas:** prefijo del cite, firmante, líneas del membrete, lema, pie y escudo del municipio (capítulo 8).",
    "**Licencia:** active el sistema (capítulo 4)."])
+
+H("5.1 Importar el Reporte de Personal del SIGEP", 2)
+P("El **Reporte de Personal del SIGEP** (Excel) es un registro de **movimientos**: una fila por cada alta, modificación, baja, registro de contrato, adenda o rescisión, de varias gestiones. "
+  "JB-Personal lo convierte en el historial de contratos (vigencias) de cada persona, para saber quién trabajó en cada gestión, con qué tipo de personal y con qué haber.")
+N(["Entre a **Personal**, en **Importar el Reporte de Personal del SIGEP**, elija el archivo `.xlsx` y pulse **Analizar reporte**. **No se guarda nada**: aparece una vista previa con las filas leídas, las descartadas, el número de personas y contratos, y un cuadro por gestión con el personal permanente, eventual y consultor en línea.",
+   "Marque las **gestiones** que desea cargar (por defecto todas) y pulse **Importar gestiones marcadas**. El sistema crea a las personas nuevas, actualiza a las existentes (por C.I.) y crea sus contratos.",
+   "En el panel **Nombres de las unidades** escriba el nombre real de cada unidad: el SIGEP solo informa el código (se crean como «Unidad SIGEP 5», etc.).",
+   "Haga clic en una **gestión** para ver solo al personal con contrato vigente en ella; **Descargar personal por gestión (.xlsx)** entrega una hoja por gestión.",
+   "Cuando salga un reporte más nuevo, súbalo de la misma forma: se actualiza lo existente sin duplicar."])
+IMG("ui_personal_sigep.png", 15.5, "Vista previa del reporte del SIGEP: resumen por gestión y tipo de personal, y selección de las gestiones a importar (datos ficticios).")
+IMG("ui_personal_gestiones.png", 15.5, "Personal ya importado, con el resumen por gestión y la lista con el tipo de personal y el haber de cada persona (datos ficticios).")
+H("Cómo se interpreta el reporte", 3)
+T(["Elemento del reporte", "Qué hace el sistema"], [
+    ["Estado del movimiento", "Solo se usan **APROBADO, CONCLUIDO y AMPLIADO**. Los movimientos **ANULADO** y **ELIMINADO** se descartan (la vista previa informa cuántos)"],
+    ["Personal de planta (PER-PLA): Alta y Modificación", "Abren una **vigencia** desde la «Fecha de Incorporación» con el «Haber básico» de esa fila. Si una modificación empieza mientras hay una vigencia abierta, la anterior termina el día previo"],
+    ["Personal de planta: Baja", "Cierra la vigencia en la fecha efectiva de baja (queda como baja efectiva del contrato)"],
+    ["Permanente o eventual", "Es **PERMANENTE** si la vigencia no tiene fecha de fin, o si el cargo contiene alguna de las palabras configuradas (por defecto ALCALDE, CONCEJAL, SUB ALCALDE, SECRETARIO MUNICIPAL: cargos electos o designados). Si tiene fecha de fin es **EVENTUAL**. El SIGEP no trae esta clasificación: **revise el resultado** y ajuste las palabras si su entidad lo requiere"],
+    ["Consultores (CON-…)", "**Registro Contrato** crea el contrato (partida tomada del objeto, p. ej. 25220); **Adenda** continua y del mismo honorario se **fusiona** con el contrato anterior (amplía su fin); **Rescisión** fija la baja efectiva"],
+    ["No. Doc. Identif.", "C.I. con complemento separado por guion (`1234567-1S` → C.I. 1234567, complemento 1S). El **Código (ID reloj)** inicial es el C.I."],
+    ["Nombre Completo", "El SIGEP entrega «APELLIDOS NOMBRES» en un solo texto; el sistema lo divide con una regla práctica (el nombre completo se muestra igual que en el SIGEP). Puede corregirlo en la ficha"],
+    ["Unidad Org., Item, Puesto, No. Doc. Designación", "Se guardan la unidad (por código), el ítem, el cargo/función de cada vigencia y el documento (memorándum o contrato)"],
+], [5, 11.5], size=8.5)
+NOTE("**Gestión:** una persona pertenece a todas las gestiones (años) que cubre alguna de sus vigencias. La **planilla de cada mes usa el contrato vigente en ese mes**: quien fue dado de baja o no tenía contrato en ese mes no aparece en esa planilla, y el haber cambia cuando hay una modificación. "
+     "Al terminar la importación, **procese de nuevo** los periodos que ya tenía procesados para que usen los contratos importados.", "Importante")
+NOTE("**Qué no trae el SIGEP:** el código que usa el reloj biométrico, los datos de contacto, la antigüedad ni las deducciones personales (RC-IVA). Complételos en la ficha de cada persona. Los contratos cargados a mano **no se sobrescriben** al reimportar.", "Atención")
 
 # ================================================================= 6
 H("6. Importación de marcaciones de relojes de distintas marcas")
@@ -445,6 +479,9 @@ NOTE("Las marcas importadas **no se pueden editar** (inalterabilidad). Un archiv
 P("**Limitación:** los formatos Anviz, Dahua, Hikvision y Suprema se cubren por los nombres de columna habituales, pero **no se probaron con exportaciones reales de esos equipos**. Si un modelo exporta otra estructura, el asistente lo resuelve sin programar.")
 
 # ================================================================= 7
+H("6.1 Conciliación con el personal del SIGEP", 2)
+P("Al final de **Marcaciones** hay dos listas para el mes elegido: los **identificadores del reloj sin persona** (marcas cuyo ID no coincide con ningún «Código (ID reloj)») y el **personal con contrato vigente en el mes que no tiene marcas** (los consultores en línea no marcan y no se listan). "
+  "Si alguien aparece en la segunda lista y su ID aparece en la primera, el código de la ficha no coincide con el del reloj: use **Corregir código** y vuelva a procesar el periodo. Por defecto el sistema usa el C.I. como código del reloj.")
 H("7. Operación mensual y reportes")
 N(["**Importar marcaciones** (capítulo 6). Revise «identificadores del reloj sin servidor asociado»: son códigos sin persona registrada; corrija el código en Personal.",
    "**Registrar permisos, licencias y vacaciones** (Permisos y boletas → Nueva solicitud). Se genera la boleta PDF con correlativo. Los permisos de consultores requieren «Autorizado por» (fiscal de servicio).",
@@ -518,7 +555,7 @@ T(["Documento", "Modalidad", "Código automático", "Ejemplo"], [
     ["Adenda de ampliación de plazo", "Ambas", "código del contrato + -AD + N° de adenda", "CT-EV-021/2026-AD01"],
 ], [4, 4.2, 4.8, 3.5], size=9)
 H("9.1 Registrar un contrato", 2)
-N(["**Contratos y adendas → Nuevo contrato.** En «Servidor» elija una persona ya registrada (por ejemplo, importada con la plantilla de personal) o **➕ Registrar nuevo servidor** y complete sus datos básicos: C.I., nombres, apellidos, domicilio, profesión, estado civil, teléfono, correo y nacionalidad.",
+N(["**Contratos y adendas → Nuevo contrato.** En «Servidor» elija una persona ya registrada (por ejemplo, importada del reporte del SIGEP) o **➕ Registrar nuevo servidor** y complete sus datos básicos: C.I., nombres, apellidos, domicilio, profesión, estado civil, teléfono, correo y nacionalidad.",
    "Elija la **modalidad**, el **cargo o servicio**, la unidad, la partida (se propone 12100 para eventuales y 25200 para consultores) y el **haber u honorario mensual**.",
    "Indique la **fecha de inicio** y el **plazo** (en meses o en días). El sistema **calcula la fecha de fin** y la muestra al instante junto con el plazo en letras y los días calendario. También puede escribir la fecha de fin y el sistema calcula el plazo.",
    "Redacte el **objeto del contrato** y, si lo desea, elija un modelo (por defecto se elige automáticamente según modalidad y tipo).",
@@ -577,7 +614,7 @@ H("10. Archivo de documentación del personal")
 P("El menú **Archivo de personal** controla qué documentos entregó cada servidor, cuáles faltan y cuáles están vencidos, con la copia escaneada (PDF o imagen) de cada uno.")
 H("10.1 Categorías y registro del personal", 2)
 B(["La categoría se deduce del **último contrato**: permanente → **ítem**, eventual → **eventual**, consultor en línea → **consultor**. Si el servidor no tiene contrato se aplica la lista de ítem y se avisa.",
-   "Para incorporar personal: elija a quien ya fue importado (plantilla de personal) o use **Registrar personal**, que abre el formulario de servidor con los **datos básicos ampliados** y la modalidad del contrato.",
+   "Para incorporar personal: elija a quien ya fue importado (reporte del SIGEP) o use **Registrar personal**, que abre el formulario de servidor con los **datos básicos ampliados** y la modalidad del contrato.",
    "Los documentos que el propio sistema elabora (contrato, adendas y memorándum de designación) se muestran como «**En el sistema**» con su código; falta únicamente cargar la copia firmada."])
 IMG("ui_archivo_lista.png", 15.5, "Archivo de personal: avance por servidor, faltantes y vencidos; informe Word y matriz Excel.")
 H("10.2 Cargar y controlar los documentos", 2)
@@ -740,6 +777,19 @@ T(["Acción", "Resultado esperado"], [
     ["Registrar una multa de Bs 150", "Líquido −150 en la planilla y reflejado en informe, detallado y auditoría; anularla restituye el valor"],
     ["Registrar una multa mayor al disponible", "Se limita; el líquido no es negativo y queda la observación"],
 ], [7.5, 9], size=8.5)
+H("14.4d Pruebas del reporte SIGEP", 2)
+P("El archivo `datos_prueba/Reporte_Sigep_Personal_PRUEBA.xlsx` (se regenera con `generar_sigep_demo.py`) tiene la **misma estructura** del reporte del SIGEP con 63 filas de personas **ficticias**.")
+T(["Prueba", "Resultado esperado"], [
+    ["Analizar el reporte de prueba", "63 filas, 62 movimientos válidos (1 ANULADO descartado), 19 personas, 40 vigencias; 2024: 9 · 2025: 18 · 2026: 19 personas"],
+    ["Importar solo la gestión 2025", "Solo se crean las personas con vigencia en 2025; no se guarda nada de las demás gestiones"],
+    ["Importar todo y luego reimportar", "Segunda vez: 0 personas nuevas, 0 contratos nuevos, los existentes se «actualizan»; no hay duplicados"],
+    ["C.I. `9200099-1S`", "C.I. 9200099 con complemento 1S"],
+    ["Consultor con registro + adenda continua + rescisión", "Un solo contrato con el fin ampliado y la baja efectiva en la fecha de rescisión"],
+    ["Eventual con baja anticipada", "La planilla deja de incluirlo desde el mes siguiente a la baja"],
+    ["Contrato modificado a mano y reimportar", "No se sobrescribe («omitidos»)"],
+    ["Renombrar «Unidad SIGEP 5»", "El nombre se conserva al reimportar (la unidad se identifica por su código)"],
+    ["Subir un Excel que no es del SIGEP", "Error claro: no se encontró la columna «No. Doc. Identif.»"],
+], [7.5, 9], size=8.5)
 H("14.4c Pruebas de contratos, adendas y archivo", 2)
 T(["Prueba", "Resultado esperado"], [
     ["Contrato eventual 15/03/2027 por 3 meses", "Fin 14/06/2027; código CT-EV-001/2027 al emitir; contrato de planilla creado; marzo paga 16 días"],
@@ -818,6 +868,9 @@ T(["Síntoma", "Causa probable y solución"], [
     ["«Periodo de prueba terminó» / error 402", "El sistema está en solo lectura. Active la licencia (capítulo 4). Los datos están intactos y se puede respaldar"],
     ["«Este código fue emitido para OTRO equipo»", "El código de equipo cambió (otra PC o reinstalación de Windows). Envíe el código de equipo actual para recibir uno nuevo"],
     ["Importación de marcas: «No se reconoció la estructura»", "Use «Analizar estructura…» y mapee las columnas (capítulo 6)"],
+    ["El reporte SIGEP dice «No parece un Reporte de Personal del SIGEP»", "Suba el Excel tal como lo descarga el SIGEP (.xlsx, con la fila de títulos «Modalidad de Contrat.», «No. Doc. Identif.», etc.). Un CSV o un Excel modificado sin esas columnas no se acepta"],
+    ["Alguien salió como EVENTUAL y debía ser PERMANENTE (o al revés)", "El SIGEP no informa esa clasificación. Agregue el cargo a «Cargos que se tratan como PERMANENTES» y vuelva a importar, o corrija la modalidad en el contrato de la ficha"],
+    ["Una persona aparece en el reporte SIGEP pero falta en la planilla de un mes", "Su vigencia no cubre ese mes (alta posterior, baja o fin de contrato) o el movimiento estaba ANULADO. Revise sus contratos en la ficha y procese de nuevo el periodo"],
     ["Importación: «0 nuevas»", "Las marcas ya estaban cargadas. Es normal al reimportar"],
     ["Marcas de una persona no aparecen en el cálculo", "Revise «identificadores sin servidor asociado»: el código del reloj debe coincidir con el «Código» de Personal"],
     ["Fechas con día y mes invertidos", "En la importación (o en el perfil) elija el orden «mes/día/año»"],
@@ -850,7 +903,8 @@ T(["Tema", "Valor usado", "Origen"], [
     ["Feriados 2026–2030", "Calculados automáticamente", "Verificar cada año los decretos (p. ej. Carnaval)"],
 ], [5, 6, 5.5], size=8.5)
 P("**Limitaciones:**")
-B(["Los textos legales de las plantillas de memorándum provienen de los modelos del municipio y **no se validaron contra la normativa vigente**: la Unidad Jurídica debe revisarlos.",
+B(["**Reporte SIGEP:** el SIGEP no informa si el personal de planta es permanente o eventual ni el código del reloj biométrico; el sistema infiere el tipo (sin fecha de fin o cargo electo = permanente) y usa el C.I. como código del reloj. **Revise ambos** tras importar. La separación de apellidos y nombres es referencial.",
+   "Los textos legales de las plantillas de memorándum provienen de los modelos del municipio y **no se validaron contra la normativa vigente**: la Unidad Jurídica debe revisarlos.",
    "El memorándum de **designación** no crea al servidor ni su contrato: registre primero al servidor en Personal (o impórtelo) y luego vincúlelo.",
    "El instalador de Windows (servicio) y el JB-Activador instalable **no pudieron ejecutarse en Windows durante el desarrollo**: pruébelos en una PC piloto (lista 12.7).",
    "El servicio usa una tarea programada de arranque (SYSTEM), no un servicio SCM nativo: no aparece en `services.msc` sino en el Programador de tareas, aunque se comporta igual (arranque sin sesión y reinicio automático).",
@@ -865,7 +919,7 @@ B(["Los textos legales de las plantillas de memorándum provienen de los modelos
 # ================================================================= ANEXO A
 SALTO()
 H("Anexo A. Manual del JB-Activador (emisor de licencias)")
-NOTE("**JB-Activador 1.2.0:** al abrirse muestra si la clave de su equipo **coincide** con la incorporada en JB-Personal (verde) o **no coincide** (rojo: las licencias no activarían). El activador se entrega **solo a su dueño** (nunca a GitHub ni a las entidades) junto con su `clave_privada.pem`: **respáldela fuera de la PC**. JB-Personal 1.3.3 acepta la clave vigente y la anterior, por lo que las licencias ya emitidas siguen válidas. Si en la PC existe una clave que no corresponde a la aplicación, el activador la reemplaza por la incluida y guarda la otra como .bak.", "Importante")
+NOTE("**JB-Activador 1.2.0:** al abrirse muestra si la clave de su equipo **coincide** con la incorporada en JB-Personal (verde) o **no coincide** (rojo: las licencias no activarían). El activador se entrega **solo a su dueño** (nunca a GitHub ni a las entidades) junto con su `clave_privada.pem`: **respáldela fuera de la PC**. JB-Personal 1.4.0 acepta la clave vigente y la anterior, por lo que las licencias ya emitidas siguen válidas. Si en la PC existe una clave que no corresponde a la aplicación, el activador la reemplaza por la incluida y guarda la otra como .bak.", "Importante")
 NOTE("Este anexo es **solo para el emisor** (Jaime Blanco). El JB-Activador y su clave privada **no se entregan a las entidades**.", "Confidencial")
 H("A.1 Qué es y cómo funciona", 2)
 P("El JB-Activador es una herramienta externa e independiente de JB-Personal. Con una **clave privada Ed25519** firma un «código de activación» que contiene: producto, nombre de la entidad, "

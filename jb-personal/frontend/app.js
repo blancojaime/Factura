@@ -177,31 +177,68 @@ V.inicio = async () => {
 };
 
 V.personal = async () => {
-  let q = "";
-  const cont = h("div", {});
+  let q = "", gestion = "";
+  const cont = h("div", {}), kp = h("div", { class: "kpis" });
   const cargar = async () => {
-    const lista = await api("/api/empleados?q=" + encodeURIComponent(q));
+    const lista = await api("/api/empleados?q=" + encodeURIComponent(q) + (gestion ? "&gestion=" + gestion : ""));
     cont.replaceChildren(tabla([{ t: "Código", f: (e) => e.codigo }, { t: "C.I.", f: (e) => e.ci + (e.complemento ? "-" + e.complemento : "") },
       { t: "Apellidos y nombres", f: (e) => e.apellidos + " " + e.nombres }, { t: "Cargo", f: (e) => e.cargo }, { t: "Unidad", f: (e) => e.unidad },
-      { t: "Modalidad", f: (e) => MOD[e.modalidad] || "" }, { t: "Haber/Honorario", n: 1, f: (e) => money(e.haber_basico) }, { t: "Ingreso", f: (e) => fdate(e.fecha_inicio) },
+      { t: "Tipo de personal", f: (e) => MOD[e.modalidad] || "" }, { t: "Haber/Honorario", n: 1, f: (e) => money(e.haber_basico) }, { t: "Inicio", f: (e) => fdate(e.fecha_inicio) },
       { t: "Estado", f: (e) => h("span", { class: "tag " + (e.activo ? "ok" : "mal") }, e.activo ? "Activo" : "Inactivo") },
       { t: "", f: (e) => h("button", { class: "sec", onclick: () => formEmpleado(e.id) }, "Ver / editar") }], lista));
   };
-  const file = h("input", { type: "file", accept: ".xlsx,.csv,.txt" });
-  const out = h("div", { class: "muted" });
+  const resumen = async () => {
+    const gs = await api("/api/personal/gestiones");
+    kp.replaceChildren(...gs.map((g) => h("div", { class: "kpi", style: "cursor:pointer;" + (String(g.gestion) === gestion ? "outline:2px solid var(--marron,#8b3a10)" : ""),
+      onclick: () => { gestion = String(g.gestion) === gestion ? "" : String(g.gestion); resumen(); cargar(); } },
+      "Gestión " + g.gestion, h("b", {}, g.personal), h("span", { class: "muted" }, `Perm. ${g.permanente} · Event. ${g.eventual} · Consult. ${g.consultor_linea}`))));
+    if (!gs.length) kp.replaceChildren(h("span", { class: "muted" }, "Aún no hay personal con contratos. Importe el Reporte de Personal del SIGEP."));
+  };
+  const uni = h("details", { class: "card" });
+  const cargarUnidades = async () => {
+    const us = await api("/api/unidades");
+    uni.replaceChildren(h("summary", {}, h("b", {}, `Nombres de las unidades (${us.length})`), " — el SIGEP solo entrega el código de la unidad: póngale su nombre aquí"),
+      tabla([{ t: "Código SIGEP", f: (x) => x.codigo }, { t: "Nombre de la unidad", f: (x) => h("input", { value: x.nombre, style: "min-width:340px", id: "un" + x.id }) },
+        { t: "", f: (x) => puede() ? h("button", { class: "sec", onclick: async () => { if (await accion(() => api("/api/unidades/" + x.id, { method: "PUT", json: { nombre: document.getElementById("un" + x.id).value } }), "Unidad actualizada")) { cargarUnidades(); cargar(); } } }, "Guardar") : "" }], us));
+  };
+  const file = h("input", { type: "file", accept: ".xlsx,.xlsm" });
+  const claves = h("input", { value: "ALCALDE,CONCEJAL,SUB ALCALDE,SECRETARIO MUNICIPAL", style: "min-width:340px" });
+  const prev = h("div", {}), out = h("pre", { class: "muted", style: "white-space:pre-wrap" });
+  const fdSigep = () => { const fd = new FormData(); fd.append("archivo", file.files[0]); fd.append("claves_permanentes", claves.value); return fd; };
+  const analizar = async () => {
+    if (!file.files[0]) return toast("Seleccione el reporte del SIGEP (.xlsx)", "err");
+    const r = await accion(() => api("/api/personal/sigep/analizar", { method: "POST", form: fdSigep() })); if (!r) return;
+    const marcas = r.gestiones.map((g) => h("label", { style: "display:inline-flex;align-items:center;gap:4px;margin-right:16px" }, h("input", { type: "checkbox", checked: true, value: g.gestion, class: "gsel" }), " " + g.gestion));
+    prev.replaceChildren(h("div", { class: "card" },
+      h("b", {}, "Vista previa del reporte (aún no se guardó nada)"),
+      h("p", {}, `${r.filas} filas · ${r.movimientos_validos} movimientos válidos · descartados: ${Object.entries(r.descartadas).map(([k, v]) => k + " " + v).join(", ") || "ninguno"}.`),
+      h("p", {}, `${r.personas} personas · ${r.vigencias} contratos/vigencias (Permanente ${r.vigencias_por_tipo.permanente} · Eventual ${r.vigencias_por_tipo.eventual} · Consultor en línea ${r.vigencias_por_tipo.consultor_linea}).`),
+      tabla([{ t: "Gestión", f: (g) => g.gestion }, { t: "Personal", n: 1, f: (g) => g.personal }, { t: "Permanente", n: 1, f: (g) => g.permanente },
+        { t: "Eventual", n: 1, f: (g) => g.eventual }, { t: "Consultor en línea", n: 1, f: (g) => g.consultor_linea }], r.gestiones),
+      r.avisos_total ? h("p", { class: "muted" }, `Avisos (${r.avisos_total}): ` + r.avisos.slice(0, 8).join(" · ")) : null,
+      h("p", {}, "Gestiones a importar: ", ...marcas),
+      h("button", { onclick: async () => {
+        const gs = [...prev.querySelectorAll(".gsel")].filter((c) => c.checked).map((c) => c.value);
+        if (!gs.length) return toast("Marque al menos una gestión", "err");
+        const fd = fdSigep(); fd.append("gestiones", gs.join(","));
+        const x = await accion(() => api("/api/personal/sigep/importar", { method: "POST", form: fd }), "Reporte SIGEP importado");
+        if (x) { cargarUnidades(); out.textContent = `Personas nuevas: ${x.personas_creadas} · actualizadas: ${x.personas_actualizadas} · contratos creados: ${x.contratos_creados} · actualizados: ${x.contratos_actualizados} · omitidos: ${x.contratos_omitidos}` + (x.avisos.length ? "\n" + x.avisos.join("\n") : ""); prev.replaceChildren(); resumen(); cargar(); }
+      } }, "Importar gestiones marcadas")));
+  };
   const vista = h("div", {}, h("h2", {}, "Personal y contratos"),
+    puede() ? h("div", { class: "card" },
+      h("b", {}, "Importar el Reporte de Personal del SIGEP (Excel)"),
+      h("p", { class: "muted", style: "margin:4px 0 8px" }, "Suba el reporte tal como lo descarga del SIGEP (con varias gestiones). El sistema lo separa por gestión y por tipo de personal (permanente, eventual y consultor en línea), crea a las personas y sus contratos, y la planilla de cada mes usa el contrato vigente en ese mes. Puede volver a importar un reporte más nuevo: se actualiza sin duplicar."),
+      h("div", { class: "row" }, h("label", {}, "Reporte SIGEP (.xlsx)", file),
+        h("label", {}, "Cargos que se tratan como PERMANENTES aunque tengan fecha de fin (separados por coma)", claves),
+        h("button", { onclick: analizar }, "Analizar reporte"))) : null, prev, out,
+    uni,
+    h("h3", {}, "Personal por gestión (clic en una gestión para filtrar)"), kp,
     h("div", { class: "card row" },
       h("label", {}, "Buscar", h("input", { oninput: (e) => { q = e.target.value; clearTimeout(vista._t); vista._t = setTimeout(cargar, 250); } })),
       puede() ? h("button", { onclick: () => formEmpleado(null) }, "Nuevo servidor") : null,
-      h("button", { class: "sec", onclick: () => descargar("/api/personal/plantilla", "plantilla_personal.xlsx") }, "Descargar plantilla Excel"),
-      puede() ? h("label", {}, "Importación masiva (.xlsx/.csv)", file) : null,
-      puede() ? h("button", { onclick: async () => {
-        if (!file.files[0]) return toast("Seleccione un archivo", "err");
-        const fd = new FormData(); fd.append("archivo", file.files[0]);
-        const r = await accion(() => api("/api/personal/importar", { method: "POST", form: fd }));
-        if (r) { out.textContent = `Creados: ${r.creados} · Actualizados: ${r.actualizados} · Errores: ${r.errores.length}` + (r.errores.length ? "\n" + r.errores.join("\n") : ""); out.style.whiteSpace = "pre-wrap"; cargar(); }
-      } }, "Importar") : null), out, cont);
-  await cargar();
+      h("button", { class: "sec", onclick: () => descargar("/api/personal/gestiones/reporte" + (gestion ? "?gestion=" + gestion : ""), "personal_por_gestion.xlsx") }, "Descargar personal por gestión (.xlsx)")), cont);
+  await Promise.all([resumen(), cargar(), cargarUnidades()]);
   return vista;
 };
 
@@ -258,7 +295,8 @@ async function formEmpleado(id) {
 }
 
 V.marcas = async () => {
-  const [lotes, nr, perfiles] = await Promise.all([api("/api/biometrico/lotes"), api(`/api/biometrico/no-reconocidos/${S.anio}/${S.mes}`), api("/api/biometrico/perfiles")]);
+  const [lotes, nr, perfiles, conc] = await Promise.all([api("/api/biometrico/lotes"), api(`/api/biometrico/no-reconocidos/${S.anio}/${S.mes}`), api("/api/biometrico/perfiles"),
+    api(`/api/biometrico/conciliacion/${S.anio}/${S.mes}`)]);
   const file = h("input", { type: "file", accept: ".xlsx,.csv,.txt,.dat" });
   const orden = h("select", {}, h("option", { value: "dmy" }, "día/mes/año (Bolivia)"), h("option", { value: "mdy" }, "mes/día/año"), h("option", { value: "ymd" }, "año/mes/día"));
   const perfil = h("select", {}, h("option", { value: "" }, "Automático (detectar estructura)"), perfiles.map((p) => h("option", { value: p.id }, p.nombre + (p.marca ? " · " + p.marca : ""))));
@@ -281,6 +319,10 @@ V.marcas = async () => {
       { t: "", f: (p) => (puede() ? h("button", { class: "sec", onclick: async () => { if (confirm("¿Eliminar el perfil?") && await accion(() => api("/api/biometrico/perfiles/" + p.id, { method: "DELETE" }), "Eliminado")) refrescar(); } }, "Eliminar") : "") }], perfiles)) : null,
     h("h3", {}, `Identificadores del reloj sin servidor asociado (${MESES[S.mes - 1]} ${S.anio})`), selPeriodo(refrescar),
     tabla([{ t: "ID en el reloj", f: (x) => x.identificador }, { t: "Marcas", n: 1, f: (x) => x.marcas }], nr),
+    h("h3", {}, `Personal con contrato en el mes SIN marcas del reloj (${conc.sin_marcas.length} de ${conc.con_contrato})`),
+    h("p", { class: "muted" }, "Compara el personal vigente según el SIGEP con el biométrico. Si alguien aparece aquí, revise que su «Código (ID reloj)» en la ficha sea el mismo número que usa el reloj; por defecto el sistema usa su C.I. (los consultores en línea no marcan y no se listan)."),
+    tabla([{ t: "Código", f: (x) => x.codigo }, { t: "C.I.", f: (x) => x.ci }, { t: "Servidor", f: (x) => x.empleado }, { t: "Tipo", f: (x) => MOD[x.modalidad] },
+      { t: "", f: (x) => h("button", { class: "sec", onclick: () => formEmpleado(x.id) }, "Corregir código") }], conc.sin_marcas),
     h("h3", {}, "Lotes importados"),
     tabla([{ t: "#", f: (l) => l.id }, { t: "Archivo", f: (l) => l.archivo }, { t: "Formato", f: (l) => l.formato }, { t: "Fecha", f: (l) => l.fecha.replace("T", " ") },
       { t: "Usuario", f: (l) => l.usuario }, { t: "Leídas", n: 1, f: (l) => l.leidas }, { t: "Nuevas", n: 1, f: (l) => l.nuevas }, { t: "Duplic.", n: 1, f: (l) => l.duplicadas },

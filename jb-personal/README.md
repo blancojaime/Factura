@@ -4,6 +4,11 @@
 
 Sistema para Gobiernos Autónomos Municipales: personal permanente, eventual y consultores en línea; importación de relojes biométricos de **distintas marcas**, motor de asistencia, permisos con boleta PDF, instructivos con cite correlativo, planillas, informe `.docx`, consolidado para la UAI/CGE (`.txt/.csv` y `.xlsx`), respaldos cifrados y **activación por licencia**.
 
+## Novedades de la versión 1.4.0
+* **Personal se carga con el Reporte de Personal del SIGEP (Excel)**, en lugar de la plantilla manual. El sistema lo lee como registro de movimientos (alta, modificación, baja, contrato, adenda, rescisión), descarta lo ANULADO/ELIMINADO y arma el **historial de contratos de cada persona por gestión** y por **tipo de personal** (permanente, eventual, consultor en línea). Vista previa antes de guardar, selección de gestiones, resumen y filtro por gestión, reporte «Personal por gestión» (.xlsx), reimportación sin duplicados.
+* **La planilla de cada mes usa el contrato vigente en ese mes** (haber, tipo de personal, altas y bajas). **Conciliación con el biométrico** en Marcaciones (personal con contrato sin marcas e IDs del reloj sin persona). Panel para poner nombre a las unidades del SIGEP. `datos_prueba/Reporte_Sigep_Personal_PRUEBA.xlsx`: reporte de prueba con la misma estructura y datos ficticios.
+* La clasificación permanente/eventual no viene en el SIGEP: se infiere (sin fecha de fin o cargos electos = permanente) y debe revisarse.
+
 ## Novedades de la versión 1.3.3
 * Corrige la **activación** («código inválido o alterado»): la aplicación acepta la clave de licencias vigente y la anterior; nuevo JB-Activador 1.2.0. El instalador reemplaza versiones anteriores de forma robusta (libera el puerto, abre la dirección con la versión para evitar copias viejas del navegador y avisa si responde otra versión).
 

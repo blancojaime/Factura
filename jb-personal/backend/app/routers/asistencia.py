@@ -142,6 +142,26 @@ def no_reconocidos(anio: int, mes: int, u: Usuario = Depends(LEE), db: Session =
     return [{"identificador": k, "marcas": v} for k, v in sorted(cuenta.items())]
 
 
+@router.get("/biometrico/conciliacion/{anio}/{mes}")
+def conciliacion(anio: int, mes: int, u: Usuario = Depends(LEE), db: Session = Depends(get_db)):
+    """Compara el personal con contrato vigente en el mes (p. ej. cargado desde el SIGEP) con las marcas del reloj."""
+    ini, fin = proceso.rango_mes(anio, mes)
+    con_marca = defaultdict(int)
+    for (ident,) in db.execute(select(Marca.identificador).where(
+            Marca.fecha_hora >= ini, Marca.fecha_hora < date(fin.year + (fin.month == 12), fin.month % 12 + 1, 1))):
+        con_marca[_ident(ident)] += 1
+    esperados, sin_marcas = 0, []
+    for e in db.execute(select(Empleado).order_by(Empleado.apellidos, Empleado.nombres)).scalars().unique():
+        c = proceso.contrato_del_mes(e, ini, fin)
+        if not c:
+            continue
+        esperados += 1
+        if not con_marca.get(_ident(e.codigo)) and c.modalidad != "CONSULTOR_LINEA":
+            sin_marcas.append({"id": e.id, "codigo": e.codigo, "empleado": e.nombre_completo, "ci": e.ci_completo,
+                               "modalidad": c.modalidad})
+    return {"con_contrato": esperados, "sin_marcas": sin_marcas, "ids_sin_personal": no_reconocidos(anio, mes, u, db)}
+
+
 @router.get("/marcas/{anio}/{mes}")
 def marcas(anio: int, mes: int, identificador: str = "", u: Usuario = Depends(LEE), db: Session = Depends(get_db)):
     ini, fin = proceso.rango_mes(anio, mes)

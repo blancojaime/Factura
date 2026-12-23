@@ -207,7 +207,25 @@ def del_feriado(fecha: date, u: Usuario = Depends(ESCRIBE), db: Session = Depend
 
 @router.get("/unidades")
 def unidades(u: Usuario = Depends(LEE), db: Session = Depends(get_db)):
-    return [{"id": x.id, "nombre": x.nombre} for x in db.execute(select(UnidadOrganizacional).order_by(UnidadOrganizacional.nombre)).scalars()]
+    return [{"id": x.id, "nombre": x.nombre, "codigo": x.codigo} for x in db.execute(select(UnidadOrganizacional).order_by(UnidadOrganizacional.nombre)).scalars()]
+
+
+@router.put("/unidades/{uid}")
+def renombrar_unidad(uid: int, d: dict, u: Usuario = Depends(ESCRIBE), db: Session = Depends(get_db)):
+    """Pone nombre a una unidad (p. ej. «Unidad SIGEP 5» -> «Dirección de Obras»). El código SIGEP se conserva."""
+    x = db.get(UnidadOrganizacional, uid)
+    if not x:
+        raise HTTPException(404, "Unidad no encontrada")
+    nombre = str(d.get("nombre", "")).strip()
+    if not nombre or len(nombre) > 200:
+        raise HTTPException(422, "Nombre requerido (máx. 200 caracteres)")
+    otra = db.execute(select(UnidadOrganizacional).where(UnidadOrganizacional.nombre == nombre, UnidadOrganizacional.id != uid)).scalars().first()
+    if otra:
+        raise HTTPException(409, "Ya existe otra unidad con ese nombre")
+    antes, x.nombre = x.nombre, nombre
+    log(db, u, "RENOMBRAR_UNIDAD", "unidad_organizacional", x.id, {"antes": antes, "despues": nombre})
+    db.commit()
+    return {"id": x.id, "nombre": x.nombre, "codigo": x.codigo}
 
 
 @router.post("/unidades")

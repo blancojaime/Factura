@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import re
 from datetime import date
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import or_, select
@@ -13,6 +14,7 @@ from ..db import get_db
 from ..models import MODALIDADES, Contrato, Empleado, Horario, UnidadOrganizacional, Usuario
 from ..security import ESCRIBE, LEE
 from ..services import personal as svc
+from ..services import sigep
 from ..services.consultas import CAUSALES
 from .deps import log, reprocesar
 
@@ -66,7 +68,7 @@ def _contrato(c: Contrato):
             "tasa_patronal": float(c.tasa_patronal) if c.tasa_patronal is not None else None,
             "fecha_inicio": c.fecha_inicio.isoformat(), "fecha_fin": c.fecha_fin.isoformat() if c.fecha_fin else None,
             "fecha_baja": c.fecha_baja.isoformat() if c.fecha_baja else None, "causal_baja": c.causal_baja,
-            "nro_documento": c.nro_documento}
+            "nro_documento": c.nro_documento, "origen": c.origen, "item": c.item, "cargo": c.cargo}
 
 
 def _emp(e: Empleado, detalle=True):
@@ -97,7 +99,8 @@ def _unidad(db: Session, nombre: str):
 
 
 @router.get("/empleados")
-def listar(q: str = "", modalidad: str = "", activo: bool | None = None, u: Usuario = Depends(LEE), db: Session = Depends(get_db)):
+def listar(q: str = "", modalidad: str = "", activo: bool | None = None, gestion: int | None = None,
+           u: Usuario = Depends(LEE), db: Session = Depends(get_db)):
     st = select(Empleado).order_by(Empleado.apellidos, Empleado.nombres)
     if q:
         like = f"%{q}%"
@@ -106,6 +109,19 @@ def listar(q: str = "", modalidad: str = "", activo: bool | None = None, u: Usua
     if activo is not None:
         st = st.where(Empleado.activo == activo)
     res = [_emp(e, False) for e in db.execute(st).scalars().unique()]
+    if gestion:                      # solo personal con contrato vigente en la gestión, mostrando el contrato de esa gestión
+        ini, fin = date(gestion, 1, 1), date(gestion, 12, 31)
+        sel = []
+        for r in res:
+            e = db.get(Empleado, r["id"])
+            cs = [c for c in e.contratos if c.fecha_inicio <= fin and ((c.fecha_baja or c.fecha_fin) is None or (c.fecha_baja or c.fecha_fin) >= ini)]
+            if not cs:
+                continue
+            c = max(cs, key=lambda x: x.fecha_inicio)
+            r.update(modalidad=c.modalidad, haber_basico=float(c.haber_basico), fecha_inicio=c.fecha_inicio.isoformat(),
+                     fecha_baja=c.fecha_baja.isoformat() if c.fecha_baja else None, cargo=c.cargo or r["cargo"])
+            sel.append(r)
+        res = sel
     if modalidad:
         res = [r for r in res if r["modalidad"] == modalidad]
     return res
@@ -221,3 +237,49 @@ async def importar(archivo: UploadFile = File(...), u: Usuario = Depends(ESCRIBE
         raise HTTPException(422, str(e))
     db.commit()
     return r
+
+
+# ------------------------------------------------------------------ Reporte de Personal del SIGEP (v1.4)
+async def _leer(archivo: UploadFile) -> bytes:
+    data = await archivo.read()
+    if len(data) > 30_000_000:
+        raise HTTPException(413, "Archivo demasiado grande (máx. 30 MB)")
+    return data
+
+
+@router.post("/personal/sigep/analizar")
+async def sigep_analizar(archivo: UploadFile = File(...), claves_permanentes: str = Form(sigep.CARGOS_PERMANENTES_DEF),
+                         u: Usuario = Depends(ESCRIBE)):
+    """Vista previa: lee el reporte y muestra cuánto personal hay por gestión y tipo, sin guardar nada."""
+    try:
+        return sigep.analizar(archivo.filename or "sigep.xlsx", await _leer(archivo), claves_permanentes)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+
+
+@router.post("/personal/sigep/importar")
+async def sigep_importar(archivo: UploadFile = File(...), gestiones: str = Form(""),
+                         claves_permanentes: str = Form(sigep.CARGOS_PERMANENTES_DEF),
+                         u: Usuario = Depends(ESCRIBE), db: Session = Depends(get_db)):
+    """Importa el reporte: crea/actualiza personas y sus contratos (vigencias) por gestión. 'gestiones' = '2025,2026' o vacío (todas)."""
+    try:
+        gs = [int(x) for x in re.split(r"[,; ]+", gestiones.strip()) if x]
+    except ValueError:
+        raise HTTPException(422, "Gestiones inválidas")
+    try:
+        r = sigep.importar(db, archivo.filename or "sigep.xlsx", await _leer(archivo), u.username, gs or None, claves_permanentes)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    db.commit()
+    return r
+
+
+@router.get("/personal/gestiones")
+def gestiones(u: Usuario = Depends(LEE), db: Session = Depends(get_db)):
+    return sigep.resumen_gestiones(db)
+
+
+@router.get("/personal/gestiones/reporte")
+def gestiones_reporte(gestion: int | None = None, u: Usuario = Depends(LEE), db: Session = Depends(get_db)):
+    return Response(sigep.reporte_gestiones_xlsx(db, [gestion] if gestion else None), media_type=XLSX,
+                    headers={"Content-Disposition": 'attachment; filename="personal_por_gestion.xlsx"'})

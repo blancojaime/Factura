@@ -71,3 +71,7 @@ Automáticas: `cd backend && python -m pytest tests -q` → **183 pruebas** (SQL
 Automáticas (`tests/test_zy_contratos.py`, `tests/test_zz_archivo.py`, migración v1.2→v1.3):
 fechas de fin (fin de mes, bisiesto, días), monto en letras, códigos CT-EV/CT-CIL/AD01…, no reutilización de números anulados, efecto en planilla (marzo/2027: ingreso el 15 → 16 días), modelos .docx propios (marcadores partidos en varios runs, `[COMPLETAR]`), reporte PDF resumen, vencimientos, carga de archivos (rechazo de ejecutables renombrados, vacíos, >10 MB), estados VENCIDO/POR_VENCER/NO_APLICA, reportes PDF/Word/Excel, roles 403, bitácora íntegra y bloqueo por licencia.
 Manuales: capítulo 14.4c del manual Word/PDF.
+
+
+## Pruebas del reporte SIGEP (v1.4)
+Use `datos_prueba/Reporte_Sigep_Personal_PRUEBA.xlsx` (ficticio). Analizar → 63 filas, 62 válidas, 19 personas, 40 vigencias (2024: 9 · 2025: 18 · 2026: 19). Importar todo y reimportar → 0 nuevos, sin duplicados. C.I. `9200099-1S` → complemento 1S. Consultor con adenda continua → un contrato con el fin ampliado. Excel ajeno → error «No parece un Reporte de Personal del SIGEP».

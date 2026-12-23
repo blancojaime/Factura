@@ -113,3 +113,7 @@ Fuente única: `liquidacion` (calculada por `motor.liquidar_mes`). Planillas, in
 * Retenciones de consultores (IT/IVA/RC‑IVA por factura) y bono de antigüedad automático **no** se calculan: el bono y el RC‑IVA son datos de entrada.
 * La restauración en SQLite/PostgreSQL requiere que no haya otros usuarios operando; se recomienda reiniciar el servicio después.
 * La frontera de una sola marca en el turno es heurística (§4.1); un retorno de almuerzo antes de las 13:15 se interpreta como salida de la mañana y se marca como *omisión* para su regularización.
+
+
+## Importación del reporte SIGEP (v1.4)
+`services/sigep.py`: lee el Excel (`leer_filas`), `construir` convierte los movimientos en vigencias por persona (planta: Alta/Modificación abren, Baja cierra; consultores: Registro Contrato, Adenda fusionada si es continua y de igual honorario, Rescisión), clasifica PERMANENTE/EVENTUAL (sin fecha de fin o cargo electo → permanente), asigna gestiones (años cubiertos) y resume; `analizar` (vista previa) e `importar` (crea/actualiza `empleado` y `contrato`, con `origen='SIGEP'`; un contrato de origen MANUAL no se sobrescribe). `contrato` gana `origen`, `item` y `cargo` (migración automática). Endpoints: `POST /api/personal/sigep/analizar|importar`, `GET /api/personal/gestiones[/reporte]`, `GET /api/empleados?gestion=`, `GET /api/biometrico/conciliacion/{anio}/{mes}`, `PUT /api/unidades/{id}`. La planilla ya elegía el contrato vigente de cada mes (`contrato_del_mes`).

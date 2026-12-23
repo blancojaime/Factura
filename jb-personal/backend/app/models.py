@@ -156,6 +156,10 @@ class Contrato(Base):
     fecha_baja: Mapped[date | None] = mapped_column(Date, nullable=True)     # desvinculación efectiva
     causal_baja: Mapped[str] = mapped_column(String(40), default="")         # RENUNCIA/CONCLUSION_CONTRATO/DESTITUCION/...
     nro_documento: Mapped[str] = mapped_column(String(60), default="")      # memorándum / contrato
+    # v1.4: datos que provienen del Reporte de Personal del SIGEP
+    origen: Mapped[str] = mapped_column(String(10), default="MANUAL", server_default=text("'MANUAL'"))   # MANUAL / SIGEP
+    item: Mapped[str] = mapped_column(String(10), default="", server_default=text("''"))               # ítem presupuestario
+    cargo: Mapped[str] = mapped_column(String(200), default="", server_default=text("''"))             # cargo / función de la vigencia
     empleado: Mapped[Empleado] = relationship(back_populates="contratos")
 
 
