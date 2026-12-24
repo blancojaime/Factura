@@ -2,30 +2,22 @@
  "id": 6,
  "slug": "importar_personal",
  "modulo": "B",
- "titulo": "Importar personal desde Excel o CSV",
+ "titulo": "Importar el personal desde el reporte del SIGEP",
  "siguiente": "Importar marcaciones del reloj biométrico",
  "pasos": [
   {
-   "texto": "Cuando hay que registrar a decenas de personas, no conviene hacerlo una por una. En este video aprenderá a cargar todo el personal de una sola vez desde una planilla de Excel o un archivo CSV.",
+   "texto": "En este video aprenderá a cargar a todo el personal de la entidad desde el Reporte de Personal del SIGEP, en formato Excel. El sistema lo separa por gestiones y por tipo de personal: permanente, eventual y consultor en línea.",
    "acciones": [
     {
      "ir": "Personal"
-    }
-   ]
-  },
-  {
-   "texto": "Primero descargue la plantilla. En la pantalla Personal, pulse Descargar plantilla Excel. Se guarda un archivo con las columnas que el sistema espera, y una fila de ejemplo.",
-   "acciones": [
-    {
-     "click": "button:text-is(\"Descargar plantilla Excel\")"
     },
     {
-     "esperar": 1500
+     "resaltar": ".card >> nth=0"
     }
    ]
   },
   {
-   "texto": "Abra la plantilla en Excel y llene una fila por persona. Las columnas son: código del reloj, cédula, complemento, nombres, apellidos, cargo, unidad organizacional, modalidad, partida, haber básico, bono de antigüedad, fecha de ingreso, fecha de fin, estado y número de memorándum o contrato.",
+   "texto": "El reporte del SIGEP es un registro de movimientos: cada fila es un alta, una modificación, una baja, un contrato, una adenda o una rescisión, de varias gestiones. No hace falta preparar ninguna planilla: use el reporte tal como lo descarga del SIGEP.",
    "acciones": [
     {
      "esperar": 2500
@@ -33,7 +25,7 @@
    ]
   },
   {
-   "texto": "Tenga en cuenta tres reglas. La modalidad debe escribirse como Permanente, Eventual o Consultor en Línea. Las fechas van en formato día, mes y año. Y el código del reloj y la cédula no se pueden repetir entre personas.",
+   "texto": "Con esos movimientos, JB-Personal arma el historial de contratos de cada persona: desde qué fecha trabajó, hasta cuándo, con qué cargo y con qué haber. Los movimientos anulados o eliminados se descartan solos.",
    "acciones": [
     {
      "esperar": 2500
@@ -41,52 +33,27 @@
    ]
   },
   {
-   "texto": "Ya con el archivo listo, vuelva al sistema. En Importación masiva, pulse el selector de archivo y elija su planilla. Puede ser un archivo de Excel, o un CSV separado por punto y coma.",
-   "acciones": [
-    {
-     "archivo": [
-      "input[type=file]",
-      "/home/user/Factura/jb-personal/capacitacion/datos/personal_demo.xlsx"
-     ]
-    },
-    {
-     "esperar": 1500
-    }
-   ]
-  },
-  {
-   "texto": "Luego pulse Importar. El sistema revisa cada fila, crea a las personas nuevas y actualiza a las que ya existían, identificándolas por su cédula.",
-   "acciones": [
-    {
-     "click": "button:text-is(\"Importar\")"
-    },
-    {
-     "esperar": 2500
-    }
-   ]
-  },
-  {
-   "texto": "Al terminar, un mensaje indica cuántas personas se crearon, cuántas se actualizaron y cuántos errores hubo. Si hay errores, el sistema los lista con el número de fila y el motivo, para que los corrija en el archivo y vuelva a importarlo. Las filas correctas ya quedan guardadas.",
-   "acciones": [
-    {
-     "resaltar": ".muted[style*=pre-wrap]"
-    },
-    {
-     "esperar": 2000
-    }
-   ]
-  },
-  {
-   "texto": "Verifique la carga buscando a alguna de las personas importadas. Como ve, aparecen con su unidad y su modalidad. Las unidades nuevas se crearon automáticamente.",
+   "texto": "Pulse el selector de archivo y elija el reporte del SIGEP. En este ejemplo usamos un reporte de prueba, con personas ficticias.",
    "acciones": [
     {
      "quitar": 0
     },
     {
-     "llenar": [
-      "input >> nth=0",
-      "Demostración"
+     "archivo": [
+      "input[type=file]",
+      "/home/user/Factura/jb-personal/datos_prueba/Reporte_Sigep_Personal_PRUEBA.xlsx"
      ]
+    },
+    {
+     "esperar": 1500
+    }
+   ]
+  },
+  {
+   "texto": "Pulse Analizar reporte. Atención: en este paso todavía no se guarda nada. El sistema solo le muestra una vista previa de lo que encontró.",
+   "acciones": [
+    {
+     "click": "button:text-is(\"Analizar reporte\")"
     },
     {
      "esperar": 2000
@@ -94,37 +61,156 @@
    ]
   },
   {
-   "texto": "Antes de importar, descargue siempre la plantilla oficial desde la pantalla de Personal. Así se asegura de que las columnas tengan los nombres correctos y estén en el orden que el sistema espera.",
+   "texto": "Arriba ve cuántas filas tenía el reporte, cuántas eran válidas y cuántas se descartaron. Luego, el número de personas y de contratos, divididos en permanente, eventual y consultor en línea.",
    "acciones": [
+    {
+     "resaltar": ".card:has-text(\"Vista previa\")"
+    },
+    {
+     "esperar": 3000
+    }
+   ]
+  },
+  {
+   "texto": "La tabla separa al personal por gestión. Por ejemplo, vemos cuántas personas trabajaron en dos mil veinticuatro, en dos mil veinticinco y en dos mil veintiséis, y de qué tipo era cada una. Así puede verificar que los números tengan sentido antes de importar.",
+   "acciones": [
+    {
+     "resaltar": ".card:has-text(\"Vista previa\") table"
+    },
+    {
+     "esperar": 3500
+    }
+   ]
+  },
+  {
+   "texto": "Debajo marque las gestiones que quiere cargar. Puede importar todas, o solo la gestión actual si no necesita el historial. Cuando esté listo, pulse Importar gestiones marcadas.",
+   "acciones": [
+    {
+     "quitar": 0
+    },
+    {
+     "resaltar": ".gsel >> nth=0"
+    },
+    {
+     "esperar": 2000
+    },
+    {
+     "quitar": 0
+    },
+    {
+     "click": "button:text-is(\"Importar gestiones marcadas\")"
+    },
     {
      "esperar": 2500
     }
    ]
   },
   {
-   "texto": "Si una fila tiene un problema, por ejemplo una cédula repetida o una fecha mal escrita, el sistema no la rechaza en silencio: le muestra un informe con el número de fila y el motivo, para que lo corrija en el archivo y lo vuelva a importar.",
+   "texto": "El sistema informa cuántas personas nuevas creó, cuántas actualizó y cuántos contratos registró. Si más adelante sube un reporte más reciente, lo actualiza sin duplicar a nadie, porque identifica a cada persona por su cédula.",
    "acciones": [
     {
-     "esperar": 2500
+     "resaltar": "pre.muted"
+    },
+    {
+     "esperar": 3000
     }
    ]
   },
   {
-   "texto": "Las personas que ya existen se actualizan y las nuevas se crean, de modo que puede volver a importar el mismo archivo sin duplicar a nadie. Revise siempre el resultado en la lista de Personal.",
+   "texto": "Debajo aparece el personal por gestión, con tres tarjetas. Haga clic en una gestión, por ejemplo dos mil veinticinco, y la lista muestra solo a quienes tuvieron contrato ese año, con el haber y el tipo de personal que tenían entonces.",
    "acciones": [
     {
-     "esperar": 2500
+     "quitar": 0
+    },
+    {
+     "click": ".kpi:has-text(\"Gestión 2025\")"
+    },
+    {
+     "esperar": 3500
     }
    ]
   },
   {
-   "texto": "Un consejo final: antes de una importación grande, haga un respaldo desde la opción Respaldos, que veremos más adelante. Así podrá volver atrás ante cualquier imprevisto. Gracias por su atención, y nos vemos en el siguiente video.",
+   "texto": "Este dato es clave para las planillas. Cuando procese un mes, el sistema usa el contrato que estaba vigente en ese mes: su haber, su tipo de personal, y si ya no trabajaba, no lo incluye. Por eso, después de importar, debe volver a procesar los periodos que ya tenía calculados.",
    "acciones": [
+    {
+     "bajar": 300
+    },
+    {
+     "esperar": 3000
+    }
+   ]
+  },
+  {
+   "texto": "Una advertencia importante: el SIGEP no indica si una persona de planta es permanente o eventual. El sistema lo deduce: si el contrato no tiene fecha de fin, o si el cargo es de alcalde, concejal o similar, lo considera permanente. Revise este resultado, y si necesita cambiarlo, ajuste los cargos en el recuadro de la pantalla, y vuelva a importar.",
+   "acciones": [
+    {
+     "bajar": -300
+    },
+    {
+     "esperar": 3000
+    }
+   ]
+  },
+  {
+   "texto": "El SIGEP tampoco informa el nombre de las unidades, solo su código. Abra el panel Nombres de las unidades y escriba el nombre real de cada una, por ejemplo Dirección Administrativa, y pulse Guardar.",
+   "acciones": [
+    {
+     "click": "details.card summary"
+    },
+    {
+     "esperar": 1200
+    },
     {
      "llenar": [
-      "input >> nth=0",
-      ""
+      "details input >> nth=0",
+      "Dirección Administrativa"
      ]
+    },
+    {
+     "click": "details button:text-is(\"Guardar\") >> nth=0"
+    },
+    {
+     "esperar": 2000
+    }
+   ]
+  },
+  {
+   "texto": "Con el botón Descargar personal por gestión obtiene un archivo de Excel con una hoja por cada gestión, ideal para presentar la nómina histórica del personal.",
+   "acciones": [
+    {
+     "resaltar": "button:has-text(\"Descargar personal por gestión\")"
+    },
+    {
+     "esperar": 2500
+    }
+   ]
+  },
+  {
+   "texto": "Finalmente, entre a Marcaciones. Al final de la pantalla, el sistema compara al personal con contrato en el mes con las marcas del reloj, y le muestra quiénes no tienen marcas. Por defecto, el código del reloj de cada persona es su cédula. Si el reloj usa otro número, corríjalo en la ficha.",
+   "acciones": [
+    {
+     "quitar": 0
+    },
+    {
+     "ir": "Marcaciones"
+    },
+    {
+     "bajar": 700
+    },
+    {
+     "esperar": 3500
+    }
+   ]
+  },
+  {
+   "texto": "Un consejo final: antes de una importación grande, haga un respaldo desde la opción Respaldos. Gracias por su atención, y nos vemos en el siguiente video.",
+   "acciones": [
+    {
+     "bajar": -700
+    },
+    {
+     "esperar": 1000
     }
    ]
   }
