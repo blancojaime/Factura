@@ -1,6 +1,6 @@
 # Videos de capacitación JB-Personal (v1.3.3)
 
-24 videos (2–3,5 min c/u) con voz y subtítulos incrustados; cada ZIP incluye también los `.srt`.
+24 videos (2–4 min c/u) con voz y subtítulos incrustados; cada ZIP incluye también los `.srt`.
 Datos ficticios. Descargue cada módulo con el botón *Download raw file* de GitHub.
 
 | Módulo | Videos | Archivo |
