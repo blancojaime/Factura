@@ -81,7 +81,7 @@ guardar({"id": 6, "slug": "importar_personal", "modulo": "B", "titulo": "Importa
  {"texto": "Una advertencia importante: el SIGEP no indica si una persona de planta es permanente o eventual. El sistema lo deduce: si el contrato no tiene fecha de fin, o si el cargo es de alcalde, concejal o similar, lo considera permanente. Revise este resultado, y si necesita cambiarlo, ajuste los cargos en el recuadro de la pantalla, y vuelva a importar.",
   "acciones": [{"bajar": -300}, {"esperar": 3000}]},
  {"texto": "El SIGEP tampoco informa el nombre de las unidades, solo su código. Abra el panel Nombres de las unidades y escriba el nombre real de cada una, por ejemplo Dirección Administrativa, y pulse Guardar.",
-  "acciones": [{"click": "details.card summary"}, {"esperar": 1200}, {"llenar": ["details input >> nth=0", "Dirección Administrativa"]}, {"click": "details button:text-is(\"Guardar\") >> nth=0"}, {"esperar": 2000}]},
+  "acciones": [{"click": "details.card summary"}, {"esperar": 1200}, {"llenar": ["details input >> nth=3", "Dirección Administrativa"]}, {"click": "details button:text-is(\"Guardar\") >> nth=3"}, {"esperar": 2000}]},
  {"texto": "Con el botón Descargar personal por gestión obtiene un archivo de Excel con una hoja por cada gestión, ideal para presentar la nómina histórica del personal.",
   "acciones": [{"resaltar": "button:has-text(\"Descargar personal por gestión\")"}, {"esperar": 2500}]},
  {"texto": "Finalmente, entre a Marcaciones. Al final de la pantalla, el sistema compara al personal con contrato en el mes con las marcas del reloj, y le muestra quiénes no tienen marcas. Por defecto, el código del reloj de cada persona es su cédula. Si el reloj usa otro número, corríjalo en la ficha.",

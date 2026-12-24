@@ -163,12 +163,12 @@
     },
     {
      "llenar": [
-      "details input >> nth=0",
+      "details input >> nth=3",
       "Dirección Administrativa"
      ]
     },
     {
-     "click": "details button:text-is(\"Guardar\") >> nth=0"
+     "click": "details button:text-is(\"Guardar\") >> nth=3"
     },
     {
      "esperar": 2000
