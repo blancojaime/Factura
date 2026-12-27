@@ -1,9 +1,14 @@
 SIIM 2026 - COMO INSTALAR (resumen)
 ===================================
-OPCION A (recomendada): descargue "SIIM2026_Setup_1.0.1.exe" desde la pagina de Releases del repositorio
+OPCION A (recomendada): descargue "SIIM2026_Setup_1.0.2.exe" desde la pagina de Releases del repositorio
    (https://github.com/blancojaime/Factura/releases/tag/siim2026-ultima-version), haga doble clic, presione "Instalar" y "Finalizar".
 OPCION B (sin instalar): descargue "SIIM2026_Portable.zip", DESCOMPRIMA TODO (clic derecho > Extraer todo) y abra SIIM2026.exe.
 
 ERROR "Failed to load Python DLL ... build\siim2026\_internal\python312.dll":
    Se abrio el SIIM2026.exe de la carpeta "build", que es temporal. El programa correcto esta en "dist\SIIM2026\"
    o se obtiene con el instalador. No ejecute nada dentro de "build". Tampoco ejecute el .exe dentro del ZIP sin extraerlo.
+
+ACTIVACION (licencias)
+   Cada PC muestra un CODIGO DE INSTALACION en la pantalla de Activacion. Envielo a su proveedor; el proveedor lo emite con
+   "SIIM2026_Emisor_Licencias.exe" (solo para el proveedor) y le devuelve un archivo .siimlic que se carga en Activacion.
+   Ver "Manual de Licencias".

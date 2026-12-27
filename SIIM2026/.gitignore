@@ -9,3 +9,5 @@ dist/
 *.siimbak
 license_priv*.pem
 .siim_vendor/
+CLAVE_PRIVADA*
+license_private.pem

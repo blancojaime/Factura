@@ -29,13 +29,19 @@ jobs:
         run: dist\SIIM2026\SIIM2026.exe --selftest
       - run: choco install innosetup -y --no-progress
       - run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\siim2026.iss'
+      - name: Emisor de licencias (un solo .exe)
+        shell: pwsh
+        run: |
+          pyinstaller --noconfirm --clean licenciador.spec
+          $p = Start-Process -FilePath "dist\SIIM2026_Emisor_Licencias.exe" -ArgumentList "--selftest" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Autoprueba del emisor falló" }
       - name: Versión portable (zip)
         shell: pwsh
         run: Compress-Archive -Path dist\SIIM2026\* -DestinationPath dist\SIIM2026_Portable.zip -Force
       - name: Capturas reales del instalador (mejor esfuerzo)
         continue-on-error: true
         shell: pwsh
-        run: ./tools/ci_capturas.ps1 -Setup "$PWD\dist\SIIM2026_Setup_1.0.1.exe" -Out "$PWD\docs\img"
+        run: ./tools/ci_capturas.ps1 -Setup "$PWD\dist\SIIM2026_Setup_1.0.2.exe" -Out "$PWD\docs\img"
       - name: Guardar capturas en el repositorio
         continue-on-error: true
         shell: bash
@@ -49,11 +55,12 @@ jobs:
         working-directory: .
         run: |
           gh release delete siim2026-ultima-version -y --cleanup-tag || true
-          gh release create siim2026-ultima-version SIIM2026/dist/SIIM2026_Setup_1.0.1.exe SIIM2026/dist/SIIM2026_Portable.zip SIIM2026/LEEME_INSTALACION.txt \
-            --target "${GITHUB_SHA}" --title "SIIM 2026 – última versión" --notes "Instalador de un clic (Setup) y versión portable (zip). Compilado y autoprobado en Windows por GitHub Actions." --prerelease
+          gh release create siim2026-ultima-version SIIM2026/dist/SIIM2026_Setup_1.0.2.exe SIIM2026/dist/SIIM2026_Portable.zip SIIM2026/dist/SIIM2026_Emisor_Licencias.exe SIIM2026/LEEME_INSTALACION.txt \
+            --target "${GITHUB_SHA}" --title "SIIM 2026 – última versión" --notes "SIIM2026_Setup: instalador de un clic. SIIM2026_Portable.zip: sin instalar. SIIM2026_Emisor_Licencias.exe: herramienta del PROVEEDOR para emitir licencias (no entregar a los clientes). Compilado y autoprobado en Windows por GitHub Actions." --prerelease
       - uses: actions/upload-artifact@v4
         with:
           name: SIIM2026-Setup
           path: |
             SIIM2026/dist/SIIM2026_Setup_*.exe
             SIIM2026/dist/SIIM2026_Portable.zip
+            SIIM2026/dist/SIIM2026_Emisor_Licencias.exe

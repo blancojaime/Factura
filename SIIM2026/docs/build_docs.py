@@ -503,6 +503,9 @@ def main():
     md2 = pruebas()
     mdrender.to_pdf(md2, OUT / "2_Manual_de_Pruebas_y_Capacitacion_SIIM2026.pdf", "Manual de Pruebas\ny Capacitación", "23 ejercicios completos con datos y resultados esperados\nPlan de capacitación, evaluación y acta de aceptación", HERE)
     mdrender.to_docx(md2, OUT / "2_Manual_de_Pruebas_y_Capacitacion_SIIM2026.docx", "Manual de Pruebas y Capacitación", HERE)
+    ml = (HERE / "manual_licencias.md").read_text(encoding="utf-8")
+    mdrender.to_pdf(ml, OUT / "4_Manual_de_Licencias_SIIM2026.pdf", "Manual de Licencias", "Emisor de licencias y activación de SIIM 2026\nSólo para el proveedor", HERE)
+    mdrender.to_docx(ml, OUT / "4_Manual_de_Licencias_SIIM2026.docx", "Manual de Licencias", HERE)
     print("listo:", [p.name for p in OUT.iterdir()])
 
 
