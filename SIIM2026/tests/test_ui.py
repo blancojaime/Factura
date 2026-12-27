@@ -112,30 +112,32 @@ def test_editor_tablas_mantenimiento(win):
         assert e.tabla.columnCount() == len(TABLAS[k]["campos"])
 
 
-def test_arranque_completo_primer_uso(qapp, tmp_path, monkeypatch):
-    """Recorre siim.main.run(): configuración inicial → activación (prueba) → ingreso → ventana principal."""
-    monkeypatch.setenv("SIIM_HOME", str(tmp_path))
-    from PySide6.QtWidgets import QDialog
-    from siim import main as M
-    from siim.core import security
-    from siim.ui import acceso
-
-    vistos = []
-
-    def fake_exec(self):
-        n = type(self).__name__
-        vistos.append(n)
-        if n == "FirstRun":
-            self.datos = ("GAM Prueba", "Admin", "admin", "Clave2026x")
-        elif n == "Login":
-            self.session = security.login(self.db, "admin", "Clave2026x")
-        return QDialog.DialogCode.Accepted
-
-    monkeypatch.setattr(QDialog, "exec", fake_exec)
-    monkeypatch.setattr(QApplication, "exec", lambda *a: 0)
-    monkeypatch.setattr("siim.ui.main_window.MainWindow.show", lambda self: None)
-    monkeypatch.setattr("PySide6.QtWidgets.QApplication.__init__", lambda self, *a, **k: None) if False else None
-    import sys
-    monkeypatch.setattr(sys, "argv", ["siim"])
-    assert M.run() == 0
-    assert "FirstRun" in vistos and "Login" in vistos
+def test_arranque_completo_primer_uso(tmp_path):
+    """Recorre siim.main.run() en un proceso aparte (así un cierre abrupto de Qt no afecta a pytest):
+    configuración inicial → activación (prueba) → ingreso → ventana principal."""
+    import subprocess, sys, textwrap
+    from pathlib import Path
+    code = textwrap.dedent(f"""
+        import os, sys
+        os.environ["QT_QPA_PLATFORM"] = "offscreen"; os.environ["SIIM_HOME"] = {str(tmp_path)!r}
+        sys.path.insert(0, {str(Path(__file__).resolve().parent.parent)!r})
+        sys.argv = ["siim"]
+        from PySide6.QtWidgets import QApplication, QDialog
+        from siim import main as M
+        from siim.core import security
+        vistos = []
+        def fake_exec(self):
+            n = type(self).__name__; vistos.append(n)
+            if n == "FirstRun": self.datos = ("GAM Prueba", "Admin", "admin", "Clave2026x")
+            elif n == "Login": self.session = security.login(self.db, "admin", "Clave2026x")
+            return QDialog.DialogCode.Accepted
+        QDialog.exec = fake_exec
+        QApplication.exec = lambda *a: 0
+        import siim.ui.main_window as W
+        W.MainWindow.show = lambda self: None
+        code = M.run()
+        assert code == 0 and "FirstRun" in vistos and "Login" in vistos, (code, vistos)
+        print("ARRANQUE OK", vistos); sys.stdout.flush(); os._exit(0)
+    """)
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120)
+    assert "ARRANQUE OK" in r.stdout, r.stdout + r.stderr
