@@ -5,7 +5,7 @@ import sys
 from datetime import date, timedelta
 
 from PySide6.QtCore import QDate, Qt
-from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDateEdit, QFileDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMessageBox, QPlainTextEdit, QPushButton,
+from PySide6.QtWidgets import (QInputDialog, QApplication, QCheckBox, QComboBox, QDateEdit, QFileDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMessageBox, QPlainTextEdit, QPushButton,
                                QSpinBox, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget, QHeaderView, QAbstractItemView)
 
 from . import APP_NAME, __version__, core
@@ -210,6 +210,25 @@ class Ventana(QMainWindow):
             msg(self, f"Clave encontrada e importada:\n{p}")
         self.pintar_clave()
         return True
+
+    def pedir_contrasena(self, primera=False):
+        """Clave de firma incluida en el programa: se desbloquea una sola vez con la contraseña del proveedor."""
+        if core.paquete_clave_path() is None:
+            return False
+        for _ in range(5):
+            txt, ok = QInputDialog.getText(self, "Contraseña del emisor", "Escriba la contraseña del emisor de licencias\n(la recibió del desarrollador; se pide una sola vez):", QLineEdit.Password)
+            if not ok:
+                return False
+            try:
+                self.priv = core.activar_clave_incluida(txt)
+            except core.LicError as e:
+                msg(self, str(e), True)
+                continue
+            self.pintar_clave()
+            if not primera:
+                msg(self, "Clave de firma lista.")
+            return True
+        return False
 
     def pintar_clave(self):
         if self.priv is None:

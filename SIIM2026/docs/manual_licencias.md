@@ -105,6 +105,7 @@ Para comprobar el estado en cualquier momento: *Utilitarios ▸ Licencia / activ
 | SIIM responde «emitida para otro equipo» | El código era de otra PC | Pida el código de **esa** PC y emita de nuevo |
 | «Esta compilación no tiene clave pública de licencias» | Instalador antiguo (1.0.1 o anterior) sin clave | Instale la versión más reciente del Release (1.1.0 o posterior) |
 | El emisor muestra «NO corresponde a la clave pública de SIIM 2026» (huella distinta) | Se está usando una clave que no es la de SIIM 2026 (por ejemplo una generada con «Generar clave NUEVA») | Pestaña 4: **Buscar clave automáticamente** o **Importar clave privada…** con `CLAVE_PRIVADA_SIIM_NO_COMPARTIR.pem`. La huella correcta de SIIM 2026 es **3202-5F2D-8300-8AC9** |
+| El emisor dice «NO corresponde…» aunque la huella sea 3202-5F2D-8300-8AC9 | Emisor 1.1.0: comparaba el archivo de clave por texto y Windows cambia los saltos de línea | Use el emisor 1.1.1 o posterior (compara la clave por su contenido) |
 | SIIM responde «La licencia fue firmada con otra clave (huella …)» | La licencia se emitió con una clave distinta a la de la aplicación | Emita de nuevo con la clave correcta (huella 3202-5F2D-8300-8AC9) |
 | Perdió la clave privada | — | Restaure su copia de seguridad. Si no existe: genere una clave nueva y solicite al desarrollador recompilar SIIM 2026 con la nueva clave pública; los clientes deberán reinstalar |
 | Windows bloquea el emisor | Programa sin firma digital | *Más información ▸ Ejecutar de todas formas* |

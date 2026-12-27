@@ -85,3 +85,9 @@ def test_autoprueba_del_emisor_con_clave_publica_incrustada(monkeypatch):
     from licenciador import app
     monkeypatch.setattr(core, "resource_pub_pem", lambda: core.pub_pem(core.generate_new()) if False else b"x")
     assert app.selftest() == 0
+
+
+def test_pem_con_crlf_sigue_coincidiendo(vend, monkeypatch):
+    """Windows convierte el .pem a CRLF al clonar el repositorio: la comparación de claves no debe depender de eso."""
+    monkeypatch.setattr(core, "resource_pub_pem", lambda: core.pub_pem(vend).replace(b"\n", b"\r\n"))
+    assert core.clave_coincide_con_app(vend)

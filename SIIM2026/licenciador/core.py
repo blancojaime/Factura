@@ -64,8 +64,19 @@ def pub_pem(priv) -> bytes:
     return priv.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
 
 
+RAW = dict(encoding=serialization.Encoding.Raw, format=serialization.PublicFormat.Raw)
+
+
+def _raw_pub(pem: bytes) -> bytes:
+    """Bytes de la clave pública, sin depender de saltos de línea (LF/CRLF) ni espacios del archivo PEM."""
+    return serialization.load_pem_public_key(pem).public_bytes(**RAW)
+
+
 def fingerprint(priv=None, pem: bytes = None) -> str:
-    pem = pem or pub_pem(priv)
+    if pem is not None:
+        pem = serialization.load_pem_public_key(pem).public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
+    else:
+        pem = pub_pem(priv)
     h = hashlib.sha256(pem).hexdigest().upper()[:16]
     return "-".join(h[i:i + 4] for i in range(0, 16, 4))
 
@@ -73,7 +84,10 @@ def fingerprint(priv=None, pem: bytes = None) -> str:
 def clave_coincide_con_app(priv) -> bool:
     """True si la clave privada corresponde a la clave pública incrustada en SIIM 2026."""
     app = resource_pub_pem()
-    return app is not None and app.strip() == pub_pem(priv).strip()
+    try:
+        return app is not None and _raw_pub(app) == priv.public_key().public_bytes(**RAW)
+    except Exception:
+        return False
 
 
 def _pub_de(key_pem: bytes):
@@ -99,7 +113,7 @@ def buscar_clave_automatica():
             vistos.add(d)
             for p in sorted(d.glob("*.pem")):
                 k, pem = _pub_de(p.read_bytes())
-                if k is not None and isinstance(k, Ed25519PrivateKey) and (app is None or app.strip() == pem.strip()):
+                if k is not None and isinstance(k, Ed25519PrivateKey) and (app is None or _raw_pub(app) == _raw_pub(pem)):
                     return p
         except OSError:
             continue
@@ -186,3 +200,46 @@ def verificar(texto, priv):
         return json.loads(b64d(body))
     except Exception:
         raise LicError("La licencia NO es válida para esta clave (alterada o emitida con otra clave).")
+
+
+# ---------------------------------------------------------------- clave incluida (cifrada con contraseña)
+MAGIC = b"SIIMKEY1"
+
+
+def _kdf(password: str, salt: bytes) -> bytes:
+    from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
+    return Scrypt(salt=salt, length=32, n=2 ** 17, r=8, p=1).derive(password.strip().upper().replace(" ", "").replace("-", "").encode())
+
+
+def crear_paquete_clave(pem: bytes, password: str, destino) -> None:
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    salt, nonce = os.urandom(16), os.urandom(12)
+    Path(destino).write_bytes(MAGIC + salt + nonce + AESGCM(_kdf(password, salt)).encrypt(nonce, pem, MAGIC))
+
+
+def paquete_clave_path():
+    base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
+    for p in (base / "licenciador" / "clave_cifrada.bin", Path(__file__).resolve().parent / "clave_cifrada.bin"):
+        if p.exists():
+            return p
+    return None
+
+
+def activar_clave_incluida(password: str):
+    """Descifra la clave de firma incluida en el emisor con la contraseña del proveedor y la deja lista para usar."""
+    from cryptography.exceptions import InvalidTag
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    p = paquete_clave_path()
+    if p is None:
+        raise LicError("Este emisor no trae la clave incluida. Use «Importar clave privada…».")
+    raw = p.read_bytes()
+    try:
+        pem = AESGCM(_kdf(password, raw[8:24])).decrypt(raw[24:36], raw[36:], MAGIC)
+    except (InvalidTag, ValueError):
+        raise LicError("Contraseña incorrecta.")
+    _priv_path().write_bytes(pem)
+    try:
+        os.chmod(_priv_path(), 0o600)
+    except OSError:
+        pass
+    return load_private()
