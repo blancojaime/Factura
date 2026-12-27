@@ -119,4 +119,25 @@ CREATE TABLE contratos(
 CREATE TABLE contador(clave TEXT PRIMARY KEY, valor INTEGER NOT NULL);
 """
 
-MIGRATIONS = [M1]
+M2 = """
+ALTER TABLE contribuyentes ADD COLUMN legacy TEXT;
+ALTER TABLE inmuebles ADD COLUMN legacy TEXT;
+ALTER TABLE inmuebles ADD COLUMN legacy_key TEXT;
+ALTER TABLE vehiculos ADD COLUMN legacy TEXT;
+ALTER TABLE actividades ADD COLUMN legacy TEXT;
+ALTER TABLE actividades ADD COLUMN legacy_key TEXT;
+ALTER TABLE liquidaciones ADD COLUMN origen TEXT DEFAULT 'SIIM2026';
+CREATE INDEX ix_inm_lk ON inmuebles(legacy_key);
+CREATE INDEX ix_liq_fecha ON liquidaciones(fecha);
+CREATE INDEX ix_liq_obj ON liquidaciones(rubro, objeto_id, gestion);
+CREATE INDEX ix_liq_estado ON liquidaciones(estado);
+CREATE INDEX ix_pagos_liq ON pagos(liq_id);
+CREATE INDEX ix_pagos_pmc ON pagos(pmc);
+CREATE INDEX ix_fuc_fecha ON fuc(fecha);
+CREATE INDEX ix_fuc_det ON fuc_det(fuc_id);
+CREATE INDEX ix_emp_pmc ON emp_formularios(pmc);
+CREATE INDEX ix_act_lk ON actividades(legacy_key);
+CREATE TABLE tb_const_zona(gestion INTEGER, zona TEXT, calidad TEXT, valor_m2 REAL, PRIMARY KEY(gestion,zona,calidad));
+"""
+
+MIGRATIONS = [M1, M2]

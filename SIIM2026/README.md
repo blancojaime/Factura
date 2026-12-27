@@ -11,7 +11,8 @@ Reconstrucción del SIIM 98 (Visual FoxPro 2.5) con el mismo esquema funcional �
 | `siim/services` | Reglas de negocio: padrón, liquidación, recaudación, otros ingresos, importación |
 | `siim/reports` | Motor PDF/Excel, 39 reportes y 14 formularios/documentos |
 | `siim/ui` | Interfaz PySide6 |
-| `tools/licencias.py` | **Herramienta externa del proveedor** para emitir licencias (no se entrega al cliente) |
+| `licenciador/` + `emisor_licencias.py` | **Emisor de Licencias** (programa gráfico del proveedor, un solo .exe; no se entrega al cliente) |
+| `siim/services/migracion.py` | Restauración de la base del SIIM antiguo (FoxPro, archivos SAT*.DBF) |
 | `docs/` | Manuales y folleto (fuentes + `salida/` con PDF/DOCX) |
 | `tests/` | 34 pruebas automáticas (cálculos con los ejemplos oficiales, backups, licencias, interfaz sin pantalla) |
 

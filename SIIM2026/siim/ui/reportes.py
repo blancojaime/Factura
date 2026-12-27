@@ -178,6 +178,7 @@ class Utilitarios(QWidget):
         t = QTabWidget()
         t.addTab(self._backups(), "Copias de seguridad")
         t.addTab(self._bd(), "Base de datos")
+        t.addTab(self._migrar(), "Restaurar SIIM antiguo")
         t.addTab(self._importar(), "Importar padrón")
         t.addTab(self._bitacora(), "Bitácora")
         t.addTab(self._licencia(), "Licencia / activación")
@@ -311,6 +312,54 @@ class Utilitarios(QWidget):
     def compactar(self, *_):
         self.app.hacer_backup("antes-compactar")
         self.app.db.compact(); self.verificar(); info(self, "Base de datos compactada.")
+
+    def _migrar(self):
+        w = QWidget(); l = QVBoxLayout(w)
+        l.addWidget(QLabel("<b>Restaurar la base de datos del SIIM antiguo (Visual FoxPro)</b><br>Seleccione el archivo .ZIP del respaldo (o la carpeta DATA con los archivos SAT*.DBF). "
+                           "Sólo puede hacerse en una instalación <u>nueva</u> (sin contribuyentes ni liquidaciones) y por el administrador. Se migran padrón, tablas, cotizaciones, liquidaciones, pagos y otros ingresos."))
+        h = QHBoxLayout()
+        h.addWidget(btn("Analizar respaldo (no graba)…", lambda: self.m_run(True), primary=True))
+        h.addWidget(btn("Restaurar respaldo del SIIM antiguo…", lambda: self.m_run(False)))
+        h.addWidget(btn("Elegir carpeta…", lambda: self.m_run(True, True)))
+        h.addStretch(1)
+        l.addLayout(h)
+        self.m_txt = QPlainTextEdit(); self.m_txt.setReadOnly(True)
+        l.addWidget(self.m_txt, 1)
+        return w
+
+    @guarded
+    def m_run(self, simular, carpeta=False):
+        from PySide6.QtWidgets import QApplication, QProgressDialog
+        from ..services import migracion
+        if carpeta:
+            fn = QFileDialog.getExistingDirectory(self, "Carpeta DATA del SIIM antiguo")
+        else:
+            fn, _ = QFileDialog.getOpenFileName(self, "Respaldo del SIIM antiguo", "", "Respaldo (*.zip *.ZIP)")
+        if not fn:
+            return
+        if not simular:
+            if not confirm(self, "Se importará TODA la base del SIIM antiguo a esta instalación.\nSe crea antes un respaldo de seguridad. El proceso puede tardar varios minutos y no debe interrumpirse.\n\n¿Continuar?"):
+                return
+            self.app.hacer_backup("antes-de-migrar")
+        pd = QProgressDialog("Procesando…", None, 0, 100, self)
+        pd.setWindowTitle("Restaurando SIIM antiguo"); pd.setMinimumDuration(0); pd.setValue(0); pd.show()
+        def prog(txt, f):
+            pd.setLabelText(txt); pd.setValue(int(f * 100)); QApplication.processEvents()
+        try:
+            r = migracion.restaurar_siim_antiguo(self.app.ctx(), fn, simular, prog)
+        finally:
+            pd.close()
+        lines = [("SIMULACIÓN (no se grabó nada)" if simular else "MIGRACIÓN TERMINADA"), "", "Resumen:"] + [f"  {k}: {v}" for k, v in r["resumen"].items()]
+        if r.get("avisos"):
+            lines += ["", "Avisos:"] + [f"  • {a}" for a in r["avisos"]]
+        lines += ["", "Supuestos de traducción de códigos:"] + [f"  • {a}" for a in r["supuestos"]] + ["", "No migrado:"] + [f"  • {a}" for a in r["no_migrado"]]
+        txt = "\n".join(lines)
+        self.m_txt.setPlainText(txt)
+        if not simular:
+            p = reports_dir() / "informe_migracion_siim_antiguo.txt"
+            p.write_text(txt, encoding="utf-8")
+            info(self, f"Migración terminada. El informe se guardó en:\n{p}\n\nLas cuentas de usuario del sistema antiguo se crearon DESACTIVADAS: actívelas y asígneles una clave en Mantenimiento ▸ Usuarios.")
+            self.verificar()
 
     def _importar(self):
         w = QWidget(); l = QVBoxLayout(w)

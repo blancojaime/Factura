@@ -59,6 +59,19 @@ def load_public_key(pem: bytes = None):
     return serialization.load_pem_public_key(pem)
 
 
+def _kid_de(text):
+    try:
+        return json.loads(_b64d(text.strip().split(".")[1])).get("kid")
+    except Exception:
+        return None
+
+
+def _mi_huella(pubkey):
+    pem = pubkey.public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
+    h = hashlib.sha256(pem).hexdigest().upper()[:16]
+    return "-".join(h[i:i + 4] for i in range(0, 16, 4))
+
+
 class LicenseStatus:
     def __init__(self, estado, mensaje, datos=None, dias=None):
         self.estado = estado          # LICENCIADO | PRUEBA | VENCIDO | INVALIDO | SIN_CONFIG
@@ -84,6 +97,10 @@ def verify_license_text(text: str, pubkey=None, machine=None, today=None) -> Lic
         pubkey.verify(_b64d(sig), payload)
         d = json.loads(payload)
     except (ValueError, InvalidSignature, Exception):
+        kid = _kid_de(text)
+        if kid:
+            return LicenseStatus("INVALIDO", f"La licencia fue firmada con otra clave (huella {kid}) y esta versión de SIIM 2026 no la acepta (huella esperada {_mi_huella(pubkey)}). "
+                                              "Pida al proveedor que emita la licencia con la clave correcta de SIIM 2026, o instale la versión más reciente.")
         return LicenseStatus("INVALIDO", "La licencia no es válida o fue alterada.")
     if d.get("maquina") not in ("*", (machine or machine_code())):
         return LicenseStatus("INVALIDO", "La licencia fue emitida para otro equipo.", d)

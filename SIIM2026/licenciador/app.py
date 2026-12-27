@@ -61,8 +61,9 @@ class Ventana(QMainWindow):
         tabs.addTab(self._verificar(), "3. Verificar")
         tabs.addTab(self._clave(), "4. Clave de firma")
         self.tabs = tabs
+        self.auto_clave(silencioso=True)
         self.pintar_clave()
-        if self.priv is None:
+        if self.priv is None or not self.clave_ok():
             tabs.setCurrentIndex(3)
 
     # ------------------------------------------------------------------ emitir
@@ -180,7 +181,7 @@ class Ventana(QMainWindow):
         l.addWidget(titulo("Clave de firma", "La clave privada es lo que permite fabricar licencias válidas. Protéjala: no la envíe a clientes ni la suba a internet."))
         self.clave_lbl = QLabel(); self.clave_lbl.setWordWrap(True); l.addWidget(self.clave_lbl)
         h = QHBoxLayout()
-        for t, s in (("Importar clave privada…", self.importar), ("Guardar copia de seguridad…", self.exportar), ("Generar clave NUEVA…", self.nueva)):
+        for t, s in (("Buscar clave automáticamente", lambda: self.auto_clave()), ("Importar clave privada…", self.importar), ("Guardar copia de seguridad…", self.exportar), ("Generar clave NUEVA…", self.nueva)):
             b = QPushButton(t); b.clicked.connect(s); h.addWidget(b)
         h.addStretch(1)
         l.addLayout(h)
@@ -189,6 +190,26 @@ class Ventana(QMainWindow):
                    "• <b>Generar clave nueva</b>: sólo si perdió la anterior. Las instalaciones de SIIM 2026 hechas con la clave anterior <u>no aceptarán</u> las licencias nuevas; habría que recompilar el instalador con la clave pública nueva.")
         n.setWordWrap(True); n.setTextFormat(Qt.RichText); l.addWidget(n); l.addStretch(1)
         return w
+
+    def clave_ok(self):
+        return self.priv is not None and (core.resource_pub_pem() is None or core.clave_coincide_con_app(self.priv))
+
+    def auto_clave(self, silencioso=False):
+        if self.clave_ok():
+            return True
+        p = core.buscar_clave_automatica()
+        if p is None:
+            if not silencioso:
+                msg(self, "No se encontró la clave en Descargas, Escritorio ni Documentos.\nUse «Importar clave privada…» y elija CLAVE_PRIVADA_SIIM_NO_COMPARTIR.pem.", True)
+            return False
+        try:
+            self.priv = core.import_private(p)
+        except core.LicError:
+            return False
+        if not silencioso:
+            msg(self, f"Clave encontrada e importada:\n{p}")
+        self.pintar_clave()
+        return True
 
     def pintar_clave(self):
         if self.priv is None:

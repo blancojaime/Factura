@@ -75,7 +75,11 @@ def calcular_ipbi(db, inm, gestion: int, persona="N", benemerito=False) -> dict:
     supc = D(inm["sup_construida"])
     if supc > 0 and inm["tipo"] in ("CASA", "DEPARTAMENTO"):
         tipo_c = "DEPARTAMENTO" if inm["tipo"] == "DEPARTAMENTO" else "CASA"
-        r = db.one("SELECT valor_m2 FROM tb_calidad_const WHERE gestion=? AND tipo=? AND calidad=?", (gestion, tipo_c, inm["calidad"]))
+        r = None
+        if tipo_c == "CASA":                       # valores por zona (SIIM 98: tabla Unifamiliar por zona)
+            r = db.one("SELECT valor_m2 FROM tb_const_zona WHERE gestion=? AND zona=? AND calidad=?", (gestion, inm["zona"], inm["calidad"]))
+        if not r:
+            r = db.one("SELECT valor_m2 FROM tb_calidad_const WHERE gestion=? AND tipo=? AND calidad=?", (gestion, tipo_c, inm["calidad"]))
         if not r:
             raise CalcError(f"Falta valor de construcción para gestión {gestion}, {tipo_c}, calidad {inm['calidad']}.")
         fd = factor_depreciacion(db, gestion, inm["anio_construccion"])

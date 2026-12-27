@@ -19,7 +19,7 @@ rmdir /s /q build
 echo.
 echo ================================================================
 echo  LISTO. Los archivos finales estan en la carpeta  dist\
-echo    dist\SIIM2026_Setup_1.0.2.exe   (instalador de un clic)
+echo    dist\SIIM2026_Setup_1.1.0.exe   (instalador de un clic)
 echo    dist\SIIM2026_Portable.zip      (sin instalar: descomprimir y ejecutar SIIM2026.exe)
 echo    dist\SIIM2026_Emisor_Licencias.exe  (SOLO para el proveedor: emite licencias)
 echo  NO ejecute nada de la carpeta "build": son archivos temporales.

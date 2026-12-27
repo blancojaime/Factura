@@ -38,7 +38,7 @@ La primera vez el emisor abre en la pestaña **4. Clave de firma** con el aviso 
 
 ![Clave cargada y verificada](img/emisor_clave.png){w=140}
 
-> Si aparece **«✖ NO corresponde a la clave pública de SIIM 2026»**, está usando una clave equivocada: las licencias que emita serán rechazadas por el sistema. Importe la clave correcta.
+> Si aparece **«✖ NO corresponde a la clave pública de SIIM 2026»**, está usando una clave equivocada. Desde la versión 1.1.0 el emisor **se niega a emitir** con una clave equivocada (para no entregar licencias que el sistema rechazaría) y **busca automáticamente** el archivo `CLAVE_PRIVADA_SIIM_NO_COMPARTIR.pem` en su carpeta, Descargas, Escritorio y Documentos: si lo encuentra, lo importa solo. También puede usar el botón **Buscar clave automáticamente**.
 
 ![Aviso de clave que no coincide](img/emisor_clave_incorrecta.png){w=120}
 
@@ -103,8 +103,9 @@ Para comprobar el estado en cualquier momento: *Utilitarios ▸ Licencia / activ
 | El emisor dice «Código de instalación inválido» | Código mal copiado (faltan o sobran caracteres, letras fuera de A‑F) | Pida al cliente que use **Copiar código** y lo pegue |
 | SIIM responde «La licencia no es válida o fue alterada» | Texto cortado o editado; o se emitió con otra clave | Reenvíe el archivo `.siimlic` sin abrirlo con el Bloc de notas; verifique la clave (pestaña 4) |
 | SIIM responde «emitida para otro equipo» | El código era de otra PC | Pida el código de **esa** PC y emita de nuevo |
-| «Esta compilación no tiene clave pública de licencias» | Instalador antiguo (1.0.1 o anterior) sin clave | Instale la versión más reciente del Release |
-| El emisor muestra «NO corresponde a la clave pública de SIIM 2026» | Clave privada equivocada | Importe la clave correcta |
+| «Esta compilación no tiene clave pública de licencias» | Instalador antiguo (1.0.1 o anterior) sin clave | Instale la versión más reciente del Release (1.1.0 o posterior) |
+| El emisor muestra «NO corresponde a la clave pública de SIIM 2026» (huella distinta) | Se está usando una clave que no es la de SIIM 2026 (por ejemplo una generada con «Generar clave NUEVA») | Pestaña 4: **Buscar clave automáticamente** o **Importar clave privada…** con `CLAVE_PRIVADA_SIIM_NO_COMPARTIR.pem`. La huella correcta de SIIM 2026 es **3202-5F2D-8300-8AC9** |
+| SIIM responde «La licencia fue firmada con otra clave (huella …)» | La licencia se emitió con una clave distinta a la de la aplicación | Emita de nuevo con la clave correcta (huella 3202-5F2D-8300-8AC9) |
 | Perdió la clave privada | — | Restaure su copia de seguridad. Si no existe: genere una clave nueva y solicite al desarrollador recompilar SIIM 2026 con la nueva clave pública; los clientes deberán reinstalar |
 | Windows bloquea el emisor | Programa sin firma digital | *Más información ▸ Ejecutar de todas formas* |
 

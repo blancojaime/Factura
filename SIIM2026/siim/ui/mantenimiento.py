@@ -48,6 +48,9 @@ TABLAS = {
                             campos=[GEST(), F("zona", "Zona", "choice", "SQL:SELECT codigo, codigo||' – '||descripcion FROM zonas ORDER BY 1", required=True), F("material", "Material", "choice", MATERIALES, required=True), F("valor", "Valor Bs/m²", "float", hi=1e9)]),
     "tb_calidad_const": dict(titulo="IPBI – Valor de la construcción por calidad", tabla="tb_calidad_const", pk=["gestion", "tipo", "calidad"], gestion=True, orden="gestion DESC, tipo, valor_m2 DESC",
                              campos=[GEST(), F("tipo", "Tipo", "choice", ["CASA", "DEPARTAMENTO"], required=True), F("calidad", "Calidad", "choice", sorted(set(CALIDADES_CASA + CALIDADES_DEPTO)), required=True), F("valor_m2", "Valor Bs/m²", "float", hi=1e9)]),
+    "tb_const_zona": dict(titulo="IPBI – Valor de la construcción por zona y calidad (viviendas unifamiliares)", tabla="tb_const_zona", pk=["gestion", "zona", "calidad"], gestion=True, orden="gestion DESC, zona, valor_m2 DESC", limite=3000,
+                          campos=[GEST(), F("zona", "Zona", "choice", "SQL:SELECT codigo, codigo||' – '||descripcion FROM zonas ORDER BY 1", required=True), F("calidad", "Calidad", "choice", sorted(set(CALIDADES_CASA)), required=True), F("valor_m2", "Valor Bs/m²", "float", hi=1e9)],
+                          ayuda="Si existe un valor para la zona se usa en lugar del valor general por calidad (así funcionaba el SIIM 98)."),
     "tb_deprec_inm": dict(titulo="IPBI – Depreciación de construcciones (por antigüedad)", tabla="tb_deprec_inm", pk=["gestion", "desde"], gestion=True, orden="gestion DESC, desde",
                           campos=[GEST(), F("desde", "Años desde", "int", required=True), F("hasta", "Años hasta", "int", hi=999), F("factor", "Factor", "float", decimals=3, hi=1)]),
     "tb_escala_inm": dict(titulo="IPBI – Escala impositiva (cuota fija + % sobre excedente)", tabla="tb_escala_inm", pk=["gestion", "orden"], gestion=True, orden="gestion DESC, orden",
@@ -81,7 +84,7 @@ TABLAS = {
 
 GRUPOS = [("Generales", ["cotizaciones", "tasas_interes", "zonas", "barrios", "fechas_venc"]),
           ("Actividades y rubros", ["act_tipos", "act_categorias", "ciiu", "rubros", "subniveles"]),
-          ("Tablas IPBI", ["tb_param", "tb_material_via", "tb_calidad_const", "tb_deprec_inm", "tb_escala_inm"]),
+          ("Tablas IPBI", ["tb_param", "tb_material_via", "tb_calidad_const", "tb_const_zona", "tb_deprec_inm", "tb_escala_inm"]),
           ("Tablas IPVA", ["tb_veh_cilindrada", "tb_veh_valor", "tb_moto_valor", "tb_veh_deprec", "tb_veh_escala", "tb_veh_correccion"]),
           ("Tablas Patentes", ["tb_act_tope", "tb_act_zona_sup", "tb_act_pua", "tb_act_consumo", "tb_publicidad"])]
 
@@ -392,7 +395,7 @@ class ParametrosPage(QWidget):
 
 
 CORTO = {"cotizaciones": "Dólar y UFV", "tasas_interes": "Tasa de interés", "fechas_venc": "Vencimientos", "act_tipos": "Tipos de actividad", "act_categorias": "Categorías", "ciiu": "CIIU / CAEB",
-         "subniveles": "Subniveles", "rubros": "Rubros", "tb_param": "Factores", "tb_material_via": "Material en vías", "tb_calidad_const": "Calidad constr.", "tb_deprec_inm": "Depreciación",
+         "subniveles": "Subniveles", "rubros": "Rubros", "tb_param": "Factores", "tb_material_via": "Material en vías", "tb_calidad_const": "Calidad constr.", "tb_const_zona": "Construcción por zona", "tb_deprec_inm": "Depreciación",
          "tb_escala_inm": "Escala IPBI", "tb_veh_cilindrada": "Cilindrada", "tb_veh_valor": "Valores", "tb_moto_valor": "Motos", "tb_veh_deprec": "Depreciación", "tb_veh_escala": "Escala IPVA",
          "tb_veh_correccion": "Chasis/carrocería", "tb_act_tope": "Topes (PMA)", "tb_act_zona_sup": "Zona–superficie", "tb_act_pua": "PUA por m²", "tb_act_consumo": "Consumo eléctrico", "tb_publicidad": "Publicidad"}
 

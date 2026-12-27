@@ -76,6 +76,36 @@ def clave_coincide_con_app(priv) -> bool:
     return app is not None and app.strip() == pub_pem(priv).strip()
 
 
+def _pub_de(key_pem: bytes):
+    try:
+        k = serialization.load_pem_private_key(key_pem, None)
+        return k, pub_pem(k)
+    except Exception:
+        return None, None
+
+
+def buscar_clave_automatica():
+    """Busca CLAVE_PRIVADA*.pem (o *.pem con clave privada) en la carpeta del programa, Descargas, Escritorio y Documentos.
+    Devuelve la ruta de la que corresponde a SIIM 2026 (o la primera válida si el emisor no trae la clave pública)."""
+    app = resource_pub_pem()
+    home = Path.home()
+    carpetas = [Path(sys.executable).parent if getattr(sys, "frozen", False) else Path.cwd(), Path.cwd(), home / "Downloads", home / "Descargas", home / "Desktop", home / "Escritorio",
+                home / "Documents", home / "Documentos", home / "OneDrive" / "Desktop", home / "OneDrive" / "Escritorio", home / "OneDrive" / "Documentos"]
+    vistos = set()
+    for d in carpetas:
+        try:
+            if not d.exists() or d in vistos:
+                continue
+            vistos.add(d)
+            for p in sorted(d.glob("*.pem")):
+                k, pem = _pub_de(p.read_bytes())
+                if k is not None and isinstance(k, Ed25519PrivateKey) and (app is None or app.strip() == pem.strip()):
+                    return p
+        except OSError:
+            continue
+    return None
+
+
 def import_private(path):
     try:
         key = serialization.load_pem_private_key(Path(path).read_bytes(), None)
@@ -120,7 +150,9 @@ def emitir(priv, codigo, cliente, dias=None, vence=None, perpetua=False, univers
             raise LicError("La fecha de vencimiento ya pasó.")
     else:
         raise LicError("Indique la vigencia: días, fecha de vencimiento o perpetua.")
-    payload = json.dumps(dict(cliente=cliente.strip(), maquina=cod, vence=exp, emitida=date.today().isoformat(), producto="SIIM2026", plan=plan), sort_keys=True, ensure_ascii=False).encode()
+    if resource_pub_pem() is not None and not clave_coincide_con_app(priv):
+        raise LicError("La clave de firma cargada NO corresponde a SIIM 2026: la licencia sería rechazada. Vaya a la pestaña «4. Clave de firma» e importe CLAVE_PRIVADA_SIIM_NO_COMPARTIR.pem (o use «Buscar clave automáticamente»).")
+    payload = json.dumps(dict(cliente=cliente.strip(), maquina=cod, vence=exp, emitida=date.today().isoformat(), producto="SIIM2026", plan=plan, kid=fingerprint(priv)), sort_keys=True, ensure_ascii=False).encode()
     texto = f"{PREFIX}.{b64e(payload)}.{b64e(priv.sign(payload))}"
     carpeta = Path(carpeta) if carpeta else vendor_dir() / "licencias_emitidas"
     carpeta.mkdir(parents=True, exist_ok=True)

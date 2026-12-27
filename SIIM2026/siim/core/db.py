@@ -73,6 +73,10 @@ class Database:
         with self._lock:
             return self.conn.execute(sql, params)
 
+    def executemany(self, sql, rows):
+        with self._lock:
+            return self.conn.executemany(sql, rows)
+
     def insert(self, table, data: dict) -> int:
         cols = ",".join(data)
         q = ",".join("?" * len(data))

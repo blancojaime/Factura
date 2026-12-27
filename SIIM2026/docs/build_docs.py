@@ -451,6 +451,22 @@ Genere desde *Reportes* y exporte a Excel: Listado de contribuyentes ({len(padro
 
 ---pagina---
 
+## Ejercicio 24 – Restaurar la base del SIIM antiguo
+
+**Objetivo:** recuperar la historia de un municipio desde el respaldo del SIIM de FoxPro. **Requisito:** una instalación **nueva** (sin los datos de demostración) y el ZIP del respaldo (archivos `SAT*.DBF`).
+
+1. *Utilitarios ▸ Restaurar SIIM antiguo ▸ Analizar respaldo (no graba)…*: elija el ZIP. Compare los conteos con lo que muestra el SIIM antiguo.
+2. *Restaurar respaldo del SIIM antiguo…*: confirme. Espere la barra de avance (≈ 15 segundos por cada 300 000 liquidaciones).
+3. Revise el informe: contribuyentes, inmuebles, liquidaciones y pagos deben coincidir con el análisis previo (las diferencias, si las hay, se explican en el Manual de Migración).
+4. Abra *Padrón* y busque un contribuyente conocido; abra su **cuenta corriente** y compare con el SIIM antiguo.
+5. Intente restaurar **de nuevo**: el sistema debe negarse («Esta instalación ya tiene datos»).
+
+**Resultado esperado:** el mismo número PMC, las liquidaciones y pagos históricos tal cual, usuarios desactivados con clave nueva obligatoria y un respaldo `antes-de-migrar` en *Copias de seguridad*.
+
+☐ Aprobado
+
+---pagina---
+
 # 9. Plan de capacitación sugerido (3 días)
 
 | Día | Horario | Tema | Ejercicios |
@@ -460,9 +476,9 @@ Genere desde *Reportes* y exporte a Excel: Listado de contribuyentes ({len(padro
 | 2 | Mañana | Actividades económicas, patentes, licencias, publicidad | 8–11 |
 | 2 | Tarde | Liquidación, recaudación, mora, cuotas, rectificatoria | 12–15 |
 | 3 | Mañana | IMT, plan de pagos, FUC, deuda tributaria | 16–19 |
-| 3 | Tarde | Reportes, respaldos, licencia, seguridad y evaluación final | 20–23 |
+| 3 | Tarde | Reportes, respaldos, licencia, seguridad y evaluación final | 20–24 |
 
-Perfiles: *Empadronadores* (ejercicios 1‑4, 8‑11), *Liquidadores* (5‑10, 12‑17), *Cajeros* (12‑15, 18, 20), *Supervisores* (todos), *Administrador del sistema* (21‑23 y capítulos de implementación).
+Perfiles: *Empadronadores* (ejercicios 1‑4, 8‑11), *Liquidadores* (5‑10, 12‑17), *Cajeros* (12‑15, 18, 20), *Supervisores* (todos), *Administrador del sistema* (21‑24 y capítulos de implementación).
 
 # 10. Evaluación final (con respuestas)
 
@@ -483,7 +499,7 @@ Perfiles: *Empadronadores* (ejercicios 1‑4, 8‑11), *Liquidadores* (5‑10, 1
 
 | Criterio | Resultado | Observaciones |
 |---|---|---|
-| Ejercicios 1‑23 aprobados | ☐ Sí ☐ No | |
+| Ejercicios 1‑24 aprobados | ☐ Sí ☐ No | |
 | Importes coinciden con este manual al centavo | ☐ Sí ☐ No | |
 | Respaldo creado, verificado y restaurado en otro equipo | ☐ Sí ☐ No | |
 | Licencia activada con la herramienta externa | ☐ Sí ☐ No | |
@@ -501,11 +517,15 @@ def main():
     mdrender.to_pdf(md, OUT / "1_Manual_de_Implementacion_SIIM2026.pdf", "Manual de Implementación", "Instalación, activación, puesta en marcha, seguridad y respaldos\nVersión 1.0 · Windows 10/11", HERE)
     mdrender.to_docx(md, OUT / "1_Manual_de_Implementacion_SIIM2026.docx", "Manual de Implementación", HERE)
     md2 = pruebas()
-    mdrender.to_pdf(md2, OUT / "2_Manual_de_Pruebas_y_Capacitacion_SIIM2026.pdf", "Manual de Pruebas\ny Capacitación", "23 ejercicios completos con datos y resultados esperados\nPlan de capacitación, evaluación y acta de aceptación", HERE)
+    mdrender.to_pdf(md2, OUT / "2_Manual_de_Pruebas_y_Capacitacion_SIIM2026.pdf", "Manual de Pruebas\ny Capacitación", "24 ejercicios completos con datos y resultados esperados\nPlan de capacitación, evaluación y acta de aceptación", HERE)
     mdrender.to_docx(md2, OUT / "2_Manual_de_Pruebas_y_Capacitacion_SIIM2026.docx", "Manual de Pruebas y Capacitación", HERE)
     ml = (HERE / "manual_licencias.md").read_text(encoding="utf-8")
     mdrender.to_pdf(ml, OUT / "4_Manual_de_Licencias_SIIM2026.pdf", "Manual de Licencias", "Emisor de licencias y activación de SIIM 2026\nSólo para el proveedor", HERE)
     mdrender.to_docx(ml, OUT / "4_Manual_de_Licencias_SIIM2026.docx", "Manual de Licencias", HERE)
+    from siim.services.migracion import SUPUESTOS
+    mm = (HERE / "manual_migracion.md").read_text(encoding="utf-8").replace("{{SUPUESTOS}}", "\n".join(f"- {x}" for x in SUPUESTOS))
+    mdrender.to_pdf(mm, OUT / "5_Manual_de_Migracion_SIIM_Antiguo.pdf", "Manual de Migración\ndel SIIM antiguo", "Restaurar la base de datos del SIIM (Visual FoxPro) en SIIM 2026\nVersión 1.1.0", HERE)
+    mdrender.to_docx(mm, OUT / "5_Manual_de_Migracion_SIIM_Antiguo.docx", "Manual de Migración del SIIM antiguo", HERE)
     print("listo:", [p.name for p in OUT.iterdir()])
 
 
