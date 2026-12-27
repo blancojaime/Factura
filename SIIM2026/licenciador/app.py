@@ -251,6 +251,7 @@ class Ventana(QMainWindow):
 def selftest():
     import tempfile
     os.environ["SIIM_VENDOR_DIR"] = tempfile.mkdtemp()
+    core.resource_pub_pem = lambda: None          # la autoprueba usa una clave temporal, no la de producción
     key = core.generate_new()
     texto, arch = core.emitir(key, "21D9-8F59-6D4F-2152", "Prueba", dias=30)
     assert core.verificar(texto, key)["cliente"] == "Prueba" and arch.exists() and core.registro()

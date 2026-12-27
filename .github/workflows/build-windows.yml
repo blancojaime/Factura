@@ -33,7 +33,8 @@ jobs:
         shell: pwsh
         run: |
           pyinstaller --noconfirm --clean licenciador.spec
-          $p = Start-Process -FilePath "dist\SIIM2026_Emisor_Licencias.exe" -ArgumentList "--selftest" -Wait -PassThru
+          $p = Start-Process -FilePath "dist\SIIM2026_Emisor_Licencias.exe" -ArgumentList "--selftest" -PassThru
+          if (-not $p.WaitForExit(90000)) { $p.Kill(); throw "Autoprueba del emisor: tiempo agotado" }
           if ($p.ExitCode -ne 0) { throw "Autoprueba del emisor falló" }
       - name: Versión portable (zip)
         shell: pwsh

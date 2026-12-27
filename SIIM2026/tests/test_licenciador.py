@@ -78,3 +78,10 @@ def test_busca_clave_en_descargas(vend, tmp_path, monkeypatch):
     (tmp_path / "Downloads").mkdir()
     (tmp_path / "CLAVE_PRIVADA_SIIM_NO_COMPARTIR.pem").replace(tmp_path / "Downloads" / "CLAVE_PRIVADA_SIIM_NO_COMPARTIR.pem")
     assert core.buscar_clave_automatica().name == "CLAVE_PRIVADA_SIIM_NO_COMPARTIR.pem"
+
+
+def test_autoprueba_del_emisor_con_clave_publica_incrustada(monkeypatch):
+    """Regresión: la autoprueba del .exe no debe fallar (ni colgarse) aunque el emisor lleve la clave pública de producción."""
+    from licenciador import app
+    monkeypatch.setattr(core, "resource_pub_pem", lambda: core.pub_pem(core.generate_new()) if False else b"x")
+    assert app.selftest() == 0
