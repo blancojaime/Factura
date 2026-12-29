@@ -30,7 +30,13 @@ final class VentanillaController extends Controller
             $contenido = '<p><strong>Remitente:</strong> ' . e($remitente) . ($institucion ? ' (' . e($institucion) . ')' : '') . '</p>'
                 . '<p><strong>Documento:</strong> ' . e($this->in('documento')) . ' — <strong>Fojas:</strong> ' . e($this->in('fojas')) . '</p>'
                 . ($this->in('observaciones') !== '' ? '<p>' . nl2br(e($this->in('observaciones'))) . '</p>' : '');
-            $hojaId = DB::tx(function () use ($u, $dest, $tipoExt, $contenido, $remitente, $institucion) {
+            $enlaces = [];
+            foreach (preg_split('/[\s,;]+/', $this->in('enlaces'), -1, PREG_SPLIT_NO_EMPTY) as $x) {
+                if (!preg_match('#^https?://[^\s<>"\']+$#i', $x) || mb_strlen($x) > 500) throw new \RuntimeException('El enlace «' . mb_substr($x, 0, 60) . '» no es válido. Debe comenzar con http:// o https:// (copie y pegue el enlace completo del Drive).');
+                $enlaces[$x] = $x;
+            }
+            if (count($enlaces) > 10) throw new \RuntimeException('Puede registrar hasta 10 enlaces.');
+            $hojaId = DB::tx(function () use ($u, $enlaces, $dest, $tipoExt, $contenido, $remitente, $institucion) {
                 [$docId, $hojaId] = C::crearDocumento($u, $tipoExt, [
                     'destinatario_nombre' => $dest['nombre'], 'destinatario_cargo' => $dest['cargo'], 'referencia' => $this->in('referencia'), 'contenido' => $contenido,
                 ]);
@@ -43,7 +49,8 @@ final class VentanillaController extends Controller
                         DB::insert('adjuntos', ['hoja_id' => $hojaId, 'documento_id' => $docId, 'nombre_original' => $orig, 'nombre_disco' => $disco, 'mime' => $mime, 'tamano' => $tam, 'subido_por' => $u['id'], 'creado_en' => ahora()]);
                     }
                 }
-                C::derivar($u, $hojaId, (int)$dest['id'], 'oficial', 'Acción Necesaria', $this->in('proveido') ?: 'Correspondencia externa recibida en ventanilla', $this->in('urgente') === '1');
+                foreach ($enlaces as $x) DB::insert('enlaces_hoja', ['hoja_id' => $hojaId, 'url' => $x, 'titulo' => '', 'creado_por' => $u['id'], 'creado_en' => ahora()]);
+                C::derivar($u, $hojaId, (int)$dest['id'], 'oficial', 'PARA SU ATENCIÓN', $this->in('proveido') ?: 'Correspondencia externa recibida en ventanilla', $this->in('urgente') === '1');
                 Audit::log('ventanilla', 'hoja', $hojaId);
                 return $hojaId;
             });

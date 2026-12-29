@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\{Audit, Auth, Controller, DB};
-use App\Services\{Ajustes, ImportadorCargos, Usuarios};
+use App\Services\{Ajustes, ImportadorCargos, Numerador, Usuarios};
 
 final class AdminController extends Controller
 {
@@ -24,6 +24,10 @@ final class AdminController extends Controller
             $up = rtrim(trim($this->in('url_publica')), '/');
             if ($up !== '' && !preg_match('#^https?://[A-Za-z0-9.-]+(:\d+)?(/[\w./-]*)?$#', $up)) throw new \RuntimeException('La dirección pública debe comenzar con http:// o https:// (ejemplo: https://gamlaja.com).');
             Ajustes::set('url_publica', $up);
+            $fmt = trim($this->in('cite_formato')) ?: Numerador::CITE_FORMATO;
+            if (!Numerador::formatoValido($fmt)) throw new \RuntimeException('El formato del CITE debe incluir {N} (número) y {AÑO}. Ejemplo: {OFICINA}-{TIPO}-{N}/{AÑO}');
+            Ajustes::set('cite_formato', $fmt);
+            Ajustes::set('cite_digitos', (string)max(1, min(6, (int)$this->in('cite_digitos'))));
             Ajustes::set('papel', isset(papeles()[$this->in('papel')]) ? $this->in('papel') : 'carta');
             $dir = ROOT . '/storage/uploads/entidad';
             if ($this->in('quitar_logo') === '1' && ($p = Ajustes::logoPath())) { @unlink($p); Ajustes::set('logo', ''); }
@@ -44,7 +48,7 @@ final class AdminController extends Controller
             flash('Datos de la entidad guardados.');
             redirect('admin/entidad');
         }
-        $this->pag('admin/entidad', 'Datos de la entidad', ['nombre' => Ajustes::entidad(), 'superior' => Ajustes::superior(), 'logo' => Ajustes::logoUrl(), 'url_publica' => Ajustes::get('url_publica'), 'papel' => Ajustes::get('papel', 'carta')]);
+        $this->pag('admin/entidad', 'Datos de la entidad', ['nombre' => Ajustes::entidad(), 'superior' => Ajustes::superior(), 'logo' => Ajustes::logoUrl(), 'url_publica' => Ajustes::get('url_publica'), 'cite_formato' => Ajustes::get('cite_formato', Numerador::CITE_FORMATO), 'cite_digitos' => (int)Ajustes::get('cite_digitos', '2'), 'papel' => Ajustes::get('papel', 'carta')]);
     }
 
     public function importar(): void
@@ -176,8 +180,9 @@ final class AdminController extends Controller
         $o = $id ? DB::one('SELECT * FROM oficinas WHERE id=?', [$id]) : ['id' => 0, 'nombre' => '', 'sigla' => '', 'padre_id' => null, 'activa' => 1];
         if (!$o) throw new \RuntimeException('Oficina no encontrada.');
         if ($this->esPost()) {
-            $d = ['nombre' => mb_substr($this->in('nombre'), 0, 150), 'sigla' => strtoupper(mb_substr($this->in('sigla'), 0, 20)), 'padre_id' => $this->inInt('padre_id') ?: null, 'activa' => $this->in('activa') === '1' ? 1 : 0];
+            $d = ['nombre' => mb_substr($this->in('nombre'), 0, 150), 'sigla' => strtoupper(mb_substr($this->in('sigla'), 0, 20)), 'sigla_cite' => strtoupper(mb_substr($this->in('sigla_cite'), 0, 20)) ?: null, 'padre_id' => $this->inInt('padre_id') ?: null, 'activa' => $this->in('activa') === '1' ? 1 : 0];
             if ($d['nombre'] === '' || !preg_match('/^[A-Z0-9._-]{1,20}$/', $d['sigla'])) throw new \RuntimeException('Nombre y sigla (letras/números, sin espacios) son obligatorios.');
+            if ($d['sigla_cite'] !== null && !preg_match('/^[A-Z0-9._-]{1,20}$/', $d['sigla_cite'])) throw new \RuntimeException('Las siglas del CITE solo pueden tener letras y números, sin espacios (ejemplo: SMAF).');
             if (DB::val('SELECT 1 FROM oficinas WHERE sigla=? AND id<>?', [$d['sigla'], $id])) throw new \RuntimeException('Ya existe una oficina con esa sigla.');
             if ($id) { DB::update('oficinas', $id, $d); } else { $id = DB::insert('oficinas', $d); }
             Audit::log('guardar_oficina', 'oficina', $id);

@@ -33,7 +33,7 @@ const ok = (c, m) => { console.log((c ? '  OK   ' : '  FALLA ') + m); if (!c) fa
   await a.waitForLoadState('domcontentloaded');
   const nur = (await a.textContent('main p b + *') , (await a.textContent('main > p')).match(/GAMP\/\d+-\d+/)[0]);
   ok(/GAMP\/\d{4}-00001/.test(nur), 'Documento creado con NUR ' + nur);
-  ok((await a.textContent('main > p')).includes('INF/GAMP/ALC Nº 0001/'), 'CITE generado');
+  ok((await a.textContent('main > p')).includes('ALC-INF-01/'), 'CITE generado');
   // adjunto
   await a.click('.tabs a:has-text("Adjuntos")');
   require('fs').writeFileSync('/tmp/prueba.txt', 'hola');

@@ -14,4 +14,5 @@
   <?php if ($d['con_copia']): ?><p><small>Cc.: <?= e($d['con_copia']) ?></small></p><?php endif; ?>
   <p class="mosca"><small><?= e($d['mosca']) ?></small></p>
 </article>
+<?php if (!empty($d['hoja_id']) && ($ew = enlaces_web((int)$d['hoja_id']))): ?><section class="noprint"><h4>Enlaces de descarga</h4><p><?= $ew ?></p></section><?php endif; ?>
 <?php if ($adjuntos): ?><section class="noprint"><h4>Archivos adjuntos</h4><ul><?php foreach ($adjuntos as $a): ?><li><a href="<?= url('documento/descargar', ['id' => $a['id']]) ?>"><?= e($a['nombre_original']) ?></a></li><?php endforeach; ?></ul></section><?php endif; ?>

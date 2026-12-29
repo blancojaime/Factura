@@ -2,6 +2,14 @@
   'use strict';
   var $ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
 
+  // Vista previa del formato del CITE (Administración → Entidad)
+  (function () {
+    var f = document.getElementById('cite_formato'), d = document.getElementById('cite_digitos'), o = document.getElementById('cite_ejemplo');
+    if (!f || !d || !o) return;
+    function ver() { var n = '1'.padStart(Number(d.value), '0'); o.textContent = f.value.replace(/\{OFICINA\}/g, 'SMAF').replace(/\{TIPO\}/g, 'INF').replace(/\{N\}/g, n).replace(/\{(AÑO|ANIO)\}/g, String(new Date().getFullYear())).replace(/\{ENTIDAD\}/g, 'GAML'); }
+    f.addEventListener('input', ver); d.addEventListener('change', ver);
+  })();
+
   // Filtro instantáneo de listas/tablas
   $('[data-filtro]').forEach(function (inp) {
     inp.addEventListener('input', function () {
@@ -52,6 +60,61 @@
     var p = e.target.closest('[data-print]');
     if (p) { e.preventDefault(); window.print(); }
   });
+
+  // Selector de funcionarios con buscador y colores por oficina
+  (function () {
+    function norm(t) { return (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+    $('select[data-buscador]').forEach(function (sel) {
+      var cont = document.createElement('div'); cont.className = 'buscador';
+      var inp = document.createElement('input'); inp.type = 'search'; inp.className = 'bq-inp'; inp.placeholder = '🔍 Escriba para buscar: nombre, cargo u oficina…'; inp.setAttribute('autocomplete', 'off'); inp.setAttribute('aria-label', 'Buscar destinatario');
+      var elegido = document.createElement('div'); elegido.className = 'bq-elegido'; elegido.setAttribute('aria-live', 'polite');
+      var lista = document.createElement('div'); lista.className = 'bq-lista'; lista.setAttribute('role', 'listbox');
+      var vacio = document.createElement('div'); vacio.className = 'bq-vacio'; vacio.textContent = 'No se encontró a nadie con ese texto.'; vacio.style.display = 'none';
+      var ultimo = null, items = [];
+      Array.prototype.forEach.call(sel.options, function (o) {
+        if (!o.value) return;
+        if (o.getAttribute('data-oficina') !== ultimo) {
+          ultimo = o.getAttribute('data-oficina');
+          var g = document.createElement('div'); g.className = 'bq-grupo c' + o.getAttribute('data-color'); g.textContent = ultimo; lista.appendChild(g); g._items = [];
+          items.push(g);
+        }
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'bq-item c' + o.getAttribute('data-color'); b.setAttribute('role', 'option'); b.setAttribute('data-v', o.value);
+        b.innerHTML = '<b></b><small></small>'; b.firstChild.textContent = o.getAttribute('data-nombre') + (o.getAttribute('data-jefe') ? ' ★' : ''); b.lastChild.textContent = o.getAttribute('data-cargo');
+        b._txt = norm([o.getAttribute('data-nombre'), o.getAttribute('data-cargo'), o.getAttribute('data-oficina'), o.getAttribute('data-login')].join(' '));
+        lista.appendChild(b); items[items.length - 1]._items.push(b);
+        b.addEventListener('click', function () { elegir(o.value); });
+      });
+      function mostrarElegido() {
+        var o = sel.options[sel.selectedIndex];
+        if (!o || !o.value) { elegido.className = 'bq-elegido vacio'; elegido.textContent = 'Todavía no eligió destinatario.'; return; }
+        elegido.className = 'bq-elegido c' + o.getAttribute('data-color'); elegido.textContent = '✔ ' + o.getAttribute('data-nombre') + ' — ' + o.getAttribute('data-cargo') + ' (' + o.getAttribute('data-oficina') + ')';
+      }
+      function elegir(v) { sel.value = v; sel.dispatchEvent(new Event('change', { bubbles: true })); mostrarElegido(); lista.classList.remove('abierta'); }
+      function filtrar() {
+        var q = norm(inp.value).split(/\s+/).filter(Boolean), hay = false;
+        items.forEach(function (g) {
+          var n = 0;
+          g._items.forEach(function (b) { var ok = q.every(function (t) { return b._txt.indexOf(t) >= 0; }); b.style.display = ok ? '' : 'none'; if (ok) n++; });
+          g.style.display = n ? '' : 'none'; if (n) hay = true;
+        });
+        vacio.style.display = hay ? 'none' : '';
+      }
+      inp.addEventListener('input', function () { lista.classList.add('abierta'); filtrar(); });
+      inp.addEventListener('focus', function () { lista.classList.add('abierta'); });
+      inp.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); var p = lista.querySelector('.bq-item:not([style*="none"])'); if (p) elegir(p.getAttribute('data-v')); }
+        if (e.key === 'Escape') lista.classList.remove('abierta');
+      });
+      document.addEventListener('click', function (e) { if (!cont.contains(e.target)) lista.classList.remove('abierta'); });
+      lista.appendChild(vacio);
+      cont.appendChild(inp); cont.appendChild(elegido); cont.appendChild(lista);
+      sel.parentNode.insertBefore(cont, sel.nextSibling);
+      sel.classList.add('bq-oculto'); sel.tabIndex = -1;
+      // el campo "required" del select oculto sigue validando; se avisa sobre el buscador
+      sel.addEventListener('invalid', function () { inp.focus(); inp.setCustomValidity('Elija un destinatario de la lista.'); inp.reportValidity(); setTimeout(function () { inp.setCustomValidity(''); }, 1500); });
+      mostrarElegido();
+    });
+  })();
 
   // Rellenar destinatario / vía desde el selector de funcionarios
   $('select[data-fill]').forEach(function (sel) {

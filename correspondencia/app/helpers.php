@@ -64,7 +64,17 @@ function csrf_field(): string { return App\Core\Csrf::field(); }
 
 function acciones(): array
 {
-    return ['Para su consideración', 'Elaborar informe', 'Elaborar respuesta', 'Para su conocimiento', 'Para VoBo', 'Archivar', 'Otro'];
+    return ['PARA SU ATENCIÓN', 'ATENCIÓN URGENTE', 'SE AUTORIZA', 'PARA SU CONOCIMIENTO', 'ELABORAR INFORME', 'PREPARE RESPUESTA', 'EFECTÚE SEGUIMIENTO', 'ARCHÍVESE', 'ACUDIR EN REPRESENTACIÓN', 'CITAR REUNIÓN'];
+}
+
+/** Posición (0-9) de una acción en acciones(); reconoce también los textos de versiones anteriores. -1 si no se reconoce. */
+function accion_indice(string $a): int
+{
+    $n = fn(string $s) => trim(preg_replace('/[^a-z ]+/', '', strtr(mb_strtolower($s, 'UTF-8'), ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u', 'ñ' => 'n'])));
+    $x = $n($a);
+    foreach (acciones() as $i => $t) if ($n($t) === $x) return $i;
+    $viejas = ['para su consideracion' => 0, 'accion necesaria' => 0, 'elaborar respuesta' => 5, 'archivar' => 7, 'para vobo' => 0, 'seguimiento' => 6];
+    return $viejas[$x] ?? -1;
 }
 
 /** Semáforo de antigüedad de una correspondencia pendiente. */
@@ -78,18 +88,22 @@ function semaforo(?string $desde): string
 
 function usuarios_agrupados(int $excluirId = 0): array
 {
-    $r = App\Core\DB::all('SELECT u.id, u.nombre, u.cargo, o.nombre AS oficina FROM usuarios u JOIN oficinas o ON o.id=u.oficina_id WHERE u.activo=1 AND o.activa=1 AND u.id<>? ORDER BY o.nombre, u.nombre', [$excluirId]);
+    $r = App\Core\DB::all('SELECT u.id, u.nombre, u.cargo, u.rol, u.login, o.nombre AS oficina FROM usuarios u JOIN oficinas o ON o.id=u.oficina_id WHERE u.activo=1 AND o.activa=1 AND u.id<>? ORDER BY o.nombre, u.nombre', [$excluirId]);
     $g = [];
     foreach ($r as $x) $g[$x['oficina']][] = $x;
     return $g;
 }
 
+/** Color estable (0-11) de una oficina: se usa para distinguir a los funcionarios por oficina. */
+function color_oficina(string $oficina): int { return crc32(mb_strtolower($oficina, 'UTF-8')) % 12; }
+
+/** Selector de funcionarios con buscador y colores por oficina (si el navegador no ejecuta JS, funciona como lista normal). */
 function select_usuarios(string $name, int $excluirId = 0, string $extra = ''): string
 {
-    $h = '<select name="' . e($name) . '" ' . $extra . '><option value="">— Seleccione —</option>';
+    $h = '<select name="' . e($name) . '" data-buscador="1" ' . $extra . '><option value="">— Seleccione —</option>';
     foreach (usuarios_agrupados($excluirId) as $of => $us) {
-        $h .= '<optgroup label="' . e($of) . '">';
-        foreach ($us as $u) $h .= '<option value="' . (int)$u['id'] . '" data-nombre="' . e($u['nombre']) . '" data-cargo="' . e($u['cargo']) . '">' . e($u['nombre'] . ' — ' . $u['cargo']) . '</option>';
+        $h .= '<optgroup label="' . e($of) . '" data-color="' . color_oficina($of) . '">';
+        foreach ($us as $u) $h .= '<option value="' . (int)$u['id'] . '" data-nombre="' . e($u['nombre']) . '" data-cargo="' . e($u['cargo']) . '" data-oficina="' . e($of) . '" data-color="' . color_oficina($of) . '" data-jefe="' . ($u['rol'] === 'jefe' ? '1' : '') . '" data-login="' . e($u['login']) . '">' . e($u['nombre'] . ' — ' . $u['cargo']) . '</option>';
         $h .= '</optgroup>';
     }
     return $h . '</select>';
@@ -135,6 +149,29 @@ function enlaces_adjuntos(int $derivacionId): string
     return $o;
 }
 
+// ---------- v1.6: enlaces web (Drive, etc.) de la recepción ----------
+/** Enlaces web guardados en una hoja de ruta (lista de ['url','titulo']). */
+function enlaces_web_lista(int $hojaId): array
+{
+    static $c = [];
+    if (!isset($c[$hojaId])) {
+        try { $c[$hojaId] = App\Core\DB::all('SELECT id, url, titulo FROM enlaces_hoja WHERE hoja_id=? ORDER BY id', [$hojaId]); }
+        catch (\Throwable $e) { $c[$hojaId] = []; }
+    }
+    return $c[$hojaId];
+}
+
+/** Enlaces web como HTML (se abren en otra pestaña). */
+function enlaces_web(int $hojaId, string $prefijo = '🔗 '): string
+{
+    $o = '';
+    foreach (enlaces_web_lista($hojaId) as $x) {
+        $t = $x['titulo'] !== '' ? $x['titulo'] : preg_replace('#^https?://(www\.)?#', '', $x['url']);
+        $o .= '<a class="adj" href="' . e($x['url']) . '" target="_blank" rel="noopener noreferrer">' . $prefijo . e(mb_strimwidth($t, 0, 60, '…')) . '</a> ';
+    }
+    return $o;
+}
+
 // ---------- v1.4: tamaño de papel y URL pública ----------
 /** Tamaños de papel disponibles: [etiqueta, valor CSS de @page, ancho mm, alto mm]. */
 function papeles(): array
@@ -157,7 +194,7 @@ function papel_css(): string
     [, $size, $w, $h] = papeles()[papel_actual()];
     $cw = $w - 16; $ch = $h - 16 - 1;
     $s = str_contains($size, 'mm') ? $size : $size . ' portrait'; // con medidas en mm no se admite la palabra «portrait»
-    return '<style>@page{size:' . $s . ';margin:12mm}@page hoja{size:' . $s . ';margin:8mm}@page carta{size:' . $s . ';margin:8mm}'
+    return '<style>@page{size:' . $s . ';margin:12mm}@page hoja{size:' . $s . ';margin:8mm}@page carta{size:' . $s . ';margin:8mm}@page sello{size:' . $s . ';margin:0}'
         . ':root{--pw:' . round($cw, 1) . 'mm;--ph:' . round($ch, 1) . 'mm;--pgw:' . $w . 'mm;--pgh:' . $h . 'mm}</style>';
 }
 

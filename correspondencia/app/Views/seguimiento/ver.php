@@ -3,6 +3,7 @@
 <?php if ($hoja['origen'] === 'externo'): ?><p><b>Remitente externo:</b> <?= e($hoja['ext_remitente']) ?> <?= $hoja['ext_institucion'] ? '(' . e($hoja['ext_institucion']) . ')' : '' ?></p><?php endif; ?>
 <?php foreach ($docs as $d): ?><p><b><?= e($d['tipo']) ?>:</b> <a href="<?= url('documento/ver', ['id' => $d['id']]) ?>"><?= e($d['cite']) ?></a> · De: <?= e($d['remitente_nombre']) ?> → <?= e($d['destinatario_nombre']) ?></p><?php endforeach; ?>
 <?php if ($adjuntos): ?><p><b>Adjuntos:</b> <?php foreach ($adjuntos as $a): ?><a href="<?= url('documento/descargar', ['id' => $a['id']]) ?>">📎 <?= e($a['nombre_original']) ?></a> <?php endforeach; ?></p><?php endif; ?></section>
+<?php if ($ew = enlaces_web((int)$hoja['id'])): ?><p><b>Enlaces de descarga:</b> <?= $ew ?></p><?php endif; ?>
 <h3>Seguimiento</h3>
 <?php $dias = array_column($tz['ders'], 'dias', 'id'); foreach ($seg as $s): $actual = in_array($s['estado'], ['no_recibido', 'pendiente'], true); ?>
 <div class="paso <?= $actual ? 'actual' : '' ?>"><div class="de"><b><?= e($s['de_oficina']) ?></b><br><?= e($s['de_nombre']) ?><br><small><?= e($s['de_cargo']) ?></small></div><div class="flecha">➜</div>

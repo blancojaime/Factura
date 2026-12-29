@@ -24,6 +24,7 @@ $persona = $modo === 'enviados' ? $d['a_nombre'] . ' | ' . $d['a_cargo'] : $d['d
         <a class="btn sm" href="<?= url('hoja/imprimir', ['id' => $d['hoja_id']]) ?>" target="_blank">Imprimir</a>
       <?php endif; ?>
       <?php if ($d['n_adjuntos'] > 0): ?><span class="muted">📎 <?= (int)$d['n_adjuntos'] ?></span><?php endif; ?>
+      <?php $ew = enlaces_web((int)$d['hoja_id']); if ($ew): ?><div class="adjs"><small>Enlaces de descarga:</small> <?= $ew ?></div><?php endif; ?>
       <?php $ea = enlaces_adjuntos((int)$d['id']); if ($ea): ?><div class="adjs"><small>Archivos de esta derivación:</small> <?= $ea ?></div><?php endif; ?>
     </div>
   </div>

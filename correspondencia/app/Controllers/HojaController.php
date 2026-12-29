@@ -41,7 +41,7 @@ final class HojaController extends Controller
                 }
                 $txt = $this->in('adjunto_txt');
                 if ($txt === '' && $guardados) $txt = mb_substr(implode(', ', array_column($guardados, 0)), 0, 255);
-                $derId = C::derivar($u, $hojaId, $this->inInt('destino'), $this->in('tipo'), $this->in('accion'), $this->in('proveido'), $this->in('urgente') === '1', $txt);
+                $derId = C::derivar($u, $hojaId, $this->inInt('destino'), $this->in('tipo'), $this->in('accion'), $this->in('proveido'), ($this->in('accion') === 'ATENCIÓN URGENTE') || $this->in('urgente') === '1', $txt);
             } catch (\Throwable $e) {
                 foreach ($guardados as $g) @unlink(Uploader::dir() . '/' . $g[1]);
                 throw $e;

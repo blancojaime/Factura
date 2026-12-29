@@ -43,6 +43,13 @@ Guía para quien no sabe de informática (instalación en Windows con XAMPP y pr
 
 Requisitos PHP: `pdo_mysql`, `mbstring`, `fileinfo`, `dom` (y `zip` para el respaldo). Se recomienda HTTPS.
 
+## Novedades v1.6
+- **Sello QR y cargo de recepción** en **una sola hoja** (sin hoja extra con la línea de fecha/hora/título del navegador; verificado en Carta, Oficio y A4).
+- **CITE con siglas** (ej. `SMAF-INF-01/2026`): formato configurable en Administración → Entidad (fichas `{OFICINA} {TIPO} {N} {AÑO} {ENTIDAD}`, dígitos del número) y «Siglas del CITE» por oficina (Administración → Oficinas).
+- **Buscador de destinatarios con colores por oficina** al derivar, crear documentos y en ventanilla.
+- **Hoja de ruta**: nuevas instrucciones (PARA SU ATENCIÓN, ATENCIÓN URGENTE, SE AUTORIZA, PARA SU CONOCIMIENTO, ELABORAR INFORME, PREPARE RESPUESTA, EFECTÚE SEGUIMIENTO, ARCHÍVESE, ACUDIR EN REPRESENTACIÓN, CITAR REUNIÓN).
+- **Ventanilla**: campo de **enlaces web** (Drive, etc.) para escaneos muy pesados; se mantiene adjuntar archivos. Migración 006.
+
 ## Novedades v1.5
 - **Reverso con QR** estable: el QR ya no ocupa toda la pantalla aunque el navegador tenga guardada una hoja de estilos vieja (los archivos CSS/JS llevan ahora la versión: `app.css?v=…`).
 - **Administración → Usuarios:** casillas para **Eliminar seleccionados** (solo los que no tienen trámites) o **Desactivar seleccionados**, y botón Eliminar por fila.

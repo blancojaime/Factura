@@ -33,6 +33,7 @@ $base = ['id' => $h['id']]; ?>
         <tr><th>Tipo de entrada</th><td><?= e($h['ext_documento']) ?></td></tr>
         <tr><th>Fojas · Anexos</th><td><?= e($h['ext_fojas'] ?: '—') ?> fojas · <?= e($h['ext_anexos'] ?: 'sin anexos') ?></td></tr>
         <?php if ($h['ext_celular']): ?><tr><th>Celular de contacto</th><td><?= e($h['ext_celular']) ?></td></tr><?php endif; ?>
+        <?php if ($ew = enlaces_web_lista((int)$h['id'])): ?><tr><th>Enlaces de descarga</th><td><?php foreach ($ew as $x): ?><small><?= e($x['url']) ?></small><br><?php endforeach; ?></td></tr><?php endif; ?>
         <tr><th>Referencia</th><td><?= e($h['referencia']) ?></td></tr>
         <tr><th>Derivado a</th><td><?= e(($der['nombre'] ?? '') . ' — ' . ($der['cargo'] ?? '')) ?><br><small><?= e($der['oficina'] ?? '') ?></small></td></tr>
         <tr><th>Recibido por</th><td><?= e(($der['registrador'] ?? '') . ' — ' . ($der['registrador_cargo'] ?? '')) ?></td></tr>

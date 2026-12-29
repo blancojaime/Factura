@@ -27,7 +27,7 @@ echo "== Documentos, NUR y CITE\n";
 [$d2, $h2] = C::crearDocumento($alc, $tipoInf, ['destinatario_nombre' => 'FINANZAS', 'referencia' => 'Otro']);
 $nur1 = DB::val('SELECT nur FROM hojas_ruta WHERE id=?', [$h1]); $nur2 = DB::val('SELECT nur FROM hojas_ruta WHERE id=?', [$h2]);
 ok($nur1 === 'GAMP/' . gestion() . '-00001' && $nur2 === 'GAMP/' . gestion() . '-00002', "NUR correlativo: $nur1, $nur2");
-ok(DB::val('SELECT cite FROM documentos WHERE id=?', [$d2]) === 'INF/GAMP/ALC Nº 0002/' . gestion(), 'CITE correlativo por tipo/oficina: ' . DB::val('SELECT cite FROM documentos WHERE id=?', [$d2]));
+ok(DB::val('SELECT cite FROM documentos WHERE id=?', [$d2]) === 'ALC-INF-02/' . gestion(), 'CITE correlativo por tipo/oficina: ' . DB::val('SELECT cite FROM documentos WHERE id=?', [$d2]));
 $html = DB::val('SELECT contenido FROM documentos WHERE id=?', [$d1]);
 ok(!str_contains($html, 'script') && !str_contains($html, 'onclick') && str_contains($html, '<b>negrita</b>'), "HTML saneado: $html");
 [$d3] = C::crearDocumento($alc, $tipoInf, ['destinatario_nombre' => 'X', 'referencia' => 'Respuesta mismo NUR'], $h1);
@@ -39,7 +39,7 @@ falla(fn() => C::crearDocumento($alc, $tipoInf, ['destinatario_nombre' => 'X', '
 DB::exec('DELETE FROM tipos_documento_oficina');
 
 echo "== Derivación y recepción\n";
-$der = C::derivar($alc, $h1, (int)$fin['id'], 'oficial', 'Acción Necesaria', 'Remito para su atención', true);
+$der = C::derivar($alc, $h1, (int)$fin['id'], 'oficial', 'PARA SU ATENCIÓN', 'Remito para su atención', true);
 falla(fn() => C::derivar($alc, $h1, (int)$obr['id'], 'oficial', '', 'otra oficial', false), 'Oficial solo una vez');
 $cop = C::derivar($alc, $h1, (int)$obr['id'], 'copia', '', 'Para su conocimiento', false);
 ok(count(C::entrada((int)$fin['id'])) === 1 && count(C::enviados((int)$alc['id'])) === 2, 'Entrada del destino y Enviados del origen');
@@ -108,7 +108,7 @@ echo "== Textos QR y ajustes\n";
 $hojaT = DB::one('SELECT * FROM hojas_ruta WHERE id=?', [$h1]);
 $docT = DB::one('SELECT d.*, t.nombre AS tipo, o.nombre AS oficina FROM documentos d JOIN tipos_documento t ON t.id=d.tipo_id JOIN oficinas o ON o.id=d.oficina_id WHERE d.hoja_id=? ORDER BY d.id LIMIT 1', [$h1]);
 $qr = App\Services\TextoQr::hojaRuta($hojaT, $docT);
-ok(str_contains($qr, "HOJA DE RUTA: $nur1") && str_contains($qr, 'CITE ORIGINAL: INF/GAMP/ALC No 0001/') && !preg_match('/[^\x20-\x7E\n]/', $qr), 'QR de hoja de ruta: campos y solo ASCII');
+ok(str_contains($qr, "HOJA DE RUTA: $nur1") && str_contains($qr, 'CITE ORIGINAL: ALC-INF-01/') && !preg_match('/[^\x20-\x7E\n]/', $qr), 'QR de hoja de ruta: campos y solo ASCII');
 DB::update('hojas_ruta', $h1, ['origen' => 'externo', 'ext_remitente' => 'Comunidad Ñandú', 'ext_documento' => 'Carta', 'ext_fojas' => '3', 'ext_anexos' => '1 folder', 'ext_celular' => '70000000']);
 $qr2 = App\Services\TextoQr::recepcion(DB::one('SELECT * FROM hojas_ruta WHERE id=?', [$h1]));
 $cod1 = (string)DB::val('SELECT codigo_consulta FROM hojas_ruta WHERE id=?', [$h1]);
@@ -134,7 +134,7 @@ $a1 = App\Services\Numerador::nur(2031); $a2 = App\Services\Numerador::nur(2031)
 ok(str_ends_with($a1, '2031-00001') && str_ends_with($a2, '2031-00002') && str_ends_with($b1, '2032-00001'), "NUR reinicia en 1 en cada gestión: $a1, $a2, $b1");
 $t = DB::one('SELECT * FROM tipos_documento LIMIT 1'); $o = DB::one('SELECT * FROM oficinas LIMIT 1');
 $c1 = App\Services\Numerador::cite($t, $o, 2031); $c2 = App\Services\Numerador::cite($t, $o, 2032);
-ok(str_contains($c1, 'Nº 0001/2031') && str_contains($c2, 'Nº 0001/2032'), "CITE reinicia en 1 en cada gestión: $c1, $c2");
+ok(str_contains($c1, '-01/2031') && str_contains($c2, '-01/2032'), "CITE reinicia en 1 en cada gestión: $c1, $c2");
 
 echo "== v1.4: conclusión, papel, URL pública e importaciones\n";
 $tzp = App\Services\Trazabilidad::de($hh, false); $tzi = App\Services\Trazabilidad::de($hh, true);
@@ -164,7 +164,7 @@ $r2 = App\Services\ImportadorCargos::eliminar((int)DB::val('SELECT MAX(id) FROM 
 $n = 0; $v = DB::tx(function () use (&$n) { $n++; if ($n < 3) { $e = new PDOException('deadlock'); $e->errorInfo = ['40001', 1213, 'Deadlock']; throw $e; } return 'ok'; }); ok($v === 'ok' && $n === 3, 'DB::tx reintenta ante deadlock (3 intentos)');
 
 echo "== v1.5: nombres en el Excel, plantilla, eliminar usuarios, caché\n";
-ok(str_contains(asset('css/app.css'), '?v=1.5'), 'asset() agrega la versión (el navegador descarga el CSS nuevo)');
+ok(str_contains(asset('css/app.css'), '?v=1.6'), 'asset() agrega la versión (el navegador descarga el CSS nuevo)');
 file_put_contents('/tmp/plt.xlsx', App\Services\ImportadorCargos::plantillaXlsx());
 $fl = App\Services\ImportadorCargos::leer('/tmp/plt.xlsx', 'plt.xlsx'); $pl = App\Services\ImportadorCargos::planificar($fl);
 ok(count($fl) === 4 && count($pl['usuarios']) === 3 && $pl['usuarios'][0]['nombre'] !== '', 'la plantilla .xlsx se lee con el propio importador (Ítem, Unidad, Cargo, Nombre)');
@@ -186,7 +186,7 @@ ok($rr['borrados'] === 2 && count($rr['conservados']) === 1 && (int)DB::val("SEL
 $adm = (int)DB::val("SELECT id FROM usuarios WHERE login='admin'"); $ra = App\Services\Usuarios::eliminar([$adm]);
 ok($ra['borrados'] === 0 && count($ra['omitidos']) === 1 && (int)DB::val("SELECT COUNT(*) FROM usuarios WHERE id=?", [$adm]) === 1, 'no se elimina al último administrador');
 ok(App\Services\Usuarios::desactivar([$ids3[0]]) === 1 && (int)DB::val("SELECT activo FROM usuarios WHERE id=?", [$ids3[0]]) === 0, 'Desactivar seleccionados: el usuario con trámites queda inactivo (no se borra)');
-ok(trim((string)file_get_contents(dirname(__DIR__) . '/VERSION')) === '1.5', 'versión 1.5');
+ok(trim((string)file_get_contents(dirname(__DIR__) . '/VERSION')) === '1.6', 'versión 1.6');
 
 echo "== Migraciones repetibles\n";
 DB::exec('DROP TABLE IF EXISTS migraciones'); DB::exec('DROP TABLE IF EXISTS ajustes');

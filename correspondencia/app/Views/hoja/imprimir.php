@@ -6,12 +6,12 @@ $cite = $doc['cite'] ?? '—';
 $fechaDoc = strtotime($doc['creado_en'] ?? $hoja['creado_en']);
 $remitente = $externa ? [$hoja['ext_remitente'], $hoja['ext_institucion']] : [$doc['remitente_nombre'] ?? '', $doc['remitente_cargo'] ?? ''];
 $procedencia = $externa ? ($hoja['ext_institucion'] ?: $hoja['ext_remitente']) : ($doc['oficina'] ?? '');
-$etiquetas = ['ATENCIÓN URGENTE', 'ELABORAR INFORME', 'ELABORAR RESPUESTA', 'PARA SU CONSIDERACIÓN', 'PARA SU CONOCIMIENTO', 'PARA VoBo', 'ARCHIVAR', 'OTRO'];
-$mapa = ['elaborar informe' => 1, 'elaborar respuesta' => 2, 'para su consideración' => 3, 'para su conocimiento' => 4, 'para vobo' => 5, 'archivar' => 6];
-$marcadas = function (?array $s) use ($mapa): array {
+$etiquetas = acciones();
+$marcadas = function (?array $s): array {
     if (!$s) return [];
-    $m = [$mapa[mb_strtolower($s['accion'])] ?? 7];
-    if ($s['urgente']) $m[] = 0;
+    $m = [];
+    $i = accion_indice((string)$s['accion']); if ($i >= 0) $m[] = $i;
+    if ($s['urgente']) $m[] = 1;
     return $m;
 };
 $bloque = function (?array $s, bool $sello = false) use ($etiquetas, $marcadas) { $on = $marcadas($s); ?>
